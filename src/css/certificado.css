@@ -1,0 +1,159 @@
+/* ==========================================================================
+   CERTIFICADO — documento em papel, não em ecrã.
+
+   Vive fora do sistema de temas: fundo claro sempre. Um certificado é para
+   ser impresso ou anexado a uma candidatura, e ninguém imprime uma folha
+   preta. As medidas são em milímetros porque o destino é uma folha A4.
+
+   Os elementos de ofício — roseta guilhochada, selo com micro-texto, linha
+   de segurança na moldura — não são decoração. São o vocabulário que um
+   documento oficial usa para dizer "isto não se falsifica num editor de
+   imagem", e são gerados por código, não copiados de lado nenhum.
+   ========================================================================== */
+
+#certificado { display: none; position: fixed; inset: 0; z-index: 100; background: var(--bg); overflow-y: auto; }
+#certificado.on { display: block; }
+body.a-certificar #shell { display: none; }
+
+.cert-barra {
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; background: var(--top-bg); backdrop-filter: blur(14px); z-index: 2;
+}
+.cert-palco { padding: var(--sp-6) var(--sp-4) 60px; display: grid; place-items: start center; overflow: hidden; }
+
+/* --- A folha ------------------------------------------------------------- */
+/* Duas zonas, como os diplomas modernos: uma faixa de marca à esquerda, em
+   azul-marinho, com o selo, o logótipo e a validação; e o papel à direita,
+   onde fica o que se lê — o nome, o curso, a assinatura. */
+.cert-escala { position: relative; }
+.cert-escala > .cert-folha { transform: scale(var(--esc, 1)); transform-origin: top left; }
+
+.cert-folha {
+  width: 297mm; height: 210mm; flex: none;
+  display: grid; grid-template-columns: 74mm 1fr;
+  background: #FBF9F4; color: #12151C; position: relative; overflow: hidden;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .45);
+  font-family: var(--sans);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+/* --- Faixa de marca ------------------------------------------------------- */
+.cert-faixa {
+  position: relative; overflow: hidden; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 14mm 8mm 11mm; text-align: center;
+  background:
+    radial-gradient(120% 60% at 50% 100%, rgba(1, 215, 249, .22), transparent 60%),
+    linear-gradient(180deg, #06123A 0%, #0A2A8A 62%, #0141C7 100%);
+}
+/* Fio de luz na junção com o papel. */
+.cert-faixa::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 1.4mm;
+  background: linear-gradient(180deg, #01D7F9, #0A62E4 50%, #01D7F9);
+}
+.cert-roseta {
+  position: absolute; width: 120mm; height: 120mm; left: 50%; top: 50%;
+  transform: translate(-50%, -50%); opacity: .13; pointer-events: none;
+}
+.cert-faixa > :not(.cert-roseta) { position: relative; }
+
+.cert-faixa-topo { display: flex; flex-direction: column; align-items: center; gap: 3mm; }
+.cert-logo { width: 15mm; height: 15mm; object-fit: contain; }
+.cert-faixa-topo b { display: block; font-size: 11pt; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.cert-faixa-topo span {
+  display: block; margin-top: 1.4mm; font-size: 6.2pt; font-weight: 600;
+  letter-spacing: .28em; text-transform: uppercase; color: rgba(214, 236, 255, .78);
+}
+
+.cert-selo { width: 40mm; height: 40mm; display: block; }
+
+.cert-faixa-pe { display: flex; flex-direction: column; align-items: center; gap: 1.4mm; }
+.cert-qr { width: 21mm; height: 21mm; padding: 1.4mm; background: #fff; border-radius: 1.6mm; margin-bottom: 2mm; }
+.cert-qr svg { width: 100%; height: 100%; display: block; }
+.cert-k { font-size: 5.8pt; letter-spacing: .16em; text-transform: uppercase; color: rgba(214, 236, 255, .72); }
+.cert-codigo {
+  font-size: 10.5pt; font-weight: 700; letter-spacing: .1em;
+  font-variant-numeric: tabular-nums lining-nums; color: #fff;
+}
+
+/* --- Papel ---------------------------------------------------------------- */
+.cert-papel {
+  position: relative; display: flex; flex-direction: column;
+  padding: 13mm 20mm 12mm 19mm;
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(1, 65, 199, .05), transparent 60%),
+    #FBF9F4;
+}
+/* Filete duplo à volta do texto, como nos documentos impressos. */
+.cert-papel::before {
+  content: ""; position: absolute; inset: 7mm 7mm 7mm 6mm;
+  border: .35mm solid rgba(10, 46, 134, .55);
+  box-shadow: inset 0 0 0 1.2mm #FBF9F4, inset 0 0 0 1.45mm rgba(10, 46, 134, .22);
+  pointer-events: none;
+}
+.cert-micro {
+  position: absolute; left: 9mm; right: 9mm; bottom: 3.4mm;
+  font-size: 3pt; letter-spacing: .5px; color: rgba(10, 46, 134, .35);
+  white-space: nowrap; overflow: hidden; pointer-events: none; font-weight: 600;
+}
+
+.cert-cab {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 6.8pt; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: #6A7386;
+}
+.cert-cab .num { letter-spacing: .12em; color: #0A2E86; }
+
+.cert-titulo {
+  font-family: var(--serif); font-weight: 400; font-size: 62pt; line-height: 1;
+  letter-spacing: -.01em; color: #0A2E86; margin: 9mm 0 0;
+}
+.cert-frase {
+  font-family: var(--serif); font-style: italic; font-size: 14pt; color: #5A6478; margin: 5mm 0 0;
+}
+.cert-nome {
+  font-family: var(--serif); font-size: 50pt; line-height: 1.05; letter-spacing: -.012em;
+  color: #0B1018; margin-top: 2mm; text-wrap: balance;
+}
+.cert-filete { width: 82mm; height: 4mm; margin: 4mm 0 0 -2mm; display: block; }
+
+.cert-curso {
+  font-family: var(--serif); font-size: 22pt; line-height: 1.2; color: #0A2E86;
+  margin-top: 1.5mm; max-width: 170mm;
+}
+.cert-largo {
+  font-family: var(--serif); font-size: 13pt; line-height: 1.55; color: #4A5468;
+  max-width: 150mm; margin: 2.5mm 0 0;
+}
+.cert-largo b { font-weight: 400; color: #12151C; }
+
+/* --- Assinatura e data ------------------------------------------------------ */
+.cert-pe { margin-top: auto; display: grid; grid-template-columns: 78mm 62mm; gap: 22mm; }
+.cert-ass-img { height: 17mm; display: flex; align-items: flex-end; }
+.cert-ass-img img { max-height: 17mm; max-width: 72mm; display: block; margin-bottom: -2.5mm; }
+.cert-ass-img i { font-family: var(--serif); font-size: 15pt; color: #12151C; margin-bottom: 1mm; }
+.cert-linha { height: .3mm; background: rgba(18, 21, 28, .6); margin-bottom: 2mm; }
+.cert-ass b { display: block; font-family: var(--serif); font-size: 12.5pt; font-weight: 400; color: #12151C; }
+.cert-ass span {
+  display: block; margin-top: .8mm; font-size: 6.4pt; color: #8A93A5;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+
+/* --- Impressão ------------------------------------------------------------ */
+@page { size: A4 landscape; margin: 0; }
+
+@media print {
+  body * { visibility: hidden; }
+  #certificado, #certificado * { visibility: visible; }
+  #certificado { position: absolute; inset: 0; background: #fff; overflow: visible; }
+  .cert-barra { display: none; }
+  .cert-palco { padding: 0; display: block; }
+  /* No papel não há ecrã a que caber: a folha sai no tamanho real. */
+  .cert-escala { width: auto !important; height: auto !important; }
+  .cert-escala > .cert-folha { transform: none; }
+  .cert-folha {
+    width: 297mm; height: 210mm; box-shadow: none; margin: 0;
+    page-break-after: avoid;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}

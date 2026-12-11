@@ -1,0 +1,4 @@
+Time,Balance Before,Balance After,Realized P&L (value),Realized P&L (currency),Action
+2026-10-05 14:40:00,100000,100250,250,USD,"Close long position for symbol CME_MINI:NQ1! at price 17250 for 1 units. Position AVG Price was 17200.25, currency: USD, rate: 1, point value: 5"
+2026-10-06 15:10:00,100250,100150,-100,USD,"Close short position for symbol CME_MINI:ES1! at price 5110 for 2 units. Position AVG Price was 5100, currency: USD, rate: 1, point value: 5"
+2026-10-06 16:00:00,100150,100150,0,USD,"Commission for: Enter position for symbol CME_MINI:ES1!"

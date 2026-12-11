@@ -1,0 +1,376 @@
+/* ==========================================================================
+   LAYOUT — estrutura do terminal: rail (sidebar), topo e área de vistas.
+   ========================================================================== */
+
+#shell { display: grid; grid-template-columns: var(--rail-w) 1fr; height: 100%; }
+
+/* --- Sidebar ------------------------------------------------------------- */
+#rail {
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  overflow-y: auto; position: relative; z-index: 30;
+}
+
+.brand {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  position: relative; overflow: hidden;
+}
+/* O padrão africano da marca, mais leve atrás do nome para não lhe tirar leitura. */
+.brand::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--padrao-cor);
+  -webkit-mask: var(--padrao) 0 0 / 40px 40px repeat, linear-gradient(90deg, rgba(0, 0, 0, .45), #000 75%);
+  -webkit-mask-composite: source-in;
+          mask: var(--padrao) 0 0 / 40px 40px repeat, linear-gradient(90deg, rgba(0, 0, 0, .45), #000 75%);
+          mask-composite: intersect;
+}
+.brand img { width: 38px; height: 38px; object-fit: contain; flex: none; position: relative; }
+.brand .txt { position: relative; line-height: 1.25; }
+.brand h1 { font-size: 15px; font-weight: 700; letter-spacing: var(--track-tight); }
+.brand p { font-size: var(--fs-xs); color: var(--brand-lt); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-top: 3px; }
+
+.navgrp { padding: var(--sp-4) 0 var(--sp-2); }
+.navgrp > .eyebrow { padding: 0 var(--sp-4) var(--sp-2); }
+
+.nav {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  background: none; border: 0; padding: 10px var(--sp-4);
+  color: var(--mute); text-align: left; position: relative;
+  transition: color var(--t-fast), background var(--t-fast);
+}
+.nav:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.nav.on { color: var(--ink); background: linear-gradient(90deg, var(--brand-soft), transparent 85%); }
+.nav.on::before {
+  content: ""; position: absolute; left: 0; top: 7px; bottom: 7px;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--brand-grad);
+}
+.nav svg { width: 17px; height: 17px; flex: none; stroke-width: 1.7; }
+.nav.on svg { color: var(--brand-lt); }
+.nav .k {
+  margin-left: auto; font-family: var(--mono); font-size: var(--fs-xs);
+  color: var(--faint); opacity: 0; transition: opacity var(--t-fast);
+}
+.nav:hover .k, .nav.on .k { opacity: 1; }
+
+.railfoot {
+  margin-top: auto; padding: var(--sp-4);
+  border-top: 1px solid var(--line);
+  display: flex; align-items: center; gap: 11px;
+}
+.railfoot .ava {
+  width: 38px; height: 38px; border-radius: 11px; flex: none;
+  background: var(--brand-grad); display: grid; place-items: center;
+  font-weight: 700; font-size: var(--fs-md); color: #fff;
+  object-fit: cover;
+}
+.railfoot .who { min-width: 0; }
+.railfoot .who b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.railfoot .who span { font-size: var(--fs-xs); color: var(--faint); }
+.railfoot .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--win); margin-left: auto; flex: none; box-shadow: 0 0 0 3px var(--win-soft); }
+
+/* --- Área principal ------------------------------------------------------ */
+#main { overflow-y: auto; scroll-behavior: smooth; }
+
+header#top {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--top-bg); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+  padding: var(--sp-4) var(--sp-6);
+  display: flex; align-items: flex-end; gap: var(--sp-4); flex-wrap: wrap;
+}
+header#top h2 { font-size: 22px; font-weight: 700; letter-spacing: var(--track-tighter); }
+header#top .sub { font-size: 13px; color: var(--faint); margin-top: 3px; }
+header#top .topact { margin-left: auto; display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+
+#burger { display: none; background: none; border: 0; color: var(--mute); padding: 4px; }
+
+.view { padding: var(--sp-6) var(--sp-6) 96px; display: none; }
+.view.on { display: block; }
+/* A entrada só corre quando se muda de secção — a classe é posta por app.js. */
+.view.entrar { animation: entrar .34s var(--ease) both; }
+@keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Os blocos principais entram em cascata curta: dá sequência à leitura
+   sem transformar a navegação num espetáculo. */
+.view.entrar > * { animation: subir .38s var(--ease) both; }
+.view.entrar > *:nth-child(1) { animation-delay: .02s; }
+.view.entrar > *:nth-child(2) { animation-delay: .06s; }
+.view.entrar > *:nth-child(3) { animation-delay: .10s; }
+.view.entrar > *:nth-child(4) { animation-delay: .13s; }
+.view.entrar > *:nth-child(n+5) { animation-delay: .16s; }
+@keyframes subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Transição entre secções, onde o navegador a suporta. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: sairFade .16s var(--ease) both; }
+::view-transition-new(root) { animation: entrarFade .24s var(--ease) both; }
+@keyframes sairFade { to { opacity: 0; } }
+@keyframes entrarFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* --- Grelhas reutilizáveis ----------------------------------------------- */
+.grid { display: grid; gap: var(--sp-3); }
+.g-2 { grid-template-columns: 1fr 1fr; }
+.g-3 { grid-template-columns: repeat(3, 1fr); }
+.g-main { grid-template-columns: 1.9fr 1fr; }
+/* Um item de grelha não encolhe abaixo do conteúdo sem isto: uma linha comprida empurrava a página para o lado no telemóvel. */
+.grid > * { min-width: 0; }
+
+/* --- Responsivo ---------------------------------------------------------- */
+@media (max-width: 1200px) { .g-main, .g-2 { grid-template-columns: 1fr; } }
+@media (max-width: 900px)  { .g-3 { grid-template-columns: 1fr; } }
+
+@media (max-width: 860px) {
+  #shell { grid-template-columns: 1fr; }
+  #rail {
+    position: fixed; inset: 0 auto 0 0; width: 280px;
+    transform: translateX(-102%); transition: transform var(--t-mid) var(--ease);
+    box-shadow: var(--shadow);
+  }
+  #rail.open { transform: none; }
+  #burger { display: block; }
+  header#top { padding: var(--sp-3) var(--sp-4); }
+  header#top h2 { font-size: 19px; }
+  .view { padding: var(--sp-4) var(--sp-4) 80px; }
+  #railscrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 25; opacity: 0; pointer-events: none; transition: opacity var(--t-mid); }
+  #railscrim.on { opacity: 1; pointer-events: auto; }
+}
+
+/* Num ecrã estreito, os botões do cabeçalho apertam o cinto. Não é estética: a
+   Turma tem quatro ações e, no tamanho normal, nenhum par cabia lado a lado —
+   ficavam quatro linhas empilhadas, 331px de cabeçalho num ecrã de 360. Com
+   menos folga interna passam a caber dois por linha, e o cabeçalho desce para
+   224px. Forçar 50% de largura a cada um seria pior: partia os rótulos em duas
+   linhas e devolvia a altura toda. */
+@media (max-width: 620px) {
+  header#top .topact { gap: 6px; }
+  header#top .topact .btn { padding: 8px 11px; font-size: 12.5px; }
+}
+
+
+/* ==========================================================================
+   PORTAL: entrada, faixa de supervisão e sair
+   ========================================================================== */
+body.no-shell #shell { display: none; }
+
+#gate { display: none; position: fixed; inset: 0; z-index: 80; background: var(--bg); overflow-y: auto; }
+#gate.on { display: block; }
+/* O ecrã de entrada é uma só superfície: o fundo e o padrão africano cobrem
+   o ecrã inteiro, e só o cartão do formulário se destaca, delineado. Muda
+   por inteiro com o tema: escuro com tinta clara, ou claro com tinta escura. */
+.gate-in {
+  --gb-ink: #F3F5FA;
+  --gb-mute: rgba(226, 232, 245, .72);
+  --gb-fundo:
+    radial-gradient(90% 75% at 0% 100%, color-mix(in srgb, var(--brand) 48%, transparent), transparent 62%),
+    radial-gradient(60% 55% at 100% 0%, color-mix(in srgb, var(--marca-cor2, #01D7F9) 13%, transparent), transparent 70%),
+    #070B16;
+  --gb-padrao: rgba(255, 255, 255, .075);
+  --gb-orla: color-mix(in srgb, var(--marca-cor2, #01D7F9) 55%, transparent);
+  --gb-cartao: color-mix(in srgb, #0B1120 78%, transparent);
+  --gb-cartao-linha: color-mix(in srgb, var(--marca-cor2, #01D7F9) 30%, transparent);
+  min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  position: relative; isolation: isolate; background: var(--gb-fundo); color: var(--gb-ink);
+}
+[data-tema="claro"] .gate-in {
+  --gb-ink: #0D1424;
+  --gb-mute: #4A5468;
+  --gb-fundo:
+    radial-gradient(90% 75% at 0% 100%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 62%),
+    radial-gradient(60% 55% at 100% 0%, color-mix(in srgb, var(--marca-cor2, #01D7F9) 14%, transparent), transparent 70%),
+    #F3F5F9;
+  --gb-padrao: color-mix(in srgb, var(--brand) 13%, transparent);
+  --gb-orla: color-mix(in srgb, var(--brand) 55%, transparent);
+  --gb-cartao: color-mix(in srgb, #FFFFFF 82%, transparent);
+  --gb-cartao-linha: color-mix(in srgb, var(--brand) 26%, transparent);
+}
+/* O padrão africano a cobrir o ecrã todo, mais forte em baixo. */
+.gate-in::before {
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: var(--gb-padrao);
+  -webkit-mask: var(--padrao) 0 0 / 48px 48px repeat, radial-gradient(130% 100% at 50% 100%, #000 35%, rgba(0, 0, 0, .3) 80%);
+  -webkit-mask-composite: source-in;
+          mask: var(--padrao) 0 0 / 48px 48px repeat, radial-gradient(130% 100% at 50% 100%, #000 35%, rgba(0, 0, 0, .3) 80%);
+          mask-composite: intersect;
+}
+
+.gate-brand {
+  position: relative; isolation: isolate;
+  padding: clamp(28px, 4.5vw, 64px);
+  display: grid; grid-template-rows: auto 1fr auto; gap: var(--sp-6);
+  color: var(--gb-ink);
+}
+/* O losango grande: a imagem do painel, atrás da frase. */
+.gb-motivo {
+  position: absolute; z-index: -1; pointer-events: none;
+  width: min(620px, 74%); height: auto; aspect-ratio: 1; right: -8%; top: 50%; translate: 0 -54%;
+  opacity: .5;
+  -webkit-mask-image: linear-gradient(100deg, transparent 8%, #000 55%);
+          mask-image: linear-gradient(100deg, transparent 8%, #000 55%);
+}
+.gb-top { display: flex; align-items: center; gap: 14px; }
+.gb-top img { width: 52px; height: 52px; object-fit: contain; flex: none; }
+.gb-top h1 { font-size: 19px; font-weight: 700; letter-spacing: var(--track-tight); line-height: 1.2; color: var(--gb-ink); }
+.gb-top span { display: block; font-size: var(--fs-xs); color: var(--gb-mute); letter-spacing: .14em; text-transform: uppercase; margin-top: 4px; font-weight: 600; }
+
+.gb-mid { align-self: center; }
+.gate-claim {
+  font-size: clamp(38px, 4.6vw, 68px); line-height: 1.02; font-weight: 650;
+  letter-spacing: -.04em; color: var(--gb-ink); text-wrap: balance; max-width: 11ch;
+}
+.gate-claim em { font-style: normal; color: var(--brand-lt); }
+
+/* As três zonas do terminal, em linha, por baixo da orla em ziguezague. */
+.gb-lista {
+  list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5);
+  padding-top: 26px; position: relative;
+}
+.gb-lista::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 8px;
+  background: var(--gb-orla);
+  -webkit-mask: var(--faixa) 0 0 / 24px 8px repeat-x; mask: var(--faixa) 0 0 / 24px 8px repeat-x;
+}
+.gb-lista li { font-size: 13.5px; color: var(--gb-mute); line-height: 1.55; }
+.gb-lista b { display: block; color: var(--gb-ink); font-weight: 650; font-size: 14.5px; margin-bottom: 4px; }
+
+/* O lado do formulário: o padrão continua por baixo, e o cartão destaca-se
+   só pelo contorno, com o fundo meio transparente. */
+.gate-lado {
+  position: relative; display: grid; place-items: center;
+  padding: clamp(24px, 4vw, 56px);
+}
+.gate-form {
+  width: 100%; max-width: 440px; color: var(--ink);
+  background: var(--gb-cartao); border: 1px solid var(--gb-cartao-linha); border-radius: calc(var(--r) + 4px);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .45); padding: clamp(24px, 3vw, 40px);
+}
+[data-tema="claro"] .gate-form { box-shadow: 0 30px 70px -34px rgba(13, 20, 36, .3); }
+.gate-cab { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: 8px; }
+.gate-cab h2 { font-size: 34px; font-weight: 700; letter-spacing: var(--track-tighter); line-height: 1.1; }
+.gate-cab .tema-btn { margin-left: auto; width: 40px; height: 40px; padding: 0; justify-content: center; border: 1px solid var(--line); border-radius: 50%; }
+.gate-cab .tema-btn svg { width: 18px; height: 18px; }
+.gate-form .inp { padding: 14px 16px; }
+.gate-form .btn.pri { padding: 14px 18px; font-size: 15px; }
+.gate-demo { margin-top: var(--sp-2); }
+.gate-demo .chip { cursor: pointer; }
+
+@media (max-width: 820px) {
+  .gate-in { grid-template-columns: 1fr; }
+  .gate-brand { padding: var(--sp-5); gap: var(--sp-4); grid-template-rows: auto auto; }
+  .gb-motivo { width: 220px; right: -60px; opacity: .45; }
+  .gb-top img { width: 40px; height: 40px; }
+  .gb-top h1 { font-size: 17px; }
+  .gate-claim { font-size: 30px; max-width: 12ch; }
+  .gb-lista { display: none; }
+  .gate-lado { place-items: start center; padding: 0 var(--sp-4) var(--sp-6); }
+  .gate-form { padding: var(--sp-5); }
+  .gate-cab h2 { font-size: 28px; }
+}
+
+/* --- Faixa de supervisão -------------------------------------------------- */
+.faixa { display: none; }
+.faixa.on {
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+  margin: var(--sp-4) var(--sp-6) 0; padding: 11px 16px;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--r-sm); background: var(--brand-soft);
+  font-size: 13.5px; color: var(--ink);
+}
+@media (max-width: 860px) { .faixa.on { margin: var(--sp-3) var(--sp-4) 0; } }
+
+/* --- Botão sair na sidebar ------------------------------------------------ */
+.railfoot .sair {
+  margin-left: auto; background: none; border: 1px solid transparent; border-radius: var(--r-sm);
+  width: 30px; height: 30px; color: var(--faint); display: grid; place-items: center; flex: none;
+}
+.railfoot .sair:hover { border-color: var(--loss); color: var(--loss); }
+
+/* ==========================================================================
+   RITMO DA PÁGINA
+   O conteúdo deixa de esticar até à borda em ecrãs largos: linhas de texto
+   com 120 caracteres não se leem, e tabelas de 2000px não se comparam.
+   ========================================================================== */
+.view > * { max-width: 1480px; margin-left: auto; margin-right: auto; }
+
+/* A caixa do título estica para empurrar as ações para a direita, mas tem um
+   chão: com `min-width: 0` era ela — e nunca os botões — a ceder toda a largura
+   quando o ecrã apertava, e num telemóvel de 360px o subtítulo acabava com uma
+   letra por linha. Com um mínimo, quem não cabe é a fila de ações, que passa
+   para a linha de baixo. O `flex-wrap` do cabeçalho já sabia fazer isto; só lhe
+   faltava a largura mínima para saber quando.
+
+   160px é medido, não escolhido: é o maior valor que arruma o subtítulo mais
+   longo em duas linhas num ecrã de 360px sem obrigar os cabeçalhos de subtítulo
+   curto — o Painel do mentor — a descer as ações para uma linha que não
+   precisam. Acima de 170px o Painel ganhava 50px de altura por nada. */
+header#top > div:not(.topact) { flex: 1; min-width: 160px; }
+
+
+/* Quando a entrada falha por falta de ligação, o botão da nuvem chama por si. */
+.nuvem-btn.a-pedir {
+  color: var(--brand-lt); border-color: var(--brand-lt);
+  animation: chamar 1.6s var(--ease) infinite;
+}
+@keyframes chamar {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(1, 215, 249, .35); }
+  50% { box-shadow: 0 0 0 6px rgba(1, 215, 249, 0); }
+}
+
+/* O perfil de quem usa o terminal, por baixo do nome da plataforma. */
+.brand .perfil-tag {
+  display: block; width: fit-content; margin-top: 6px; padding: 2px 8px; border-radius: 99px;
+  font-size: 10px; letter-spacing: .12em; color: var(--mute); background: var(--panel-2);
+  border: 1px solid var(--edge);
+}
+.brand .perfil-tag.trader { color: var(--brand-lt); background: var(--brand-soft); border-color: var(--brand-line); }
+.brand .perfil-tag.mentor { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+
+/* --- Identidade: o padrão africano ----------------------------------------
+   O padrão vive nas margens e nos sítios sem dados: o fundo da página (que
+   os painéis tapam), a orla do topo, os ecrãs vazios. Atrás de números e de
+   texto corrido só tiraria leitura. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--padrao-fundo);
+  -webkit-mask: var(--padrao) 0 0 / 56px 56px repeat,
+    radial-gradient(70% 60% at 100% 0%, #000, transparent 70%),
+    radial-gradient(60% 55% at 22% 100%, rgba(0, 0, 0, .8), transparent 70%);
+  -webkit-mask-composite: source-in, source-over;
+          mask: var(--padrao) 0 0 / 56px 56px repeat,
+    radial-gradient(70% 60% at 100% 0%, #000, transparent 70%),
+    radial-gradient(60% 55% at 22% 100%, rgba(0, 0, 0, .8), transparent 70%);
+          mask-composite: intersect, add;
+}
+#shell { position: relative; z-index: 1; }
+header#top { border-bottom-color: transparent; }
+header#top::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 8px; pointer-events: none;
+  background: var(--faixa-cor);
+  -webkit-mask: var(--faixa) 0 100% / 24px 8px repeat-x; mask: var(--faixa) 0 100% / 24px 8px repeat-x;
+}
+.empty { position: relative; isolation: isolate; }
+.empty::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--padrao-cor);
+  -webkit-mask: var(--padrao) 50% 50% / 40px 40px repeat, radial-gradient(closest-side, #000, transparent);
+  -webkit-mask-composite: source-in;
+          mask: var(--padrao) 50% 50% / 40px 40px repeat, radial-gradient(closest-side, #000, transparent);
+          mask-composite: intersect;
+}
+@media print { body::before, header#top::after { display: none; } }
+
+/* Ecrã de entrada: os separadores Entrar e Criar conta, e o campo isco do registo. */
+.gate-abas { display: flex; width: 100%; }
+.gate-abas button { flex: 1; }
+.gate-isco { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Registo: aceitar os Termos e a Política de Privacidade. */
+.gate-aceito { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--gb-mute, var(--mute)); cursor: pointer; }
+.gate-aceito input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--brand); cursor: pointer; }
+.gate-aceito a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.gate-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 14px; font-size: 12.5px; }
+.gate-legal a { color: var(--gb-mute, var(--mute)); text-decoration: none; }
+.gate-legal a:hover { text-decoration: underline; }

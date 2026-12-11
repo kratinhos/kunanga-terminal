@@ -1,0 +1,81 @@
+/* ==========================================================================
+   BASE — reset, tipografia, utilitários transversais.
+   ========================================================================== */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  letter-spacing: -.005em;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+/* Um <button> traz do navegador fundo cinzento, moldura e largura ajustada ao
+   conteúdo. Sempre que se usa um botão como bloco — um cabeçalho clicável, um
+   cartão — esse estilo aparece por baixo e estraga tudo. Reposto aqui uma vez,
+   para nunca mais. Os botões visíveis (.btn, .chip) declaram o seu. */
+button {
+  cursor: pointer; background: none; border: 0; padding: 0;
+  color: inherit; font: inherit; text-align: inherit;
+  letter-spacing: inherit; -webkit-appearance: none; appearance: none;
+}
+a { color: var(--brand-lt); text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--brand-lt);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--edge); border-radius: 9px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll); }
+
+/* Todos os ícones nascem pequenos. Sem isto, um SVG sem largura definida
+   ocupa o tamanho por omissão do navegador — 300x150 — e fica gigante em
+   qualquer sítio onde ainda não exista uma regra específica. */
+svg { width: 16px; height: 16px; flex: none; }
+
+/* --- Utilitários --------------------------------------------------------- */
+/* Todos os números são monoespaçados e tabulares: alinham em coluna e não
+   dançam quando o valor muda. */
+.num  {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -.015em; font-weight: 600;
+}
+
+h1, h2, h3, h4 { letter-spacing: var(--track-tight); }
+.win  { color: var(--win); }
+.loss { color: var(--loss); }
+.accent { color: var(--brand-lt); }
+
+.eyebrow {
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--faint);
+}
+.small { font-size: var(--fs-sm); color: var(--faint); line-height: 1.65; }
+.muted { color: var(--mute); }
+.mt-3 { margin-top: var(--sp-3); }
+.mt-4 { margin-top: var(--sp-4); }
+.mb-3 { margin-bottom: var(--sp-3); }
+.row  { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.push { margin-left: auto; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Rede de segurança: nenhum ícone inline cresce para além do texto que
+   acompanha. Os gráficos e ilustrações têm classe própria e não são tocados. */
+svg:not([class]) { flex: none; vertical-align: middle; }

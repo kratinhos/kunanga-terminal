@@ -1,0 +1,13 @@
+// Kunanga Terminal na Cloudflare: a pasta publicar/ (gerada por `node build.mjs`)
+// servida como site estático. Os cabeçalhos de segurança vêm de publicar/_headers.
+{
+  "name": "kunanga-terminal",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./publicar",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

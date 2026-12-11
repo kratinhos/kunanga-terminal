@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Portal de acompanhamento dos estudantes da Kunanga Academy.">
+<meta name="theme-color" content="#060A14">
+<title>Kunanga Terminal</title>
+
+<link rel="icon" href="assets/logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icones/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kunanga">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Banner de cookies: os tipos de letra do Google Fonts só carregam se a pessoa aceitar. -->
+<script src="../consentimento.js"></script>
+
+<!-- Camadas de estilo, da mais geral para a mais específica. -->
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/views.css">
+<link rel="stylesheet" href="css/certificado.css">
+<link rel="stylesheet" href="css/claro.css">
+</head>
+
+<body>
+
+<!-- Ecrã de entrada — cobre tudo enquanto não houver sessão. -->
+<div id="gate"></div>
+
+<div id="shell">
+
+  <!-- ===================== Navegação ===================== -->
+  <aside id="rail">
+    <div class="brand">
+      <img src="assets/logo.png" alt="" id="logoMarca">
+      <div class="txt">
+        <h1 data-marca-nome>Kunanga Academy</h1>
+        <p id="perfilTerminal">Kunanga Terminal</p>
+      </div>
+    </div>
+
+    <nav class="navgrp" aria-label="Secções">
+      <div class="eyebrow">Programa</div>
+      <div id="navlist"></div>
+    </nav>
+
+    <div class="railfoot" id="railfoot"></div>
+  </aside>
+
+  <!-- ===================== Conteúdo ====================== -->
+  <main id="main">
+    <header id="top">
+      <button id="burger" aria-label="Abrir menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+             style="width:22px;height:22px"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div>
+        <h2 id="topTitulo">Dashboard</h2>
+        <div class="sub" id="topSub"></div>
+      </div>
+      <div class="topact" id="topAcoes"></div>
+      <span id="nuvemBtn"></span>
+      <button class="btn ghost tema-btn" data-tema-toggle></button>
+    </header>
+
+    <div class="faixa" id="faixa"></div>
+
+    <section class="view on" id="view" role="region"></section>
+  </main>
+</div>
+
+<div id="railscrim"></div>
+<div id="modal"></div>
+<div id="certificado"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Núcleo: armazenamento, estado, dados de exemplo. -->
+<script src="js/core/utils.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/contas.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/traders-demo.js"></script>
+<script src="js/core/curriculo.js"></script>
+<script src="js/core/programa.js"></script>
+<script src="js/core/imagens.js"></script>
+<script src="js/core/acesso.js"></script>
+<script src="js/core/sync.js"></script>
+<script src="js/core/sessao.js"></script>
+<script src="js/core/nuvem.js"></script>
+<script src="js/core/pagamentos.js"></script>
+<script src="js/core/insights.js"></script>
+<script src="js/core/importar.js"></script>
+<script src="js/core/conciliar.js"></script>
+<script src="js/core/contas-trading.js"></script>
+<script src="js/core/desafio.js"></script>
+<script src="js/core/conta.js"></script>
+<!-- Interface: gráficos e componentes partilhados. -->
+<script src="js/ui/charts.js"></script>
+<script src="js/ui/components.js"></script>
+<script src="js/ui/tema.js"></script>
+<script src="js/ui/marca.js"></script>
+<script src="js/ui/dicas.js"></script>
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/ui/assinatura.js"></script>
+<script src="js/ui/certificado.js"></script>
+<script src="js/ui/nuvem-ui.js"></script>
+<script src="js/ui/conta-escolha.js"></script>
+<script src="js/ui/conta-ui.js"></script>
+<script src="js/ui/login.js"></script>
+<script src="js/ui/guia.js"></script>
+<script src="js/ui/instalar.js"></script>
+<!-- Vistas: uma por secção da sidebar. -->
+<script src="js/views/painel.js"></script>
+<script src="js/views/mentor.js"></script>
+<script src="js/views/programa.js"></script>
+<script src="js/views/aulas.js"></script>
+<script src="js/views/percurso.js"></script>
+<script src="js/views/agenda.js"></script>
+<script src="js/views/dashboard.js"></script>
+<script src="js/views/journal.js"></script>
+<script src="js/views/backtesting.js"></script>
+<script src="js/views/analise.js"></script>
+<script src="js/views/modelos.js"></script>
+<script src="js/views/biblioteca.js"></script>
+<script src="js/views/perfil.js"></script>
+<script src="js/views/academia.js"></script>
+<script src="js/views/pagamentos.js"></script>
+<script src="js/views/planos.js"></script>
+<script src="js/views/contas.js"></script>
+<script src="js/views/ligar.js"></script>
+<!-- Arranque. -->
+<script src="js/app.js"></script>
+
+<!-- Só quando servido por um site: no ficheiro único local não há service worker. -->
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+
+</body>
+</html>

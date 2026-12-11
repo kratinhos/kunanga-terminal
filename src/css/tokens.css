@@ -1,0 +1,181 @@
+/* ==========================================================================
+   TOKENS — fonte única de verdade para cor, tipografia, espaço e movimento.
+   As cores da marca vêm do gradiente do logo Kunanga (#0141C7 → #01D7F9).
+   Alterar aqui muda o produto inteiro.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;   /* seletores de data, scrollbars e campos nativos em escuro */
+
+  /* --- Marca ------------------------------------------------------------ */
+  /* A academia pode trazer as suas duas cores (ui/marca.js põe-nas em
+     --marca-cor e --marca-cor2). Sem elas, valem as do logo Kunanga. Tudo o
+     resto da marca deriva destas duas — e cada tema deriva à sua maneira. */
+  --brand-deep: var(--marca-cor, #0141C7);   /* azul escuro do logo  */
+  --brand:      var(--marca-cor, #0A62E4);   /* azul de trabalho     */
+  --brand-lt:   var(--marca-cor2, #01D7F9);  /* ciano do logo        */
+  --brand-grad: linear-gradient(135deg, var(--brand-deep) 0%, var(--brand-lt) 100%);
+  /* O botão principal leva texto branco: o degradê pára antes do ciano puro,
+     onde o branco deixava de se ler. */
+  --brand-grad-btn: linear-gradient(135deg, var(--brand-deep) 0%,
+      color-mix(in oklab, var(--brand-deep) 62%, var(--brand-lt)) 100%);
+  --brand-soft: color-mix(in srgb, var(--brand) 13%, transparent);
+  --brand-line: color-mix(in srgb, var(--brand-lt) 30%, transparent);
+
+  /* --- Superfícies ------------------------------------------------------ */
+  /* Superfícies neutras, sem tinta. Toda a cor no ecrã passa a ser
+     informação: azul e ciano da marca, verde de ganho, vermelho de perda.
+     Um número colorido sobre cinzento salta; sobre azul-marinho, compete. */
+  --bg:      #0A0A0C;
+  --rail:    #0D0D10;
+  --panel:   #121215;
+  --panel-2: #17171B;
+  --panel-3: #212127;
+
+  /* --- Tinta ------------------------------------------------------------ */
+  /* Três níveis de tinta, do mais forte ao mais discreto. `--faint` é o mais
+     fraco dos três e é o que pinta `.small`, os cabeçalhos das tabelas e os
+     rótulos dos indicadores — texto pequeno, de 11 a 13px, que precisa de 4,5:1
+     para se ler. O valor é escolhido contra `--panel-3`, a superfície mais
+     clara em que aparece: se passa aí, passa em todas as outras. */
+  --ink:   #F3F3F5;
+  --mute:  #9B9BA5;
+  --faint: #878792;
+  --line:  rgba(255, 255, 255, .06);
+  --edge:  #2A2A31;
+
+  /* --- Estado ----------------------------------------------------------- */
+  --win:  #16C784;
+  --loss: #F2416B;
+  --warn: #F7B955;
+  --win-soft:  rgba(22, 199, 132, .13);
+  --loss-soft: rgba(242, 65, 107, .13);
+  --warn-soft: rgba(247, 185, 85, .11);
+
+  /* --- Tipografia ------------------------------------------------------- */
+  /* Instrument Sans para tudo, interface e números.
+
+     Os números já não usam monoespaçada. Duas tentativas falharam pela mesma
+     razão: quando a fonte não chega ao ecrã, o navegador cai numa monoespaçada
+     do sistema — Consolas no Windows, DejaVu no Linux — e essas desenham o
+     zero riscado, o que num painel financeiro parece um erro de renderização.
+     Com a família da interface, o pior caso é a fonte do sistema, que desenha
+     o zero como toda a gente espera. `tabular-nums` mantém o alinhamento em
+     coluna, que era a única coisa que a monoespaçada trazia de útil. */
+  --sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Monoespaçada a sério só onde é mesmo código: o SQL das definições. */
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Serifada de exibição, exclusiva do certificado. Instrument Serif é a irmã
+     da Instrument Sans: o mesmo desenho de base, com o contraste e a ceremónia
+     que um diploma pede. A interface continua sem serifas. */
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --fs-xs: 11px;
+  --fs-sm: 12.5px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 27px;
+
+  /* Escala de títulos, com o aperto a crescer com o tamanho. */
+  --track-tight:  -.02em;
+  --track-tighter: -.035em;
+
+  /* --- Forma e profundidade --------------------------------------------- */
+  --r:    12px;
+  --r-sm: 8px;
+  --r-xs: 6px;
+  --shadow:    0 24px 60px rgba(0, 0, 0, .55);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, .35);
+  --top-bg:    rgba(10, 10, 12, .88);    /* barra do topo, translúcida */
+  --scrim:     rgba(6, 6, 8, .74);       /* fundo do modal */
+  --scroll:    #35353D;                  /* barra de deslocamento ao passar */
+  --nivel-1:   rgba(1, 215, 249, .22);   /* faixa de consistência */
+  --nivel-2:   rgba(10, 98, 228, .55);
+
+  /* --- Ritmo ------------------------------------------------------------ */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;
+  --sp-4: 16px; --sp-5: 22px; --sp-6: 32px;
+  --rail-w: 244px;
+
+  /* --- Movimento -------------------------------------------------------- */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --t-fast: .16s;
+  --t-mid:  .28s;
+
+  /* --- Assinatura visual: um padrão de tecido africano --------------------
+     Losangos com o centro cheio, faixas em ziguezague e pontos entre os
+     motivos, como nos panos e nas pinturas murais de Angola. O desenho é só a
+     forma (uma máscara); a cor vem de --padrao-cor, por isso segue a marca da
+     academia e cada tema. */
+  --padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M0 7l6-5 6 5 6-5 6 5 6-5 6 5 6-5 6 5M0 41l6 5 6-5 6 5 6-5 6 5 6-5 6 5 6-5'/%3E%3Cpath d='M24 13l11 11-11 11-11-11z'/%3E%3Cpath d='M24 19l5 5-5 5-5-5z' fill='%23000'/%3E%3Cpath d='M0 24h7M41 24h7'/%3E%3Ccircle cx='3' cy='17' r='1.3' fill='%23000' stroke='none'/%3E%3Ccircle cx='3' cy='31' r='1.3' fill='%23000' stroke='none'/%3E%3Ccircle cx='45' cy='17' r='1.3' fill='%23000' stroke='none'/%3E%3Ccircle cx='45' cy='31' r='1.3' fill='%23000' stroke='none'/%3E%3C/svg%3E");
+  --padrao-cor: color-mix(in srgb, var(--brand-lt) 17%, transparent);
+  /* A faixa em ziguezague que remata o topo de cada página, como a orla de um pano. */
+  --faixa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8' fill='none' stroke='%23000' stroke-width='1.4' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M0 6.5l6-5 6 5 6-5 6 5'/%3E%3Cpath d='M12 4.6l1.4 1.4-1.4 1.4-1.4-1.4z' fill='%23000' stroke='none'/%3E%3C/svg%3E");
+  --faixa-cor: color-mix(in srgb, var(--brand-lt) 45%, transparent);
+  /* O padrão no fundo da página: só aparece nas margens, nunca atrás dos números. */
+  --padrao-fundo: color-mix(in srgb, var(--brand-lt) 8%, transparent);
+}
+
+/* ==========================================================================
+   TEMA CLARO
+   Só as variáveis mudam — nenhum componente sabe em que tema está.
+   As cores da marca mantêm-se; o que muda é o contraste à volta delas.
+   ========================================================================== */
+[data-tema="claro"] {
+  color-scheme: light;
+
+  /* Papel e tinta. O fundo tem uma ponta do azul da marca — não é cinzento
+     de escritório — e os cartões são brancos a sério, assentes numa sombra
+     curta e numa linha fina. A profundidade vem daí, não de bordas grossas.
+
+     A cor de destaque (--brand-lt) não pode ser o ciano do logo: sobre branco
+     fica a 1,6:1. Deriva da cor principal da academia, escurecida com a tinta,
+     e fica acima de 4,5:1 com qualquer cor que a academia escolha. */
+  --brand-lt:   color-mix(in oklab, var(--marca-cor, #0A62E4) 80%, #0B1220);
+  --brand-soft: color-mix(in srgb, var(--brand) 9%, transparent);
+  --brand-line: color-mix(in srgb, var(--brand) 30%, transparent);
+  --brand-grad: linear-gradient(135deg, var(--brand-deep) 0%,
+      color-mix(in oklab, var(--marca-cor2, #01D7F9) 70%, var(--brand-deep)) 100%);
+
+  --bg:      #F3F5F9;
+  --rail:    #FFFFFF;
+  --panel:   #FFFFFF;
+  --panel-2: #F4F6FA;
+  --panel-3: #E6EAF1;
+
+  --ink:   #0D1424;
+  --mute:  #465066;
+  --faint: #566075;   /* 5,3:1 contra --panel-3, o fundo mais escuro onde aparece */
+  --line:  rgba(13, 20, 36, .085);
+  --edge:  #D9DFE8;
+
+  /* Verde, vermelho e âmbar escurecem mais aqui do que a intuição sugere. No
+     tema escuro estas cores brilham contra o preto; no claro, sobre branco, o
+     mesmo verde ficava em 2,7:1 — e é ele que pinta o resultado em R, o número
+     que o aluno vem cá ver. Escurecidos até 4,5:1 contra `--panel-3`. */
+  --win:  #0A734F;
+  --loss: #BE264D;
+  --warn: #885B14;
+  --win-soft:  rgba(14, 156, 107, .10);
+  --loss-soft: rgba(212, 42, 86, .09);
+  --warn-soft: rgba(176, 118, 26, .10);
+
+  /* Duas camadas: uma sombra de contacto curta e uma difusa, deslocada para
+     baixo. É o que faz um cartão branco assentar num fundo quase branco. */
+  --shadow:    0 2px 6px rgba(13, 20, 36, .05), 0 24px 56px -12px rgba(13, 20, 36, .18);
+  --shadow-sm: 0 1px 2px rgba(13, 20, 36, .05), 0 8px 24px -14px rgba(13, 20, 36, .16);
+  --top-bg:    rgba(243, 245, 249, .86);
+  --scrim:     rgba(13, 20, 36, .42);
+  --scroll:    #B9C1CE;
+  --nivel-1:   color-mix(in srgb, var(--brand) 20%, transparent);
+  --nivel-2:   color-mix(in srgb, var(--brand) 50%, transparent);
+
+  --padrao-cor: color-mix(in srgb, var(--brand) 13%, transparent);
+  --faixa-cor: color-mix(in srgb, var(--brand) 40%, transparent);
+  --padrao-fundo: color-mix(in srgb, var(--brand) 7%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

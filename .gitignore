@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+*.log
+
+# Imagens da apresentação (não vão para o site)
+apresentacao/
+
+# Pasta gerada pelo build (é o que vai para o site)
+publicar/
+
+# Estado local do wrangler
+.wrangler/
