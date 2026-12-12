@@ -6,10 +6,10 @@
    preferências), e isso não precisa de autorização.
 
    O que precisa: os pedidos a serviços de terceiros, que ficam a saber o
-   endereço IP de quem visita. É só um, e carrega depois de "Aceitar": os
-   tipos de letra do Google Fonts (terminal e páginas públicas).
-   Quem recusa vê tudo na mesma, com a letra do sistema. As animações são
-   código deste site e não dependem desta escolha.
+   endereço IP de quem visita. É só um, e carrega depois de "Aceitar": a letra
+   dos certificados, do Google Fonts. Quem recusa vê o certificado com a
+   letra do sistema. A letra do resto do site está em /fontes e as animações
+   são código deste site: nada disso depende desta escolha.
 
    Usado em três sítios: o terminal (embutido pelo build.mjs), a página de
    apresentação (embutido pelo conhecer/gerar.mjs) e as páginas legais.
@@ -19,7 +19,7 @@
 
   var CHAVE = 'kt-consentimento';
   var VERSAO = 1;
-  var FONTES = 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap';
+  var FONTES = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap';
   var PRIVACIDADE = '/privacidade/#cookies';
   var espera = [];
 
@@ -80,7 +80,7 @@ border:1px solid var(--edge,var(--line,rgba(255,255,255,.18)));background:transp
     b.setAttribute('aria-labelledby', 'kt-c-tit');
     b.innerHTML = '<b id="kt-c-tit">Cookies e privacidade</b>'
       + '<p>Guardamos no teu navegador só o necessário para o terminal funcionar: a sessão e as preferências. '
-      + 'Se aceitares, carregamos também os tipos de letra do Google Fonts, e a Google fica a saber o teu endereço IP. '
+      + 'Se aceitares, carregamos também a letra dos certificados, do Google Fonts, e a Google fica a saber o teu endereço IP. '
       + '<a href="' + PRIVACIDADE + '">Política de Privacidade</a></p>'
       + '<div class="kt-c-botoes"><button type="button" data-kt-c="recusado">Recusar</button>'
       + '<button type="button" data-kt-c="aceite">Aceitar</button></div>';

@@ -16,29 +16,30 @@
   const u = KA.u, ui = KA.ui, st = KA.state;
   const CHAVE = 'ficha-registo';
 
-  /* Cada opção: [valor, o que quer dizer]. */
+  /* Cada opção: [valor, o que quer dizer, ícone]. Um ícone que começa por / é uma imagem. */
+  const BLOCO = '/conhecer/img/blocos/';
   const PERGUNTAS = [
     { id: 'estilo', rotulo: 'Estilo', titulo: 'Como operas?', opcoes: [
-      ['Day trade', 'Abres e fechas no mesmo dia.'],
-      ['Scalping', 'Muitas entradas, cada uma de poucos minutos.'],
-      ['Swing', 'Ficas na posição alguns dias ou semanas.'],
-      ['Posição', 'Ficas na posição semanas ou meses.'],
-      ['Ainda não sei', 'O journal ajuda-te a descobrir.']] },
+      ['Day trade', 'Abres e fechas no mesmo dia.', 'diurno'],
+      ['Scalping', 'Muitas entradas, cada uma de poucos minutos.', 'raio'],
+      ['Swing', 'Ficas na posição alguns dias ou semanas.', 'ondas'],
+      ['Posição', 'Ficas na posição semanas ou meses.', 'montanha'],
+      ['Ainda não sei', 'O journal ajuda-te a descobrir.', 'ajuda']] },
     { id: 'mercados', rotulo: 'Mercados', titulo: 'O que operas?', varias: 6, opcoes: [
-      ['Forex'], ['Índices'], ['Futuros'], ['Ouro e metais'], ['Cripto'], ['Ações']] },
+      ['Forex', '', 'trocas'], ['Índices', '', 'indice'], ['Futuros', '', 'camadas'], ['Ouro e metais', '', 'moedas'], ['Cripto', '', 'bitcoin'], ['Ações', '', 'colunas']] },
     { id: 'plataforma', rotulo: 'Plataforma', titulo: 'Onde executas as tuas operações?', opcoes: [
-      ['MT5', 'As operações entram sozinhas, com um robô que só lê o histórico.'],
-      ['MT4', 'As operações entram sozinhas, com um robô que só lê o histórico.'],
-      ['cTrader', 'As operações entram sozinhas, com um cBot que só lê o histórico.'],
-      ['NinjaTrader', 'Ligação automática em teste. Também podes importar o ficheiro.'],
-      ['Tradovate', 'Importas o ficheiro CSV da tua conta.'],
-      ['TradingView', 'Importas o histórico do painel de negociação.'],
-      ['Outra', 'Escreves as operações à mão ou importas um CSV.']] },
+      ['MT5', 'As operações entram sozinhas, com um robô que só lê o histórico.', BLOCO + 'mt5.webp'],
+      ['MT4', 'As operações entram sozinhas, com um robô que só lê o histórico.', BLOCO + 'mt4.webp'],
+      ['cTrader', 'As operações entram sozinhas, com um cBot que só lê o histórico.', BLOCO + 'ctrader.webp'],
+      ['NinjaTrader', 'Ligação automática em teste. Também podes importar o ficheiro.', BLOCO + 'ninjatrader.webp'],
+      ['Tradovate', 'Importas o ficheiro CSV da tua conta.', BLOCO + 'tradovate.webp'],
+      ['TradingView', 'Importas o histórico do painel de negociação.', BLOCO + 'tradingview.webp'],
+      ['Outra', 'Escreves as operações à mão ou importas um CSV.', BLOCO + 'csv.webp']] },
     { id: 'conta', rotulo: 'Conta', titulo: 'Com que conta operas agora?', opcoes: [
-      ['Conta própria'], ['Avaliação de uma mesa'], ['Conta financiada'], ['Conta demo'], ['Ainda não opero']] },
+      ['Conta própria', '', 'bolsa'], ['Avaliação de uma mesa', '', 'edificio'], ['Conta financiada', '', 'aprovado'], ['Conta demo', '', 'ensaio'], ['Ainda não opero', '', 'ampulheta']] },
     { id: 'objetivos', rotulo: 'Objetivo', titulo: 'O que vens cá fazer?', varias: 3, opcoes: [
-      ['Ganhar consistência'], ['Passar uma avaliação'], ['Perceber os meus erros'], ['Controlar o risco'],
-      ['Testar a minha estratégia'], ['Ter tudo registado num sítio']] }
+      ['Ganhar consistência', '', 'repetir'], ['Passar uma avaliação', '', 'trofeu'], ['Perceber os meus erros', '', 'lupa'],
+      ['Controlar o risco', '', 'escudo'], ['Testar a minha estratégia', '', 'velas'], ['Ter tudo registado num sítio', '', 'caderno']] }
   ];
 
   const texto = (v) => (Array.isArray(v) ? v.join(', ') : v || '');
@@ -51,7 +52,7 @@
     opcoes(p, valor) {
       const on = (o) => (p.varias ? (valor || []).includes(o) : valor === o);
       return `<div class="fi-opcoes" role="group" aria-label="${u.esc(p.titulo)}" data-pergunta="${p.id}">
-        ${p.opcoes.map(([o]) => `<button type="button" class="fi-op" aria-pressed="${on(o)}" data-op="${u.esc(o)}">${u.icon('check', 14)}<span>${u.esc(o)}</span></button>`).join('')}
+        ${p.opcoes.map(([o, , ic]) => `<button type="button" class="fi-op" aria-pressed="${on(o)}" data-op="${u.esc(o)}">${ic[0] === '/' ? `<img src="${ic}" alt="" width="34" height="34">` : u.icon(ic, 19)}<span>${u.esc(o)}</span></button>`).join('')}
       </div>`;
     },
 
@@ -74,7 +75,9 @@
 
     /** Desenha o registo por passos dentro do ecrã de entrada. */
     abrir(fora) {
-      this.i = 0; this.d = {}; this.fora = fora;
+      this.i = 0; this.d = {}; this.fora = fora; this.vistos = {};
+      /* Quem ainda não escolheu o tema regista-se no claro, como na página de apresentação. */
+      if (!KA.Store.get('tema-escolhido')) KA.tema.aplicar('claro', true);
       u.$('#gate').innerHTML = `
         <div class="gate-in fi">
           <header class="fi-topo">
@@ -100,9 +103,36 @@
         if (op) this.tocar(op);
         else if (e.target.closest('[data-voltar]')) { this.recolher(); this.ir(this.i - 1); }
         else if (e.target.closest('[data-saltar]')) this.ir(this.i + 1);
+        else if (e.target.closest('[data-olho]')) this.verSenha(e.target.closest('[data-olho]'));
       });
+      /* O nome aparece na ficha à medida que se escreve. */
+      form.addEventListener('input', (e) => { if (e.target.id === 'rNome') { this.d.nome = e.target.value.trim(); this.pintarFicha(); } });
       this.passos = [{ id: 'nome', rotulo: 'Nome' }].concat(PERGUNTAS, [{ id: 'acesso', rotulo: 'Acesso' }]);
       this.desenhar();
+      if (this.mexe()) this.cascata(u.$$('.fi-topo, .fi-ficha li'), 1, 28);
+      this.entrar(1);
+    },
+
+    mexe() { return !KA.movimento.calmo() && !!Element.prototype.animate; },
+
+    /** Faz aparecer uma lista de elementos, um a seguir ao outro. */
+    cascata(els, sinal, intervalo) {
+      els.forEach((el, k) => el.animate(
+        [{ opacity: 0, filter: 'blur(8px)', transform: `translateY(${10 * sinal}px)` }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
+        { duration: 420, delay: k * intervalo, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }));
+    },
+
+    /** A pergunta nova: primeiro o título, depois cada resposta, no fim o botão. */
+    entrar(sinal) {
+      if (!this.mexe()) return;
+      this.cascata([...u.$('#gateForm').children].flatMap((c) => (c.matches('.fi-opcoes') ? [...c.children] : [c])), sinal, 36);
+    },
+
+    verSenha(b) {
+      const campo = u.$('#rSenha'), ver = campo.type === 'password';
+      campo.type = ver ? 'text' : 'password';
+      b.innerHTML = u.icon(ver ? 'olhofechado' : 'olho', 18);
+      b.setAttribute('aria-label', ver ? 'Esconder a senha' : 'Mostrar a senha');
     },
 
     /** Guarda o que está escrito antes de mudar de passo. A senha nunca fica guardada. */
@@ -117,13 +147,9 @@
       if (para === this.i) { this.pintarFicha(); return; }
       const sinal = para > this.i ? 1 : -1;
       this.i = para;
-      if (KA.movimento.calmo() || !form.animate) { this.desenhar(); return; }
-      const longe = (px) => ({ opacity: 0, filter: 'blur(10px)', transform: `translateY(${px * sinal}px)` });
-      const aqui = { opacity: 1, filter: 'blur(0)', transform: 'none' };
-      form.animate([aqui, longe(-14)], { duration: 170, easing: 'ease-in' }).finished.catch(() => {}).then(() => {
-        this.desenhar();
-        form.animate([longe(22), aqui], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' });
-      });
+      if (!this.mexe()) { this.desenhar(); return; }
+      form.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(6px)' }], { duration: 90, easing: 'ease-in' })
+        .finished.catch(() => {}).then(() => { this.desenhar(); this.entrar(sinal); });
     },
 
     /** A ficha da esquerda: o que já respondeste, com o passo atual marcado. */
@@ -131,9 +157,11 @@
       const podeIr = (this.d.nome || '').length >= 2;
       u.$('.fi-ficha').innerHTML = `<p>A tua ficha</p><ol>${this.passos.map((p, k) => {
         const v = p.id === 'acesso' ? (this.d.email || '') : texto(this.d[p.id]);
+        const nova = v && k !== 0 && v !== this.vistos[p.id];
+        this.vistos[p.id] = v;
         return `<li class="${k === this.i ? 'agora' : ''}">
           <button type="button" data-passo="${k}" ${k === this.i ? 'aria-current="step"' : ''} ${k && !podeIr ? 'disabled' : ''}>
-            <span>${u.esc(p.rotulo)}</span>${v ? `<b>${u.esc(v)}</b>` : '<i></i>'}</button></li>`;
+            <span>${u.esc(p.rotulo)}</span>${v ? `<b${nova ? ' class="nova"' : ''}>${u.esc(v)}</b>` : '<i></i>'}</button></li>`;
       }).join('')}</ol>`;
     },
 
@@ -141,7 +169,7 @@
       const p = this.passos[this.i], form = u.$('#gateForm');
       const topo = `<div class="fi-prog" role="img" aria-label="Passo ${this.i + 1} de ${this.passos.length}">${
         this.passos.map((x, k) => `<i class="${k <= this.i ? 'feito' : ''}"></i>`).join('')}</div>${
-        this.i ? '<button type="button" class="fi-voltar" data-voltar>← Voltar</button>' : ''}`;
+        this.i ? '<button type="button" class="fi-voltar" data-voltar>' + u.icon('atras', 16) + 'Voltar</button>' : ''}<p class="fi-rot">${u.esc(p.rotulo)}</p>`;
       if (p.id === 'nome') {
         form.innerHTML = `${topo}<h2><label for="rNome">Como te chamas?</label></h2>
           <input id="rNome" class="fi-nome" autocomplete="name" placeholder="Nome e apelido" value="${u.esc(this.d.nome || '')}">
@@ -156,7 +184,8 @@
           <div class="fgroup mt-4"><label for="rEmail">Email</label>
             <input id="rEmail" type="email" class="inp" autocomplete="email" autocapitalize="none" spellcheck="false" value="${u.esc(this.d.email || '')}" required></div>
           <div class="fgroup"><label for="rSenha">Senha <span class="small">(mínimo 8 caracteres)</span></label>
-            <input id="rSenha" type="password" class="inp" autocomplete="new-password" minlength="8" required></div>
+            <div class="fi-senha"><input id="rSenha" type="password" class="inp" autocomplete="new-password" minlength="8" required>
+              <button type="button" data-olho aria-label="Mostrar a senha">${u.icon('olho', 18)}</button></div></div>
           <div class="gate-isco" aria-hidden="true"><label for="rSite">Website</label><input id="rSite" tabindex="-1" autocomplete="off"></div>
           <label class="gate-aceito" for="rTermos"><input type="checkbox" id="rTermos" required>
             <span>Li e aceito os <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a>

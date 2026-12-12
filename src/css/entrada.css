@@ -3,7 +3,12 @@
    abertura do painel e o marcador do menu.
    ========================================================================== */
 
-/* --- Registo por passos --------------------------------------------------- */
+/* --- Registo por passos ---------------------------------------------------
+   Fundo liso, respostas sem moldura com um ícone de linha, e a pergunta nova a
+   entrar em cascata (a cascata está em ui/ficha.js). */
+.gate-in.fi { --gb-fundo: radial-gradient(70% 60% at 100% 100%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%), #08090D; --gb-linha: rgba(255, 255, 255, .13); --gb-azul: var(--brand-lt); }
+[data-tema="claro"] .gate-in.fi { --gb-fundo: radial-gradient(70% 60% at 100% 100%, color-mix(in srgb, var(--brand) 11%, transparent), transparent 70%), #FCFDFF; --gb-linha: rgba(13, 20, 36, .12); --gb-azul: #0A5BD8; }
+.gate-in.fi::before { -webkit-mask: var(--padrao) 0 0 / 48px 48px repeat, radial-gradient(60% 70% at 100% 100%, #000, transparent 72%); -webkit-mask-composite: source-in; mask: var(--padrao) 0 0 / 48px 48px repeat, radial-gradient(60% 70% at 100% 100%, #000, transparent 72%); mask-composite: intersect; }
 .gate-in.fi { display: flex; flex-direction: column; min-height: 100%; }
 .fi-topo { display: flex; align-items: center; gap: 10px; padding: 20px clamp(16px, 4vw, 48px); }
 .fi-marca { display: flex; align-items: center; gap: 12px; margin-right: auto; color: var(--gb-ink); font-weight: 650; font-size: 15.5px; letter-spacing: var(--track-tight); }
@@ -15,35 +20,36 @@
 }
 
 .fi-ficha { align-self: center; }
-.fi-ficha > p { font-size: 13.5px; color: var(--gb-mute); margin-bottom: 12px; }
-.fi-ficha ol { list-style: none; position: relative; }
-.fi-ficha li { position: relative; }
-.fi-ficha li::before {
-  content: ""; position: absolute; left: 2px; top: 15px; width: 9px; height: 9px; rotate: 45deg;
-  border: 1.5px solid var(--gb-orla); background: transparent; transition: background .3s var(--ease), scale .3s var(--ease);
-}
-.fi-ficha li.agora::before { background: var(--brand-lt); border-color: var(--brand-lt); scale: 1.25; }
+.fi-ficha > p { font-size: 13px; color: var(--gb-mute); margin-bottom: 8px; }
+.fi-ficha ol { list-style: none; }
+.fi-ficha li { border-bottom: 1px solid var(--gb-linha); }
 .fi-ficha button {
-  display: grid; width: 100%; gap: 3px; padding: 9px 8px 9px 28px; text-align: left;
-  background: none; border: 0; border-radius: var(--r-sm); color: var(--gb-mute); font-size: 13.5px; min-height: 40px;
+  display: grid; align-content: center; width: 100%; gap: 2px; padding: 9px 0; text-align: left; min-height: 58px;
+  background: none; border: 0; color: var(--gb-mute); font-size: 13px; transition: color .2s;
 }
-.fi-ficha button:not(:disabled):hover { color: var(--gb-ink); background: color-mix(in srgb, var(--gb-ink) 6%, transparent); }
+.fi-ficha button > span { transition: translate .35s var(--ease); }
+.fi-ficha button:not(:disabled):hover { color: var(--gb-ink); } .fi-ficha button:not(:disabled):hover > span { translate: 4px 0; }
 .fi-ficha button:disabled { cursor: default; }
-.fi-ficha li.agora button { color: var(--gb-ink); font-weight: 600; }
-.fi-ficha b { font-weight: 600; font-size: 14px; color: var(--gb-ink); overflow-wrap: anywhere; animation: fiResposta .4s var(--ease) both; }
-.fi-ficha i { display: block; height: 1px; width: 70%; background: var(--gb-cartao-linha); margin: 8px 0 4px; }
+.fi-ficha li.agora button { color: var(--gb-azul); font-weight: 600; }
+.fi-ficha b { font-weight: 550; font-size: 14.5px; letter-spacing: -.01em; color: var(--gb-ink); overflow-wrap: anywhere; }
+.fi-ficha b.nova { animation: fiResposta .45s var(--ease) both; }
+.fi-ficha i { display: block; height: 2px; width: 34px; border-radius: 2px; background: var(--gb-linha); margin: 8px 0 7px; transition: width .4s var(--ease); }
+.fi-ficha li.agora i { width: 58px; background: linear-gradient(90deg, var(--gb-azul) 45%, var(--gb-linha) 55%) 100% 0 / 220% 100%; animation: fiEspera 1.5s var(--ease) infinite alternate; }
 @keyframes fiResposta { from { opacity: 0; filter: blur(6px); transform: translateX(-6px); } }
+@keyframes fiEspera { to { background-position: 0 0; } }
 
 .fi-palco { min-width: 0; max-width: 620px; width: 100%; }
-.fi-form h2 { font-size: clamp(30px, 4.4vw, 52px); line-height: 1.06; letter-spacing: -.035em; font-weight: 650; color: var(--gb-ink); text-wrap: balance; margin: 14px 0 12px; }
+.fi-form h2 { font-size: clamp(30px, 4.4vw, 52px); line-height: 1.06; letter-spacing: -.035em; font-weight: 650; color: var(--gb-ink); text-wrap: balance; margin: 8px 0 12px; }
 .fi-form .small { color: var(--gb-mute); font-size: 14px; line-height: 1.55; }
 .fi-form label, .fi-form .fgroup label { color: var(--gb-ink); }
 .fi-form h2 label { font: inherit; color: inherit; margin: 0; display: inline; }
 .fi-form .inp { padding: 14px 16px; background: var(--gb-cartao); border-color: var(--gb-cartao-linha); color: var(--gb-ink); }
-.fi-prog { display: flex; gap: 5px; max-width: 260px; }
+.fi-prog { display: none; gap: 5px; max-width: 260px; }
 .fi-prog i { flex: 1; height: 3px; border-radius: 3px; background: var(--gb-cartao-linha); }
 .fi-prog i.feito { background: var(--brand-lt); }
-.fi-voltar { background: none; border: 0; color: var(--gb-mute); font-size: 13.5px; padding: 10px 10px 10px 0; margin-top: 8px; }
+.fi-voltar { background: none; border: 0; color: var(--gb-mute); font-size: 13.5px; padding: 10px 10px 10px 0; margin-left: -4px; display: flex; align-items: center; gap: 4px; }
+.fi-voltar svg { transition: translate .25s var(--ease); stroke-width: 2; } .fi-voltar:hover svg { translate: -3px 0; }
+.fi-rot { font-size: 14.5px; font-weight: 600; color: var(--gb-azul); margin-top: 14px; }
 .fi-voltar:hover { color: var(--gb-ink); }
 .fi-nome {
   display: block; width: 100%; background: none; border: 0; border-bottom: 2px solid var(--gb-cartao-linha); border-radius: 0;
@@ -54,29 +60,40 @@
 .fi-nota { min-height: 24px; margin-top: 16px; }
 .fi-acoes { display: flex; align-items: center; gap: 10px; margin-top: 22px; }
 .fi-acoes .btn { padding: 13px 24px; font-size: 15px; }
+.fi-acoes .btn.pri { position: relative; overflow: hidden; border-radius: 99px; padding: 14px 28px; transition: opacity .25s, box-shadow .25s, transform .12s var(--ease), filter .2s; }
+.fi-acoes .btn.pri:active { transform: scale(.97); }
+.fi-acoes .btn.pri::after { content: ""; position: absolute; inset: 0; translate: -110% 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .38) 50%, transparent 70%); }
+.fi-acoes .btn.pri:not(:disabled)::after { animation: fiBrilho .9s var(--ease) .1s; }
+@keyframes fiBrilho { to { translate: 110% 0; } }
+.fi-senha { position: relative; } .fi-senha .inp { padding-right: 52px; }
+.fi-senha button { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--gb-mute); } .fi-senha button:hover { color: var(--gb-ink); }
 .fi-acoes .btn.ghost { color: var(--gb-ink); }
-.fi-acoes .btn:disabled { opacity: .45; cursor: default; }
+.fi-acoes .btn:disabled { opacity: .4; box-shadow: none; cursor: default; }
 .fi-pe { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--gb-cartao-linha); max-width: 52ch; }
 
-.fi-opcoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fi-opcoes { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0 -14px; }
 .fi-op {
-  --linha: var(--gb-cartao-linha, var(--edge));
-  display: inline-flex; align-items: center; gap: 0; min-height: 46px; padding: 0 20px;
-  border: 1px solid var(--linha); border-radius: 99px; background: var(--gb-cartao, var(--panel-2));
-  color: var(--gb-ink, var(--ink)); font-size: 15px; font-weight: 550;
-  transition: border-color .18s var(--ease), background-color .18s var(--ease), transform .12s var(--ease);
+  display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 14px;
+  border: 0; border-radius: 10px; background: transparent;
+  color: var(--gb-mute, var(--mute)); font-size: 16px; font-weight: 550; letter-spacing: -.01em;
+  transition: color .13s, background-color .13s, transform .18s var(--ease);
 }
-.fi-op svg { width: 0; opacity: 0; flex: none; transition: width .22s var(--ease), opacity .22s var(--ease), margin .22s var(--ease); stroke-width: 2.6; }
-.fi-op:hover { border-color: var(--brand-lt); }
-.fi-op:active { transform: scale(.97); }
-.fi-op[aria-pressed=true] { background: var(--brand); border-color: var(--brand); color: #fff; }
-.fi-op[aria-pressed=true] svg { width: 15px; opacity: 1; margin-right: 8px; }
-#modal .fi-opcoes { margin-top: 6px; gap: 8px; }
-#modal .fi-op { min-height: 40px; padding: 0 15px; font-size: 14px; }
+.fi-op svg { flex: none; stroke-width: 1.8; transition: color .13s; }
+.fi-op img { flex: none; width: 34px; height: 34px; margin: 0 -2px 0 -5px; transition: transform .3s var(--ease); }
+.fi-op:hover { color: var(--gb-ink, var(--ink)); background: color-mix(in srgb, var(--gb-ink, var(--ink)) 6%, transparent); }
+.fi-op:hover img { transform: translateY(-2px) scale(1.06); }
+.fi-op:active { transform: scale(.955); }
+/* Escolhida: o fundo enche-se de tinta, o ícone passa a azul e desenha-se outra vez. */
+.fi-op[aria-pressed=true] { background: var(--gb-ink, var(--ink)); color: #0A0C12; }
+.fi-op[aria-pressed=true] svg { color: #0A5BD8; }
+[data-tema="claro"] .fi-op[aria-pressed=true] { color: #fff; } [data-tema="claro"] .fi-op[aria-pressed=true] svg { color: #5B9BFF; }
+.fi-op[aria-pressed=true] svg > * { stroke-dasharray: 1; animation: tracar .55s var(--ease) both; }
+#modal .fi-opcoes { margin: 6px 0 0 -10px; gap: 4px; }
+#modal .fi-op { min-height: 42px; padding: 0 12px 0 10px; font-size: 14.5px; }
 
 @media (max-width: 860px) {
   .fi-corpo { grid-template-columns: 1fr; align-items: start; gap: 0; padding-top: 24px; }
-  .fi-ficha { display: none; }
+  .fi-ficha { display: none; } .fi-prog { display: flex; margin-bottom: 10px; }
   .fi-topo { padding: 14px 16px; }
   .fi-marca span { display: none; }
 }
@@ -183,6 +200,6 @@
 .nav-marca ~ .nav.on::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  #boasVindas, #boasVindas *, .view.entrar .ab-num, .view.entrar .ab-cartao, .view.entrar .ab-dias i, .fi-ficha b { animation: none; }
+  #boasVindas, #boasVindas *, .view.entrar .ab-num, .view.entrar .ab-cartao, .view.entrar .ab-dias i, .fi-ficha b.nova, .fi-ficha li.agora i, .fi-op svg > *, .fi-acoes .btn.pri::after { animation: none !important; }
   .nav-marca, .bv-janela { transition: none; }
 }

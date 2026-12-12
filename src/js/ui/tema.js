@@ -41,6 +41,7 @@
     },
 
     alternar() {
+      KA.Store.set('tema-escolhido', true);
       this.aplicar(this.atual === 'claro' ? 'escuro' : 'claro');
       u.toast(this.atual === 'claro' ? 'Tema claro.' : 'Tema escuro.');
     },

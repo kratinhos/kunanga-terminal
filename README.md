@@ -166,6 +166,8 @@ exportar e faz commit lá.
 
 As fotografias de `conhecer/img/paisagens` e os símbolos de `conhecer/img/blocos` e `conhecer/img/parceiros` não seguem esta licença: vê o `CREDITOS.txt` de cada pasta.
 
+A letra Instrument Sans (`fontes/`) segue a SIL Open Font License, em `fontes/OFL.txt`. Os ícones das respostas do registo são do Lucide (licença ISC, https://lucide.dev/license).
+
 O nome e o logótipo da Kunanga Academy não fazem parte da licença: uma cópia do
 terminal tem de usar outro nome e outra marca.
 

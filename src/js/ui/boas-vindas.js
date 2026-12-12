@@ -31,7 +31,7 @@
 
     tema() {
       const op = (id, nome, texto) => `<button type="button" class="bv-tema" data-tema-op="${id}" aria-pressed="${KA.tema.atual === id}">
-          <span class="bv-janela"><img src="/conhecer/img/painel${id === 'claro' ? '-claro' : ''}.webp" alt="" width="1360" height="860"></span>
+          <span class="bv-janela"><img src="/conhecer/img/painel${id === 'claro' ? '' : '-escuro'}.webp" alt="" width="2040" height="1290"></span>
           <span class="bv-nome">${u.icon(id === 'claro' ? 'sol' : 'lua', 16)}<b>${nome}</b><small>${texto}</small></span></button>`;
       this.el.setAttribute('aria-label', 'Escolhe o teu tema');
       this.el.innerHTML = `<div class="bv-in">
@@ -41,6 +41,7 @@
           <button type="button" class="btn pri" data-continuar>Continuar</button>
         </div>`;
       u.$$('[data-tema-op]', this.el).forEach((b) => b.addEventListener('click', () => {
+        KA.Store.set('tema-escolhido', true);
         KA.tema.aplicar(b.dataset.temaOp);
         u.$$('[data-tema-op]', this.el).forEach((x) => x.setAttribute('aria-pressed', x === b));
       }));

@@ -121,6 +121,7 @@ function pagina({ rota, titulo, desc, corpo, migalhas }) {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icones/icon-192.png">
+<link rel="preload" href="/fontes/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/legal.css">
 <link rel="stylesheet" href="/guias/guias.css">
 <script type="application/ld+json">${JSON.stringify(dados)}</script>

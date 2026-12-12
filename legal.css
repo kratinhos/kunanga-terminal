@@ -1,4 +1,5 @@
 /* As páginas legais (Política de Privacidade e Termos de Uso): leitura calma, nos dois temas. */
+@font-face { font-family: "Instrument Sans"; src: url("/fontes/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
 :root {
   --bg: #060A14; --panel: #0E1528; --ink: #F3F5FA; --mute: rgba(226, 232, 245, .76); --faint: rgba(226, 232, 245, .52);
   --line: rgba(255, 255, 255, .1); --brand: #0A62E4; --brand-2: #01D7F9;

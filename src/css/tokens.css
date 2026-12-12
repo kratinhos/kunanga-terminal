@@ -4,6 +4,8 @@
    Alterar aqui muda o produto inteiro.
    ========================================================================== */
 
+@font-face { font-family: "Instrument Sans"; src: url("/fontes/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
+
 :root {
   color-scheme: dark;   /* seletores de data, scrollbars e campos nativos em escuro */
 
