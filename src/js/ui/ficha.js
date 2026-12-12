@@ -71,6 +71,20 @@
         b.setAttribute('aria-pressed', p.varias ? valor.includes(b.dataset.op) : valor === b.dataset.op));
     },
 
+    /** O azul da resposta enche a partir do ponto por onde o rato entrou e recolhe para onde saiu. */
+    seguirRato(zona, aoEntrar) {
+      const ponto = (e) => {
+        const b = e.target.closest('[data-op]');
+        if (!b || b.contains(e.relatedTarget)) return;
+        const r = b.getBoundingClientRect();
+        b.style.setProperty('--x', u.clamp(e.clientX - r.left, 0, r.width) + 'px');
+        b.style.setProperty('--y', u.clamp(e.clientY - r.top, 0, r.height) + 'px');
+        if (aoEntrar) aoEntrar(e.type === 'pointerover' ? b.dataset.op : '');
+      };
+      zona.addEventListener('pointerover', ponto);
+      zona.addEventListener('pointerout', ponto);
+    },
+
     /* --- O registo ------------------------------------------------------- */
 
     /** Desenha o registo por passos dentro do ecrã de entrada. */
@@ -105,6 +119,13 @@
         else if (e.target.closest('[data-saltar]')) this.ir(this.i + 1);
         else if (e.target.closest('[data-olho]')) this.verSenha(e.target.closest('[data-olho]'));
       });
+      /* A linha por baixo explica a resposta em que o rato ou o teclado está. */
+      const explicar = (o) => {
+        const p = this.passos[this.i], nota = u.$('.fi-nota', form);
+        if (nota && (o || tem(this.d[p.id]))) nota.textContent = this.nota(p, o);
+      };
+      this.seguirRato(form, explicar);
+      form.addEventListener('focusin', (e) => { const b = e.target.closest('[data-op]'); if (b) explicar(b.dataset.op); });
       /* O nome aparece na ficha à medida que se escreve. */
       form.addEventListener('input', (e) => { if (e.target.id === 'rNome') { this.d.nome = e.target.value.trim(); this.pintarFicha(); } });
       this.passos = [{ id: 'nome', rotulo: 'Nome' }].concat(PERGUNTAS, [{ id: 'acesso', rotulo: 'Acesso' }]);
@@ -206,8 +227,8 @@
       this.pintarFicha();
     },
 
-    nota(p) {
-      const o = !p.varias && p.opcoes.find(([x]) => x === this.d[p.id]);
+    nota(p, qual) {
+      const o = !p.varias && p.opcoes.find(([x]) => x === (qual || this.d[p.id]));
       return (o && o[1]) || '';
     },
 
@@ -271,6 +292,7 @@
         corpo: PERGUNTAS.map((p) => `<div class="fgroup"><span class="flabel">${u.esc(p.titulo)}</span>${this.opcoes(p, d[p.id])}</div>`).join(''),
         rodape: `<button class="btn pri" data-guardar>Guardar</button><button class="btn ghost" data-fechar>Cancelar</button>`,
         aoMontar: (m) => {
+          this.seguirRato(m);
           u.$$('[data-pergunta]', m).forEach((g) => g.addEventListener('click', (e) => {
             const b = e.target.closest('[data-op]');
             if (!b) return;

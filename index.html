@@ -2722,24 +2722,41 @@ input, textarea { caret-color: var(--brand-lt); }
 .fi-acoes .btn:disabled { opacity: .4; box-shadow: none; cursor: default; }
 .fi-pe { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--gb-cartao-linha); max-width: 52ch; }
 
-.fi-opcoes { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0 -14px; }
+.fi-opcoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+[data-tema="claro"] .fi-opcoes { margin-left: -14px; }
 .fi-op {
+  position: relative; isolation: isolate; overflow: hidden;
   display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 14px;
-  border: 0; border-radius: 10px; background: transparent;
+  border: 0; border-radius: 10px; background: color-mix(in srgb, var(--gb-ink, var(--ink)) 8%, transparent);
   color: var(--gb-mute, var(--mute)); font-size: 16px; font-weight: 550; letter-spacing: -.01em;
-  transition: color .13s, background-color .13s, transform .18s var(--ease);
+  transition: color .1s .07s, background-color .13s, transform .18s var(--ease);
 }
-.fi-op svg { flex: none; stroke-width: 1.8; transition: color .13s; }
+.fi-op svg { flex: none; stroke-width: 1.8; transition: color .1s .07s; }
 .fi-op img { flex: none; width: 34px; height: 34px; margin: 0 -2px 0 -5px; transition: transform .3s var(--ease); }
-.fi-op:hover { color: var(--gb-ink, var(--ink)); background: color-mix(in srgb, var(--gb-ink, var(--ink)) 6%, transparent); }
-.fi-op:hover img { transform: translateY(-2px) scale(1.06); }
+[data-tema="claro"] .fi-op { background: transparent; }
+/* O azul entra pelo sítio por onde o rato chega e recolhe por onde ele sai (--x e --y
+   vêm de ui/ficha.js). São dois círculos: o claro vai à frente e faz a orla. */
+@property --r { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.fi-op::before, .fi-op::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  clip-path: circle(var(--r) at var(--x, 0%) var(--y, 50%)); transition: --r .28s cubic-bezier(.4, 0, .5, 1);
+}
+.fi-op::before { background: #7DB2FF; }
+.fi-op::after { background: linear-gradient(100deg, #0A4FC4, #1F6FEB); transition-duration: .24s; }
 .fi-op:active { transform: scale(.955); }
 /* Escolhida: o fundo enche-se de tinta, o ícone passa a azul e desenha-se outra vez. */
 .fi-op[aria-pressed=true] { background: var(--gb-ink, var(--ink)); color: #0A0C12; }
 .fi-op[aria-pressed=true] svg { color: #0A5BD8; }
-[data-tema="claro"] .fi-op[aria-pressed=true] { color: #fff; } [data-tema="claro"] .fi-op[aria-pressed=true] svg { color: #5B9BFF; }
+[data-tema="claro"] .fi-op[aria-pressed=true] { background: var(--gb-ink, var(--ink)); color: #fff; } [data-tema="claro"] .fi-op[aria-pressed=true] svg { color: #5B9BFF; }
 .fi-op[aria-pressed=true] svg > * { stroke-dasharray: 1; animation: tracar .55s var(--ease) both; }
-#modal .fi-opcoes { margin: 6px 0 0 -10px; gap: 4px; }
+@media (hover: hover) {
+  .fi-op:hover::before, .fi-op:hover::after { --r: 150%; transition-duration: .26s; }
+  .fi-op:hover::after { transition-duration: .31s; }
+  .fi-op.fi-op:hover, .fi-op.fi-op:hover svg, [data-tema="claro"] .fi-op.fi-op:hover, [data-tema="claro"] .fi-op.fi-op:hover svg { color: #fff; }
+  .fi-op[aria-pressed=true]:hover::after { box-shadow: inset 0 0 0 2px #fff; }
+  .fi-op:hover img { transform: translateY(-2px) scale(1.06); }
+}
+#modal .fi-opcoes { margin: 6px 0 0; gap: 4px; }
 #modal .fi-op { min-height: 42px; padding: 0 12px 0 10px; font-size: 14.5px; }
 
 @media (max-width: 860px) {
@@ -2852,7 +2869,7 @@ input, textarea { caret-color: var(--brand-lt); }
 
 @media (prefers-reduced-motion: reduce) {
   #boasVindas, #boasVindas *, .view.entrar .ab-num, .view.entrar .ab-cartao, .view.entrar .ab-dias i, .fi-ficha b.nova, .fi-ficha li.agora i, .fi-op svg > *, .fi-acoes .btn.pri::after { animation: none !important; }
-  .nav-marca, .bv-janela { transition: none; }
+  .nav-marca, .bv-janela, .fi-op::before, .fi-op::after { transition: none; }
 }
 
 </style>
@@ -14625,6 +14642,20 @@ var qrcode = function() {
         b.setAttribute('aria-pressed', p.varias ? valor.includes(b.dataset.op) : valor === b.dataset.op));
     },
 
+    /** O azul da resposta enche a partir do ponto por onde o rato entrou e recolhe para onde saiu. */
+    seguirRato(zona, aoEntrar) {
+      const ponto = (e) => {
+        const b = e.target.closest('[data-op]');
+        if (!b || b.contains(e.relatedTarget)) return;
+        const r = b.getBoundingClientRect();
+        b.style.setProperty('--x', u.clamp(e.clientX - r.left, 0, r.width) + 'px');
+        b.style.setProperty('--y', u.clamp(e.clientY - r.top, 0, r.height) + 'px');
+        if (aoEntrar) aoEntrar(e.type === 'pointerover' ? b.dataset.op : '');
+      };
+      zona.addEventListener('pointerover', ponto);
+      zona.addEventListener('pointerout', ponto);
+    },
+
     /* --- O registo ------------------------------------------------------- */
 
     /** Desenha o registo por passos dentro do ecrã de entrada. */
@@ -14659,6 +14690,13 @@ var qrcode = function() {
         else if (e.target.closest('[data-saltar]')) this.ir(this.i + 1);
         else if (e.target.closest('[data-olho]')) this.verSenha(e.target.closest('[data-olho]'));
       });
+      /* A linha por baixo explica a resposta em que o rato ou o teclado está. */
+      const explicar = (o) => {
+        const p = this.passos[this.i], nota = u.$('.fi-nota', form);
+        if (nota && (o || tem(this.d[p.id]))) nota.textContent = this.nota(p, o);
+      };
+      this.seguirRato(form, explicar);
+      form.addEventListener('focusin', (e) => { const b = e.target.closest('[data-op]'); if (b) explicar(b.dataset.op); });
       /* O nome aparece na ficha à medida que se escreve. */
       form.addEventListener('input', (e) => { if (e.target.id === 'rNome') { this.d.nome = e.target.value.trim(); this.pintarFicha(); } });
       this.passos = [{ id: 'nome', rotulo: 'Nome' }].concat(PERGUNTAS, [{ id: 'acesso', rotulo: 'Acesso' }]);
@@ -14760,8 +14798,8 @@ var qrcode = function() {
       this.pintarFicha();
     },
 
-    nota(p) {
-      const o = !p.varias && p.opcoes.find(([x]) => x === this.d[p.id]);
+    nota(p, qual) {
+      const o = !p.varias && p.opcoes.find(([x]) => x === (qual || this.d[p.id]));
       return (o && o[1]) || '';
     },
 
@@ -14825,6 +14863,7 @@ var qrcode = function() {
         corpo: PERGUNTAS.map((p) => `<div class="fgroup"><span class="flabel">${u.esc(p.titulo)}</span>${this.opcoes(p, d[p.id])}</div>`).join(''),
         rodape: `<button class="btn pri" data-guardar>Guardar</button><button class="btn ghost" data-fechar>Cancelar</button>`,
         aoMontar: (m) => {
+          this.seguirRato(m);
           u.$$('[data-pergunta]', m).forEach((g) => g.addEventListener('click', (e) => {
             const b = e.target.closest('[data-op]');
             if (!b) return;
