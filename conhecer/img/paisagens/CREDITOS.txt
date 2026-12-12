@@ -1,16 +1,4 @@
-Fotografias do topo da apresentação. Vêm do Wikimedia Commons; foram recortadas e a cor foi alterada.
-
-kalandula.webp, kalandula-tel.webp
-  Quedas de Kalandula, de Paulo César Santos. Domínio público (CC0 1.0).
-  https://commons.wikimedia.org/wiki/File:Kalandula_waterfalls_of_the_Lucala-River_in_Malange,_Angola.JPG
-
-miradouro.webp, miradouro-tel.webp
-  Miradouro da Lua, de Paulo César Santos. Domínio público (CC0 1.0).
-  https://commons.wikimedia.org/wiki/File:Miradouro_da_Lua_(Angola).jpg
-
-tundavala.webp, tundavala-tel.webp
-  Tundavala, de tim kubacki. CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
-  https://commons.wikimedia.org/wiki/File:Tundavala_Gap_sunset.jpg
+Fotografia da apresentação. Vem do Wikimedia Commons; foi recortada e a cor foi alterada.
 
 serra.webp, serra-tel.webp
   Serra entre o Lubango e o Namibe, de Erik Cleves Kristensen. CC BY 2.0: https://creativecommons.org/licenses/by/2.0/

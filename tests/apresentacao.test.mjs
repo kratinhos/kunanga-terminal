@@ -30,16 +30,14 @@ test('as imagens e as ligações internas das páginas públicas existem', () =>
   }
 });
 
-test('as fotografias do topo existem e têm o crédito no rodapé', () => {
+test('a fotografia da serra existe e tem o crédito no rodapé', () => {
   const html = ler('conhecer/index.html');
-  for (const f of ['kalandula', 'miradouro', 'tundavala', 'serra']) {
+  for (const f of ['serra']) {
     for (const v of ['', '-tel']) {
       assert.ok(fs.existsSync(path.join(RAIZ, `conhecer/img/paisagens/${f}${v}.webp`)), f + v);
       assert.ok(html.includes(`img/paisagens/${f}${v}.webp`), f + v);
     }
   }
-  assert.match(html, /tim kubacki[\s\S]{0,120}CC BY 2\.0/);
-  assert.match(html, /Paulo César Santos/);
   assert.match(html, /Erik Cleves Kristensen[\s\S]{0,120}CC BY 2\.0/);
 });
 

@@ -118,88 +118,6 @@
     });
   }
 
-  /* --- As paisagens do topo -------------------------------------------------- */
-  function paisagens() {
-    var caixa = $('.paisagem'), fotos = $$('.paisagem picture'), botoes = $$('[data-paisagem]'), nome = $('[data-lugar]');
-    if (!caixa || !botoes.length) return;
-    var i = 0, relogio = null, sozinho = !calmo;
-    function carregar(p) {
-      $$('[data-srcset]', p).forEach(function (s) { s.srcset = s.dataset.srcset; s.removeAttribute('data-srcset'); });
-      var m = $('img', p);
-      if (m.dataset.src) { m.src = m.dataset.src; m.removeAttribute('data-src'); }
-      return m.decode ? m.decode().catch(function () {}) : Promise.resolve();
-    }
-    function mostrar(n) {
-      i = n;
-      carregar(fotos[n]).then(function () {
-        if (i !== n) return;
-        fotos.forEach(function (f, k) { f.classList.toggle('on', k === n); });
-        botoes.forEach(function (b, k) { b.setAttribute('aria-pressed', k === n); });
-        nome.textContent = botoes[n].dataset.nome;
-      });
-    }
-    botoes.forEach(function (b, k) { b.addEventListener('click', function () { sozinho = false; clearInterval(relogio); mostrar(k); }); });
-    if (calmo) return;
-    aVista(caixa, function (v) {
-      clearInterval(relogio);
-      if (v && sozinho) relogio = setInterval(function () { mostrar((i + 1) % fotos.length); }, 8000);
-    });
-    // A paisagem acompanha o rato uns píxeis: é isso que deixa ver o vidro a dobrar a imagem.
-    if (matchMedia('(hover: hover)').matches) $('.hero').addEventListener('pointermove', function (e) {
-      caixa.style.setProperty('--px', ((.5 - e.clientX / innerWidth) * 36).toFixed(1) + 'px');
-      caixa.style.setProperty('--py', ((.5 - e.clientY / innerHeight) * 20).toFixed(1) + 'px');
-    }, { passive: true });
-  }
-
-  /* --- O vidro: junto à borda, a luz dobra-se para dentro --------------------- */
-  var vidros = 0;
-  /** O mapa de deslocamento de um retângulo de cantos redondos, com a aresta curva. */
-  function mapaDoVidro(w, h, raio, aresta) {
-    var f = Math.min(1, 700 / w), W = Math.max(2, Math.round(w * f)), H = Math.max(2, Math.round(h * f));
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data;
-    for (var j = 0, p = 0; j < H; j++) for (var i = 0; i < W; i++, p += 4) {
-      var px = (i + .5) / f - w / 2, py = (j + .5) / f - h / 2;
-      var qx = Math.abs(px) - (w / 2 - raio), qy = Math.abs(py) - (h / 2 - raio), nx = 0, ny = 0, dist;
-      if (qx > 0 && qy > 0) { var l = Math.hypot(qx, qy) || 1; dist = raio - l; nx = qx / l; ny = qy / l; }
-      else if (qx > qy) { dist = raio - qx; nx = 1; } else { dist = raio - qy; ny = 1; }
-      var t = limitar(1 - dist / aresta, 0, 1), m = 1 - Math.sqrt(1 - t * t);
-      d[p] = 128 - 127 * m * nx * Math.sign(px); d[p + 1] = 128 - 127 * m * ny * Math.sign(py); d[p + 2] = 128; d[p + 3] = 255;
-    }
-    x.putImageData(im, 0, 0);
-    return c.toDataURL();
-  }
-  function vidro() {
-    // Só o Chromium aplica um filtro SVG ao que está por trás. Os outros ficam com o desfoque do CSS.
-    if (!/Chrome\//.test(navigator.userAgent) || matchMedia('(prefers-reduced-transparency: reduce)').matches) return;
-    // Nos telemóveis com pouca memória fica também só o desfoque, que é mais leve.
-    if (!matchMedia('(hover: hover)').matches && (navigator.deviceMemory || 8) < 6) return;
-    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.setAttribute('aria-hidden', 'true');
-    svg.style.position = 'absolute'; document.body.appendChild(svg);
-    // A moldura do ecrã e o cartão da conta ficam de fora: são grandes e atrasavam o rolar.
-    $$('.vidro:not(.ecra):not(.feed):not(.achado):not(.roda)').forEach(function (el) {
-      var id = 'vidro-' + (++vidros), antes = '', filtro = document.createElementNS(NS, 'filter');
-      filtro.id = id; svg.appendChild(filtro);
-      function fazer() {
-        var w = el.offsetWidth, h = el.offsetHeight;
-        if (!w || !h || antes === w + 'x' + h) return;
-        antes = w + 'x' + h;
-        var raio = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
-        var aresta = Math.min(h / 2, Math.max(16, raio)), forca = Math.min(90, aresta * 2.6);
-        [['filterUnits', 'userSpaceOnUse'], ['x', 0], ['y', 0], ['width', w], ['height', h], ['color-interpolation-filters', 'sRGB']]
-          .forEach(function (a) { filtro.setAttribute(a[0], a[1]); });
-        filtro.innerHTML = '<feGaussianBlur in="SourceGraphic" stdDeviation="' + (el.matches('.nav') ? 7 : 2) + '" result="b"/>' +
-          '<feImage href="' + mapaDoVidro(w, h, raio, aresta) + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none" result="m"/>' +
-          '<feDisplacementMap in="b" in2="m" scale="' + forca + '" xChannelSelector="R" yChannelSelector="G"/>';
-        el.style.backdropFilter = 'url(#' + id + ') saturate(1.5) brightness(1.06)';
-      }
-      fazer();
-      var espera = 0;
-      if ('ResizeObserver' in window) new ResizeObserver(function () { clearTimeout(espera); espera = setTimeout(fazer, 120); }).observe(el);
-    });
-  }
-
   /* --- O pano: duas tiras com o padrão da casa, a ondular aos lados ---------- */
   var VERTICE = '#version 300 es\n' +
     'in vec2 a; uniform float t, lado, asp, estreito; out vec2 uv; out vec3 nor; out float fundo;' +
@@ -237,9 +155,7 @@
     '  cor = vec4(c * (.78 + fundo * .5) * brilho, 1.);' +
     '}';
 
-  function pano() {
-    var tela = $('#pano');
-    if (!tela) return;
+  function pano(tela) {
     var gl = tela.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
     if (!gl) return;
     var prog = gl.createProgram();
@@ -305,16 +221,17 @@
       var base = document.createElement('div');
       base.className = 'pl-base';
       li.insertBefore(base, li.firstChild);
-      return { li: li, base: base, bloco: $('button', li), l: 0, e: 0 };
+      return { li: li, base: base, bloco: $('button', li), l: 0, e: 0, h: 0 };
     });
     ul.classList.add('viva');
     var M, W, de = [], para = [], x0 = 0, aberta = -1, ancora = 0, deX = 0, paraX = 0, inicio = -1, visivel = false, parado = false, inercia = 0, pega = null, ultimo = 0, fecho;
 
+    /* Largura da peça, escala do bloco e altura do cartão. O cartão fica um pouco mais baixo do que o bloco. */
     function medir() {
       W = ul.clientWidth;
       M = innerWidth > 860
-        ? { r: [306, .62], a: [Math.min(624, W - 40), 1], p: [132, .5], ar: 14 }
-        : { r: [250, .76], a: [Math.min(352, W - 28), 1], p: [92, .6], ar: 10 };
+        ? { r: [396, .75, 148], a: [Math.min(676, W - 40), 1, 196], p: [164, .54, 108], ar: 18, H: 196 }
+        : { r: [290, .855, 112], a: [Math.min(370, W - 20), 1, 200], p: [116, .68, 88], ar: 12, H: 200 };
     }
     function alvo(k) { return aberta < 0 ? M.r : k === aberta ? M.a : M.p; }
     function antes(k) { var t = 0; for (var i = 0; i < k; i++) t += pecas[i].l; return t; }
@@ -328,7 +245,8 @@
         if (!fora) {
           q.li.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
           q.bloco.style.transform = 'scale(' + q.e.toFixed(4) + ')';
-          q.base.style.clipPath = 'inset(' + ((1 - q.e) * 46).toFixed(1) + 'px ' + (640 - q.l + M.ar).toFixed(1) + 'px ' + ((1 - q.e) * 46).toFixed(1) + 'px 18px round 30px)';
+          var corte = ((M.H - q.h) / 2).toFixed(1) + 'px ';
+          q.base.style.clipPath = 'inset(' + corte + (700 - q.l + M.ar).toFixed(1) + 'px ' + corte + '44px round 30px)';
         }
         x += q.l;
       });
@@ -340,7 +258,7 @@
       aberta = k;
       paraX = k < 0 ? deX : limitar(deX, 14, Math.max(14, W - M.a[0] - 14));
       pecas.forEach(function (q, i) {
-        de[i] = [q.l, q.e]; para[i] = alvo(i);
+        de[i] = [q.l, q.e, q.h]; para[i] = alvo(i);
         q.li.classList.toggle('on', i === k);
         if (i >= n && i < 2 * n) { q.bloco.setAttribute('aria-expanded', i === k); $('.pl-txt', q.li).inert = i !== k; }
       });
@@ -354,7 +272,7 @@
       var dt = Math.min(50, Math.max(0, agora - ultimo)) / 1000; ultimo = agora;
       if (inicio >= 0) {
         var t = limitar((agora - inicio) / 620, 0, 1), f = curva(t);
-        pecas.forEach(function (q, i) { q.l = de[i][0] + (para[i][0] - de[i][0]) * f; q.e = de[i][1] + (para[i][1] - de[i][1]) * f; });
+        pecas.forEach(function (q, i) { q.l = de[i][0] + (para[i][0] - de[i][0]) * f; q.e = de[i][1] + (para[i][1] - de[i][1]) * f; q.h = de[i][2] + (para[i][2] - de[i][2]) * f; });
         x0 = deX + (paraX - deX) * f - antes(ancora);
         if (t >= 1) inicio = -1;
       } else if (aberta < 0 && !pega) {
@@ -404,7 +322,7 @@
 
     function repor() {
       medir(); aberta = -1; inicio = -1; ul.classList.remove('tem');
-      pecas.forEach(function (q) { q.l = M.r[0]; q.e = M.r[1]; q.li.classList.remove('on'); });
+      pecas.forEach(function (q) { q.l = M.r[0]; q.e = M.r[1]; q.h = M.r[2]; q.li.classList.remove('on'); });
       originais.forEach(function (li) { $('.pl-txt', li).inert = true; $('button', li).setAttribute('aria-expanded', 'false'); });
       x0 = -n * M.r[0]; pintar();
     }
@@ -545,7 +463,7 @@
     addEventListener('resize', function () { por(ativo); });
   }
 
-  [frases, titulos, paisagens, vidro, pano, plataformas, serra, cena, janela, rolar, menu].forEach(function (f) {
+  [frases, titulos, function () { $$('.pano').forEach(pano); }, plataformas, serra, cena, janela, rolar, menu].forEach(function (f) {
     try { f(); } catch (e) { console.error(e); }       // uma peça que falhe não leva as outras
   });
 })();
