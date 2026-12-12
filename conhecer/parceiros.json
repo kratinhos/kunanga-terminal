@@ -1,0 +1,36 @@
+{
+  "_leia": [
+    "Lista das mesas e corretoras que aparecem em /conhecer/. Depois de mudar, correr: node conhecer/gerar.mjs && node build.mjs",
+    "Para juntar uma afiliação, acrescentar a uma empresa o bloco 'afiliado' com link, codigo, desconto e cor (fundo escuro, o texto é branco). O botão aparece sozinho.",
+    "logo: ficheiro quadrado em conhecer/img/parceiros. Sem logo, aparece o bloco da primeira plataforma da lista.",
+    "plataformas: mt5, mt4, ctrader, ninjatrader, tradovate, tradingview ou csv (csv = importar o ficheiro ou escrever à mão)."
+  ],
+  "mesas": [
+    { "nome": "Alpha Capital", "plataformas": ["mt5", "ctrader"], "logo": "alpha-capital.webp",
+      "afiliado": { "link": "https://app.alphacapitalgroup.uk/signup/KUNANGA", "codigo": "KUNANGA", "desconto": "40%", "cor": "#0B0E14" } },
+    { "nome": "FTMO", "plataformas": ["mt5", "ctrader"] },
+    { "nome": "FundingPips", "plataformas": ["mt5", "ctrader"], "logo": "fundingpips.webp",
+      "afiliado": { "link": "https://app.fundingpips.com/register?referral_code=KUNANGA", "codigo": "KUNANGA", "desconto": "20%", "cor": "#00225A" } },
+    { "nome": "The5ers", "plataformas": ["mt5", "ctrader"] },
+    { "nome": "FundedNext", "plataformas": ["mt5", "mt4", "ctrader"] },
+    { "nome": "Papaya Funding", "plataformas": ["csv"], "logo": "papaya-funding.webp",
+      "afiliado": { "link": "https://papayafundingdashboard.propaccount.com/challenges?affiliateId=kunanga", "codigo": "KUNANGA", "desconto": "20%", "cor": "#B93A06" } },
+    { "nome": "E8 Markets", "plataformas": ["mt5"] },
+    { "nome": "Fintokei", "plataformas": ["mt5", "ctrader"] },
+    { "nome": "GOAT Funded Trader", "plataformas": ["mt5", "ctrader"] }
+  ],
+  "corretoras": [
+    { "nome": "Exness", "plataformas": ["mt5", "mt4"] },
+    { "nome": "NinjaTrader", "plataformas": ["ninjatrader"] },
+    { "nome": "BlackBull Markets", "plataformas": ["mt5", "mt4", "ctrader"] },
+    { "nome": "XM", "plataformas": ["mt5", "mt4"] },
+    { "nome": "Tradovate", "plataformas": ["tradovate"] },
+    { "nome": "IC Markets", "plataformas": ["mt5", "mt4", "ctrader"] },
+    { "nome": "Interactive Brokers", "plataformas": ["csv"] },
+    { "nome": "Pepperstone", "plataformas": ["mt5", "mt4", "ctrader"] },
+    { "nome": "IG", "plataformas": ["mt4", "mt5"] },
+    { "nome": "HeroFX", "plataformas": ["mt5"] },
+    { "nome": "FBS", "plataformas": ["mt5", "mt4"] },
+    { "nome": "Fusion Markets", "plataformas": ["mt5", "mt4", "ctrader"] }
+  ]
+}

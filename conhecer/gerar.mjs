@@ -35,6 +35,25 @@ const pequeno = (nome) => icone(nome).replace(/width="22" height="22"/, 'width="
 for (const [marca, nome] of [['TURMA_P', 'turma'], ['DOWNLOAD_P', 'download'], ['TEL_P', 'dashboard']]) {
   html = html.split(`%%IC_${marca}%%`).join(pequeno(nome));
 }
+/* Mesas, corretoras e botões de afiliado, a partir de parceiros.json. */
+const parceiros = JSON.parse(fs.readFileSync(path.join(AQUI, 'parceiros.json'), 'utf8'));
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const PLATAFORMA = { mt5: 'MT5', mt4: 'MT4', ctrader: 'cTrader', ninjatrader: 'NinjaTrader', tradovate: 'CSV da Tradovate', tradingview: 'TradingView', csv: 'CSV ou à mão' };
+const simbolo = (p) => {
+  const rel = p.logo ? `img/parceiros/${p.logo}` : `img/blocos/${p.plataformas[0]}.webp`;
+  if (!fs.existsSync(path.join(AQUI, rel))) throw new Error('Falta o ficheiro ' + rel);
+  return p.logo ? `<img class="lg" src="${rel}" alt="" width="160" height="160" loading="lazy">` : `<img class="bl" src="${rel}" alt="" width="560" height="560" loading="lazy">`;
+};
+const linha = (p) => `<li>${simbolo(p)}<span><small>${p.plataformas.map((x) => PLATAFORMA[x]).join(' · ')}</small>${esc(p.nome)}</span></li>`;
+const botao = (p) => {
+  const a = p.afiliado;
+  if (!/^https:\/\//.test(a.link)) throw new Error('O link de afiliado tem de ser https: ' + p.nome);
+  return `<li><a class="afil" style="--cor:${esc(a.cor)}" href="${esc(a.link)}" target="_blank" rel="sponsored noopener"><img src="img/parceiros/${p.logo}" alt="" width="160" height="160" loading="lazy"><span><b>${esc(p.nome)}</b> <small>Menos ${esc(a.desconto)}, código ${esc(a.codigo)}</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></li>`;
+};
+const recuo = '\n            ';
+html = html.replace('%%AFILIADOS%%', () => [...parceiros.mesas, ...parceiros.corretoras].filter((p) => p.afiliado).map(botao).join(recuo))
+  .replace('%%MESAS%%', () => parceiros.mesas.map(linha).join(recuo))
+  .replace('%%CORRETORAS%%', () => parceiros.corretoras.map(linha).join(recuo));
 /* O endereço muda quando o ficheiro muda, para o navegador não ficar com o antigo. */
 html = html.replace('%%V_MOV%%', crypto.createHash('sha256').update(fs.readFileSync(path.join(AQUI, 'movimento.js'), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 8));
 if (/%%[A-Z_]+%%/.test(html)) throw new Error('Ficou uma marca por substituir: ' + html.match(/%%[A-Z_]+%%/)[0]);

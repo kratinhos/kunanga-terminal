@@ -332,6 +332,23 @@
     aVista(ul, function (v) { visivel = v; if (v) andar(); }, { rootMargin: '80px' });
   }
 
+  /* --- Mesas e corretoras: cada fila repete-se uma vez, para dar a volta sem salto --- */
+  function contas() {
+    var cx = $('.contas'), pausa = $('.fio-pausa'), parado = false, visivel = false;
+    if (!cx || calmo) return;
+    $$('.fio-fita', cx).forEach(function (f) {
+      var copia = f.firstElementChild.cloneNode(true);
+      copia.setAttribute('aria-hidden', 'true');
+      f.appendChild(copia);
+    });
+    cx.classList.add('viva');
+    function decidir() { cx.classList.toggle('anda', visivel && !parado); }
+    pausa.addEventListener('click', function () {
+      parado = !parado; pausa.setAttribute('aria-pressed', parado); pausa.setAttribute('aria-label', parado ? 'Continuar as filas' : 'Parar as filas'); decidir();
+    });
+    aVista(cx, function (v) { visivel = v; decidir(); });
+  }
+
   /* --- A cena que se desenha ao rolar --------------------------------------- */
   var aoRolar = [];
   function cena() {
@@ -463,7 +480,7 @@
     addEventListener('resize', function () { por(ativo); });
   }
 
-  [frases, titulos, function () { $$('.pano').forEach(pano); }, plataformas, serra, cena, janela, rolar, menu].forEach(function (f) {
+  [frases, titulos, function () { $$('.pano').forEach(pano); }, plataformas, contas, serra, cena, janela, rolar, menu].forEach(function (f) {
     try { f(); } catch (e) { console.error(e); }       // uma peça que falhe não leva as outras
   });
 })();

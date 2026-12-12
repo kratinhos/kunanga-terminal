@@ -1,0 +1,9 @@
+Símbolos das empresas com que a Kunanga Academy tem afiliação.
+
+Pertencem a cada empresa e servem só para a identificar. Não estão cobertos pela
+licença do código. Quem usar uma cópia do terminal deve trocar a lista em
+conhecer/parceiros.json, incluindo os links de afiliado.
+
+alpha-capital.webp         Alpha Capital Group
+fundingpips.webp           FundingPips
+papaya-funding.webp        Papaya Funding
