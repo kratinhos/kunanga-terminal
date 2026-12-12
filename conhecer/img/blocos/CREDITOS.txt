@@ -1,0 +1,12 @@
+Blocos em relevo desenhados para o Kunanga Terminal.
+
+Os símbolos que estão dentro deles são das respetivas marcas e servem só para
+indicar com que plataformas o terminal funciona. Não estão cobertos pela licença
+do código.
+
+mt5.webp, mt4.webp         MetaTrader, da MetaQuotes
+ctrader.webp               cTrader, da Spotware
+ninjatrader.webp           NinjaTrader
+tradovate.webp             Tradovate
+tradingview.webp           TradingView
+csv.webp, i-*.webp         desenho próprio, com os ícones do terminal

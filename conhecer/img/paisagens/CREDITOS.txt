@@ -11,3 +11,7 @@ miradouro.webp, miradouro-tel.webp
 tundavala.webp, tundavala-tel.webp
   Tundavala, de tim kubacki. CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
   https://commons.wikimedia.org/wiki/File:Tundavala_Gap_sunset.jpg
+
+serra.webp, serra-tel.webp
+  Serra entre o Lubango e o Namibe, de Erik Cleves Kristensen. CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
+  https://commons.wikimedia.org/wiki/File:Lubango-Namibe_landscape.jpg

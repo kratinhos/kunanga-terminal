@@ -519,6 +519,8 @@ em.roda .fr.sai { transform: translateY(-.3em); }
 @media (prefers-reduced-transparency: reduce) { .vidro { --tinta: #0C1426; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
 .nav.vidro { --tinta: rgba(8, 15, 33, .56); top: 12px; left: max(12px, calc(50% - 620px)); right: max(12px, calc(50% - 620px)); border-radius: 22px; transition: background .3s; }
 .nav.vidro .wrap { height: 62px; width: 100%; padding: 0 12px 0 18px; max-width: none; }
+.nav .btn, .nav .marca { white-space: nowrap; }
+@media (max-width: 1140px) { .nav .marca small { display: none; } .nav .links { gap: 16px; font-size: 14.5px; } .nav.vidro .wrap { gap: 16px; } }
 .nav.vidro.com-fundo { --tinta: rgba(8, 14, 30, .62); }
 .nav .links a, .nav .marca small { color: rgba(243, 245, 250, .92); }
 .nav.vidro:not(.com-fundo) { --tinta: rgba(8, 15, 33, .64); }
@@ -533,7 +535,8 @@ em.vidro::before, em.vidro::after { content: none; }
 .lugar button::before { content: ""; width: 9px; height: 9px; rotate: 45deg; border: 1.5px solid #fff; transition: background .3s; }
 .lugar button[aria-pressed="true"]::before { background: var(--brand-2); border-color: var(--brand-2); }
 .hero .lead { color: rgba(236, 241, 250, .92); } .hero .nota { color: rgba(236, 241, 250, .8); }
-.hero-img .ecra.vidro { padding: 14px 14px 0; border-radius: 28px 28px 0 0; overflow: visible; }
+/* A moldura só se vê na borda: sem desfoque, para não pesar ao rolar. */
+.hero-img .ecra.vidro { --tinta: rgba(120, 150, 205, .2); -webkit-backdrop-filter: none; backdrop-filter: none; padding: 14px 14px 0; border-radius: 28px 28px 0 0; overflow: visible; }
 .hero-img .ecra.vidro img { border-radius: 15px 15px 0 0; display: block; }
 .feed.vidro { --tinta: rgba(8, 15, 33, .58); border-radius: 22px; }
 .feed li { background: rgba(255, 255, 255, .07); }
@@ -551,47 +554,79 @@ em.vidro::before, em.vidro::after { content: none; }
 .nav .links a.on { color: var(--ink); }
 .nav .traco { position: absolute; left: 0; bottom: -6px; height: 2px; width: 0; opacity: 0; background: linear-gradient(90deg, var(--brand), var(--brand-2)); transition: transform .5s var(--suave), width .5s var(--suave), opacity .3s; }
 
-/* As plataformas */
-.plataformas { display: block; padding: clamp(64px, 8vw, 104px) 0; border-bottom: 0; }
+/* As plataformas: blocos em relevo num carril sem fim. Sem movimento, ficam em grelha. */
+.plataformas { display: block; padding: clamp(64px, 8vw, 112px) 0 clamp(56px, 7vw, 96px); border-bottom: 0; overflow: clip;
+  background: radial-gradient(60% 60% at 50% 62%, rgba(10, 98, 228, .2), transparent 72%); }
 .plataformas .wrap { display: block; }
-.plataformas .cab p { max-width: 60ch; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.6; color: var(--mute); }
-.plataformas ul.calha { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
-.plataformas .calha li { position: relative; overflow: hidden; border-radius: 22px; border: 1px solid var(--line); background: var(--panel); font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--ink); }
-.calha button { display: grid; place-items: center; width: 100%; height: 104px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.pl-ic { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 17px; font-weight: 700; font-size: 21px; letter-spacing: -.05em; color: #fff; background: linear-gradient(150deg, #1B6FEF, #0747AE); transition: transform .5s var(--suave), filter .4s, background .4s; }
-.pl-ic svg { width: 30px; height: 30px; }
-.pl-txt { padding: 0 22px 22px; }
-.pl-txt h3 { font-size: 24px; letter-spacing: -.025em; }
-.pl-txt .est { display: inline-block; margin-top: 8px; font-size: 13.5px; font-weight: 600; color: var(--brand-2); }
-.pl-txt .est.teste { color: #F7B955; } .pl-txt .est.ficheiro { color: var(--mute); }
-.pl-txt p { margin-top: 8px; font-size: 15.5px; line-height: 1.55; color: var(--mute); max-width: none; }
-.pl-txt a { display: inline-block; margin-top: 12px; padding: 6px 0; font-weight: 600; font-size: 15px; text-decoration-color: var(--brand-2); }
-@media (min-width: 861px) {
-  .plataformas ul.calha.viva { display: flex; height: 300px; gap: 10px; align-items: stretch; }
-  .calha.viva li { flex: 1 1 0; min-width: 0; transition: flex-grow .7s var(--suave), background .4s, border-color .4s; }
-  .calha.viva li.on { flex-grow: 5.4; background: linear-gradient(150deg, rgba(10, 98, 228, .34), var(--panel) 62%); border-color: rgba(1, 215, 249, .42); }
-  .calha.viva li::after { content: ""; position: absolute; right: -30px; bottom: -30px; width: 190px; height: 190px; border-radius: 50%; background: rgba(1, 215, 249, .22); opacity: 0; transition: opacity .6s;
-    -webkit-mask: var(--padrao) 0 0 / 40px 40px repeat; mask: var(--padrao) 0 0 / 40px 40px repeat; pointer-events: none; }
-  .calha.viva li.on::after { opacity: 1; }
-  .calha.viva button { position: absolute; inset: 0; height: 100%; z-index: 1; }
-  .calha.viva button::after { content: attr(data-nome); position: absolute; left: 4px; right: 4px; bottom: 26px; font-size: 13px; font-weight: 600; color: var(--mute); transition: opacity .2s; }
-  .calha.viva li.on button::after { opacity: 0; }
-  .calha.viva li.on button { place-items: start; padding: 24px; pointer-events: none; }
-  .calha.viva li:not(.on) .pl-ic { filter: grayscale(1) brightness(.62); transform: scale(.88); }
-  .calha.viva .pl-txt { position: absolute; left: 24px; bottom: 22px; width: 350px; padding: 0; opacity: 0; filter: blur(10px); transform: translateY(14px); transition: opacity .2s, filter .2s, transform .2s; }
-  .calha.viva li.on .pl-txt { opacity: 1; filter: blur(0); transform: none; z-index: 2; transition: opacity .5s .22s, filter .6s .22s, transform .6s var(--suave) .22s; }
-}
+.plataformas .cab { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px 64px; align-items: end; max-width: none; margin-bottom: 14px; }
+.plataformas .cab p { margin: 0; max-width: 46ch; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.6; color: var(--mute); }
+.plataformas ul.calha { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin-top: 30px; }
+.plataformas .calha li { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: start; padding: 18px; border-radius: 26px; background: var(--panel); font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--ink); }
+.calha button { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.calha button img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
+.pl-curto { display: none; }
+.pl-txt h3 { font-size: 22px; letter-spacing: -.025em; }
+.calha .est { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--brand-2); }
+.calha .est::before { content: ""; width: 7px; height: 7px; flex: none; background: currentColor; transform: rotate(45deg); }
+.calha .est.teste { color: #F7B955; } .calha .est.ficheiro { color: var(--mute); }
+.pl-txt p { margin-top: 8px; font-size: 15.5px; line-height: 1.5; color: rgba(243, 245, 250, .84); max-width: none; }
+.pl-txt a { display: inline-block; margin-top: 8px; padding: 5px 0; font-weight: 600; font-size: 15px; text-decoration-color: var(--brand-2); }
+.pausa { display: none; }
+/* Com movimento */
+.plataformas ul.calha.viva { --t: 196px; display: block; position: relative; height: 262px; margin-top: 8px; overflow: clip; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.calha.viva.arrasta { cursor: grabbing; }
+.plataformas .calha.viva li { display: block; position: absolute; left: 0; top: 0; width: 640px; height: 100%; padding: 0; background: none; pointer-events: none; will-change: transform; }
+.pl-base { position: absolute; left: 0; top: 50%; width: 640px; height: 188px; margin-top: -94px; pointer-events: auto;
+  background: linear-gradient(180deg, rgba(36, 53, 98, .72), rgba(17, 27, 54, .72)); }
+.calha.viva button { position: absolute; left: 0; top: 50%; width: var(--t); height: var(--t); margin-top: calc(var(--t) / -2); transform-origin: 0 50%; transition: opacity .4s; pointer-events: auto; cursor: inherit; outline-offset: -6px; border-radius: 48px; }
+.calha.viva .pl-curto { display: block; position: absolute; left: 128px; top: 50%; width: 154px; transform: translateY(-50%); transition: opacity .3s .34s; }
+.pl-curto b { display: block; font-size: 17px; font-weight: 650; letter-spacing: -.015em; }
+.pl-curto .est { margin-top: 3px; font-size: 13px; } .pl-curto small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--mute); }
+.calha.viva .pl-txt { position: absolute; left: 212px; top: 50%; width: 366px; opacity: 0; transform: translateY(-50%); filter: blur(6px); transition: opacity .14s, filter .14s; }
+.calha.viva li.on .pl-txt { opacity: 1; filter: blur(0); pointer-events: auto; transition: opacity .36s .42s, filter .4s .42s; }
+.calha.viva.tem .pl-curto { opacity: 0; transition: opacity .12s; }
+.calha.viva.tem li:not(.on) button { opacity: .5; }
+.viva + .pausa { display: inline-flex; align-items: center; gap: 9px; margin-top: 10px; padding: 10px 2px; border: 0; background: none; color: var(--mute); font: inherit; font-size: 14.5px; cursor: pointer; }
+.pausa::before { content: ""; width: 9px; height: 11px; border: solid currentColor; border-width: 0 3px; }
+.pausa[aria-pressed="true"]::before { width: 0; height: 0; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent currentColor; }
+.pausa:hover { color: var(--ink); }
 @media (max-width: 860px) {
-  .plataformas ul.calha { grid-template-columns: 1fr; }
-  .calha.viva button { align-content: center; place-items: center start; height: 76px; padding: 0 16px; grid-template-columns: auto 1fr auto; gap: 14px; }
-  .calha .pl-ic, .calha button::before, .calha button::after { grid-row: 1; }
-  .calha button::after { content: "+"; font-size: 24px; color: var(--brand-2); grid-column: 3; }
-  .calha button::before { content: attr(data-nome); grid-column: 2; font-weight: 600; font-size: 18px; text-align: left; justify-self: start; }
-  .calha .pl-ic { width: 44px; height: 44px; font-size: 16px; border-radius: 13px; } .calha .pl-ic svg { width: 22px; height: 22px; }
-  .calha.viva li.on button::after { content: "−"; }
-  .calha.viva li .pl-txt { display: none; }
-  .calha.viva li.on .pl-txt { display: block; animation: desfoca .5s var(--suave); }
-  .calha.viva .pl-txt h3 { display: none; } .calha.viva .pl-txt .est { margin-top: 0; }
+  .plataformas .cab { grid-template-columns: 1fr; }
+  .plataformas ul.calha.viva { --t: 124px; height: 256px; margin-inline: -20px; }
+  .pl-base { height: 218px; margin-top: -109px; }
+  .calha.viva .pl-curto { left: 102px; width: 136px; } .pl-curto b { font-size: 16px; }
+  .calha.viva .pl-txt { left: 132px; width: min(206px, calc(100vw - 180px)); } .pl-txt h3 { font-size: 19px; } .pl-txt p { font-size: 14.5px; line-height: 1.42; margin-top: 6px; }
+}
+
+/* A serra: a fotografia enche o ecrã e a frase acende ao rolar */
+.serra { position: relative; height: 230vh; padding: 0; border: 0; overflow-x: clip; }
+.serra .palco { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; place-items: center; }
+.serra picture { position: absolute; inset: 0 -3px; overflow: hidden; }
+.serra .palco::after { content: ""; position: absolute; z-index: 1; inset: -3px; pointer-events: none; background: linear-gradient(var(--bg) 8px, transparent 26%, transparent 70%, var(--bg) calc(100% - 8px)); }
+.serra img { width: 100%; height: 100%; object-fit: cover; object-position: 30% 55%; will-change: transform; transform: scale(1.04); }
+.serra h2 { position: relative; z-index: 2; max-width: none; margin: 0; padding: 0 20px; text-align: center; font-size: clamp(46px, 9.4vw, 150px); line-height: .98; letter-spacing: -.055em; font-weight: 700; text-wrap: balance; }
+.serra h2 span { display: block; padding-bottom: .12em; color: transparent; background: linear-gradient(180deg, #fff 22%, #BFD8FF 92%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 10px 34px rgba(3, 12, 34, .55)); }
+.serra .sitio { position: absolute; z-index: 2; bottom: 12vh; font-size: 13.5px; color: rgba(243, 245, 250, .86); text-shadow: 0 1px 12px rgba(3, 12, 34, .9); }
+@media (prefers-reduced-motion: reduce) { .serra { height: auto; } .serra .palco { position: relative; height: 84vh; } }
+
+/* Os dois cartões do topo, com os ícones em relevo */
+.achados { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 400px)); justify-content: center; gap: 0; margin-top: clamp(40px, 6vw, 64px); margin-bottom: calc(clamp(44px, 6vw, 72px) * -1 + 34px); z-index: 2; }
+.achado { position: relative; padding: 20px 22px 18px; border-radius: 24px; text-align: left; }
+.achado.vidro { --tinta: rgba(9, 17, 38, .62); }
+.achado:nth-child(2) { margin: 62px 0 -62px -22px; }
+.achado b { display: block; font-size: 19px; letter-spacing: -.02em; } .achado p { margin: 3px 0 0; font-size: 14.5px; color: rgba(243, 245, 250, .82); }
+.achado .fila { display: flex; align-items: center; gap: 2px; margin-top: 10px; }
+.achado .v { margin-right: 10px; padding: 5px 12px; border-radius: 99px; font-weight: 700; font-size: 15.5px; color: #4FE0AE; background: rgba(34, 192, 138, .16); font-variant-numeric: tabular-nums; }
+.achado .v.p { color: #FF8FA8; background: rgba(242, 65, 107, .17); }
+.achado .fila img { width: 56px; height: 56px; transition: transform .5s var(--suave); } .achado:hover .fila img { transform: translateY(-5px); } .achado:hover .fila img:nth-of-type(2) { transition-delay: .05s; } .achado:hover .fila img:nth-of-type(3) { transition-delay: .1s; }
+.achado::after { content: ""; position: absolute; left: 44px; top: 100%; width: 1px; height: 64px; background: linear-gradient(rgba(1, 215, 249, .8), rgba(1, 215, 249, .1)); }
+.achado::before { content: ""; position: absolute; z-index: 1; left: 40px; bottom: -5px; width: 9px; height: 9px; background: var(--brand-2); transform: rotate(45deg); }
+.achado:nth-child(2)::after { left: auto; right: 44px; height: 40px; } .achado:nth-child(2)::before { left: auto; right: 40px; }
+.hero-txt + .achados + .hero-img { margin-top: clamp(96px, 10vw, 132px); }
+@media (max-width: 760px) {
+  .achados { grid-template-columns: 1fr; gap: 10px; margin-bottom: 0; } .achado:nth-child(2) { margin: 0; } .achado::before, .achado::after { display: none; }
+  .hero-txt + .achados + .hero-img { margin-top: 26px; }
 }
 @keyframes desfoca { from { opacity: 0; filter: blur(8px); transform: translateY(8px); } }
 
@@ -704,6 +739,12 @@ footer { border-top: 0; position: relative; }
       <p class="nota" data-gratis="Crias a conta, confirmas o email e entras. Sem cartão e sem mensalidade.">Crias a conta, confirmas o email e entras. Sem cartão: no fim do teste, os teus registos continuam guardados.</p>
       <div class="lugar vidro"><span data-lugar>Quedas de Kalandula, Malanje</span><button type="button" data-paisagem="0" data-nome="Quedas de Kalandula, Malanje" aria-label="Ver a paisagem: Quedas de Kalandula, Malanje" aria-pressed="true"></button><button type="button" data-paisagem="1" data-nome="Miradouro da Lua, a sul de Luanda" aria-label="Ver a paisagem: Miradouro da Lua, a sul de Luanda" aria-pressed="false"></button><button type="button" data-paisagem="2" data-nome="Tundavala, Huíla" aria-label="Ver a paisagem: Tundavala, Huíla" aria-pressed="false"></button></div>
       </div>
+      <div class="achados" role="group" aria-label="Exemplos da conta de demonstração">
+        <div class="achado vidro"><b>A tua melhor estratégia</b><p>Reconquista da VWAP, média de 21 sessões</p>
+          <div class="fila"><span class="v">+8,34R</span><img src="img/blocos/i-livro.webp" alt="" width="168" height="168"><img src="img/blocos/i-velas.webp" alt="" width="168" height="168"><img src="img/blocos/i-alvo.webp" alt="" width="168" height="168"></div></div>
+        <div class="achado vidro"><b>A tua maior queda</b><p>Medida em 209 operações, conta de demonstração</p>
+          <div class="fila"><span class="v p">−18,0R</span><img src="img/blocos/i-curva.webp" alt="" width="168" height="168"><img src="img/blocos/i-luz.webp" alt="" width="168" height="168"><img src="img/blocos/i-cofre.webp" alt="" width="168" height="168"></div></div>
+      </div>
       <div class="hero-img">
         <div class="ecra vidro"><img src="img/painel.webp" alt="O Painel do Kunanga Terminal: resultado acumulado, taxa de acerto, ganho e perda médios e dias de prática" width="2040" height="1290" fetchpriority="high"></div>
         <div class="feed vidro" aria-label="Exemplo: operações da conta MT5 a entrar no journal">
@@ -722,21 +763,37 @@ footer { border-top: 0; position: relative; }
         <p>Ligas a conta uma vez e cada posição fechada aparece no journal. Nas outras plataformas, importas o ficheiro. Nunca pedimos a senha da conta.</p>
       </div>
       <ul class="calha">
-        <li><button type="button" aria-label="MetaTrader 5" data-nome="MetaTrader 5"><span class="pl-ic" aria-hidden="true">5</span></button>
+        <li><button type="button" aria-label="MetaTrader 5"><img src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy" draggable="false"></button>
+          <div class="pl-curto" aria-hidden="true"><b>MetaTrader 5</b><span class="est">Automático</span><small>Cada posição fechada entra sozinha</small></div>
           <div class="pl-txt"><h3>MetaTrader 5</h3><span class="est">Automático</span><p>Um robô que só lê o histórico envia cada posição que fechas.</p><a href="../guias/mt5/">Como ligar o MT5</a></div></li>
-        <li><button type="button" aria-label="MetaTrader 4" data-nome="MetaTrader 4"><span class="pl-ic" aria-hidden="true">4</span></button>
+        <li><button type="button" aria-label="MetaTrader 4"><img src="img/blocos/mt4.webp" alt="" width="560" height="560" loading="lazy" draggable="false"></button>
+          <div class="pl-curto" aria-hidden="true"><b>MetaTrader 4</b><span class="est">Automático</span><small>O mesmo robô, no MT4</small></div>
           <div class="pl-txt"><h3>MetaTrader 4</h3><span class="est">Automático</span><p>O mesmo robô, para quem ainda opera no MT4.</p><a href="../guias/mt4/">Como ligar o MT4</a></div></li>
-        <li><button type="button" aria-label="cTrader" data-nome="cTrader"><span class="pl-ic" aria-hidden="true">c</span></button>
+        <li><button type="button" aria-label="cTrader"><img src="img/blocos/ctrader.webp" alt="" width="560" height="560" loading="lazy" draggable="false"></button>
+          <div class="pl-curto" aria-hidden="true"><b>cTrader</b><span class="est">Automático</span><small>Um cBot envia as posições</small></div>
           <div class="pl-txt"><h3>cTrader</h3><span class="est">Automático</span><p>Um cBot que só lê o histórico envia as posições fechadas.</p><a href="../guias/ctrader/">Como ligar o cTrader</a></div></li>
-        <li><button type="button" aria-label="NinjaTrader 8" data-nome="NinjaTrader 8"><span class="pl-ic" aria-hidden="true">N</span></button>
+        <li><button type="button" aria-label="NinjaTrader 8"><img src="img/blocos/ninjatrader.webp" alt="" width="560" height="560" loading="lazy" draggable="false"></button>
+          <div class="pl-curto" aria-hidden="true"><b>NinjaTrader 8</b><span class="est teste">Automático, em teste</span><small>Um AddOn envia as operações</small></div>
           <div class="pl-txt"><h3>NinjaTrader 8</h3><span class="est teste">Automático, em teste</span><p>Um AddOn envia as operações fechadas. O histórico antigo importa-se por ficheiro.</p><a href="../guias/ninjatrader/">Como ligar o NinjaTrader</a></div></li>
-        <li><button type="button" aria-label="Tradovate" data-nome="Tradovate"><span class="pl-ic" aria-hidden="true">T</span></button>
-          <div class="pl-txt"><h3>Tradovate</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Exportas o relatório Performance ou Orders e importas no journal.</p><a href="../guias/importar-historico/#tradovate">Como importar</a></div></li>
-        <li><button type="button" aria-label="TradingView" data-nome="TradingView"><span class="pl-ic" aria-hidden="true">TV</span></button>
-          <div class="pl-txt"><h3>TradingView</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Exportas o histórico do painel de negociação e importas no journal.</p><a href="../guias/importar-historico/#tradingview">Como importar</a></div></li>
-        <li><button type="button" aria-label="Outra corretora" data-nome="Outra corretora"><span class="pl-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></span></button>
-          <div class="pl-txt"><h3>Outra corretora</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Qualquer CSV com data, ativo e direção serve. O mesmo ficheiro duas vezes não duplica.</p><a href="../guias/importar-historico/#csv">Como importar</a></div></li>
+        <li><button type="button" aria-label="Tradovate"><img src="img/blocos/tradovate.webp" alt="" width="560" height="560" loading="lazy" draggable="false"></button>
+          <div class="pl-curto" aria-hidden="true"><b>Tradovate</b><span class="est ficheiro">Por ficheiro CSV</span><small>Relatório Performance ou Orders</small></div>
+          <div class="pl-txt"><h3>Tradovate</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Exportas o relatório Performance ou Orders e importas no journal.</p><a href="../guias/importar-historico/#tradovate">Como importar do Tradovate</a></div></li>
+        <li><button type="button" aria-label="TradingView"><img src="img/blocos/tradingview.webp" alt="" width="560" height="560" loading="lazy" draggable="false"></button>
+          <div class="pl-curto" aria-hidden="true"><b>TradingView</b><span class="est ficheiro">Por ficheiro CSV</span><small>Histórico do painel de negociação</small></div>
+          <div class="pl-txt"><h3>TradingView</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Exportas o histórico do painel de negociação e importas no journal.</p><a href="../guias/importar-historico/#tradingview">Como importar do TradingView</a></div></li>
+        <li><button type="button" aria-label="Outra corretora"><img src="img/blocos/csv.webp" alt="" width="560" height="560" loading="lazy" draggable="false"></button>
+          <div class="pl-curto" aria-hidden="true"><b>Outra corretora</b><span class="est ficheiro">Por ficheiro CSV</span><small>Com data, ativo e direção</small></div>
+          <div class="pl-txt"><h3>Outra corretora</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Qualquer CSV com data, ativo e direção serve. O mesmo ficheiro duas vezes não duplica.</p><a href="../guias/importar-historico/#csv">Como importar um CSV</a></div></li>
       </ul>
+      <button class="pausa" type="button" aria-pressed="false">Parar o movimento</button>
+    </div>
+  </section>
+
+  <section class="serra">
+    <div class="palco">
+      <picture><source media="(max-width: 620px)" srcset="img/paisagens/serra-tel.webp"><img src="img/paisagens/serra.webp" alt="Serra azulada sob um céu de nuvens, entre o Lubango e o Namibe" width="2000" height="1250" loading="lazy"></picture>
+      <h2><span>O erro repete-se</span> <span>até o escreveres.</span></h2>
+      <span class="sitio">Entre o Lubango e o Namibe</span>
     </div>
   </section>
 
@@ -978,14 +1035,14 @@ footer { border-top: 0; position: relative; }
     <a href="../">Entrar no terminal</a>
   </div>
   <div class="wrap legal">
-    <span class="creditos">Fotografias: <a href="https://commons.wikimedia.org/wiki/File:Kalandula_waterfalls_of_the_Lucala-River_in_Malange,_Angola.JPG" rel="noopener">Quedas de Kalandula</a> e <a href="https://commons.wikimedia.org/wiki/File:Miradouro_da_Lua_(Angola).jpg" rel="noopener">Miradouro da Lua</a>, de Paulo César Santos (domínio público); <a href="https://commons.wikimedia.org/wiki/File:Tundavala_Gap_sunset.jpg" rel="noopener">Tundavala</a>, de tim kubacki (<a href="https://creativecommons.org/licenses/by/2.0/deed.pt" rel="noopener">CC BY 2.0</a>). Recortámos as fotografias e mudámos a cor.</span>
+    <span class="creditos">Fotografias: <a href="https://commons.wikimedia.org/wiki/File:Kalandula_waterfalls_of_the_Lucala-River_in_Malange,_Angola.JPG" rel="noopener">Quedas de Kalandula</a> e <a href="https://commons.wikimedia.org/wiki/File:Miradouro_da_Lua_(Angola).jpg" rel="noopener">Miradouro da Lua</a>, de Paulo César Santos (domínio público); <a href="https://commons.wikimedia.org/wiki/File:Tundavala_Gap_sunset.jpg" rel="noopener">Tundavala</a>, de tim kubacki (<a href="https://creativecommons.org/licenses/by/2.0/deed.pt" rel="noopener">CC BY 2.0</a>); <a href="https://commons.wikimedia.org/wiki/File:Lubango-Namibe_landscape.jpg" rel="noopener">Serra entre o Lubango e o Namibe</a>, de Erik Cleves Kristensen (<a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a>). Recortámos as fotografias e mudámos a cor. Os nomes e os símbolos das plataformas são das respetivas marcas e servem só para indicar com o que o terminal funciona.</span>
     <span class="guias-liga"><a href="../guias/">Guias</a><a href="../guias/mt5/">Ligar o MT5</a><a href="../guias/mt4/">Ligar o MT4</a><a href="../guias/ctrader/">Ligar o cTrader</a><a href="../guias/ninjatrader/">Ligar o NinjaTrader</a><a href="../guias/importar-historico/">Importar histórico</a></span>
     <a href="../termos/">Termos de Uso</a><a href="../privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
     <p class="risco">Fazer trading envolve risco de perder dinheiro. O terminal é uma ferramenta de registo e análise, e nada aqui é aconselhamento financeiro.</p>
   </div>
 </footer>
 
-<script src="movimento.js?0482f11b"></script>
+<script src="movimento.js?7e0b4530"></script>
 <script>
 (function () {
   'use strict';

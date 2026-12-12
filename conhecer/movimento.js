@@ -102,6 +102,10 @@
       return s;
     });
     em.classList.add('roda');
+    function largura() { em.style.width = Math.ceil(vivas[i].offsetWidth) + 1 + 'px'; }
+    largura();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(largura);
+    addEventListener('resize', largura);
     var relogio = null;
     aVista(em, function (v) {
       clearInterval(relogio);
@@ -109,6 +113,7 @@
         vivas[i].className = 'fr sai';
         i = (i + 1) % vivas.length;
         vivas[i].className = 'fr on';
+        largura();
       }, 3400);
     });
   }
@@ -172,7 +177,8 @@
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.setAttribute('aria-hidden', 'true');
     svg.style.position = 'absolute'; document.body.appendChild(svg);
-    $$('.vidro').forEach(function (el) {
+    // A moldura do ecrã e o cartão da conta ficam de fora: são grandes e atrasavam o rolar.
+    $$('.vidro:not(.ecra):not(.feed):not(.achado):not(.roda)').forEach(function (el) {
       var id = 'vidro-' + (++vidros), antes = '', filtro = document.createElementNS(NS, 'filter');
       filtro.id = id; svg.appendChild(filtro);
       function fazer() {
@@ -183,7 +189,7 @@
         var aresta = Math.min(h / 2, Math.max(16, raio)), forca = Math.min(90, aresta * 2.6);
         [['filterUnits', 'userSpaceOnUse'], ['x', 0], ['y', 0], ['width', w], ['height', h], ['color-interpolation-filters', 'sRGB']]
           .forEach(function (a) { filtro.setAttribute(a[0], a[1]); });
-        filtro.innerHTML = '<feGaussianBlur in="SourceGraphic" stdDeviation="' + (el.matches('.nav, .feed') ? 7 : 2) + '" result="b"/>' +
+        filtro.innerHTML = '<feGaussianBlur in="SourceGraphic" stdDeviation="' + (el.matches('.nav') ? 7 : 2) + '" result="b"/>' +
           '<feImage href="' + mapaDoVidro(w, h, raio, aresta) + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none" result="m"/>' +
           '<feDisplacementMap in="b" in2="m" scale="' + forca + '" xChannelSelector="R" yChannelSelector="G"/>';
         el.style.backdropFilter = 'url(#' + id + ') saturate(1.5) brightness(1.06)';
@@ -281,30 +287,131 @@
     document.addEventListener('visibilitychange', decidir);
   }
 
-  /* --- As plataformas: a escolhida cresce e mostra o que faz ----------------- */
+  /* --- As plataformas: um carril sem fim; a escolhida cresce e empurra as outras --- */
   function plataformas() {
-    var itens = $$('.calha li');
-    if (!itens.length) return;
-    var i = 0, relogio = null, sozinho = !calmo, largo = matchMedia('(min-width: 861px)');
-    function abrir(n) {
-      i = n;
-      itens.forEach(function (li, k) {
-        li.classList.toggle('on', k === n);
-        $('button', li).setAttribute('aria-expanded', k === n);
-        $('.pl-txt', li).inert = k !== n;
+    var ul = $('.calha'), pausa = $('.pausa');
+    if (!ul || calmo) return;
+    var originais = $$('li', ul), n = originais.length;
+    /* Três voltas iguais: a do meio é a verdadeira, as outras só enchem os lados. */
+    [0, 1].forEach(function (lado) {
+      originais.forEach(function (li) {
+        var copia = li.cloneNode(true);
+        copia.setAttribute('aria-hidden', 'true');
+        $$('a, button', copia).forEach(function (e) { e.tabIndex = -1; });
+        if (lado) ul.appendChild(copia); else ul.insertBefore(copia, originais[0]);
+      });
+    });
+    var pecas = $$('li', ul).map(function (li) {
+      var base = document.createElement('div');
+      base.className = 'pl-base';
+      li.insertBefore(base, li.firstChild);
+      return { li: li, base: base, bloco: $('button', li), l: 0, e: 0 };
+    });
+    ul.classList.add('viva');
+    var M, W, de = [], para = [], x0 = 0, aberta = -1, ancora = 0, deX = 0, paraX = 0, inicio = -1, visivel = false, parado = false, inercia = 0, pega = null, ultimo = 0, fecho;
+
+    function medir() {
+      W = ul.clientWidth;
+      M = innerWidth > 860
+        ? { r: [306, .62], a: [Math.min(624, W - 40), 1], p: [132, .5], ar: 14 }
+        : { r: [250, .76], a: [Math.min(352, W - 28), 1], p: [92, .6], ar: 10 };
+    }
+    function alvo(k) { return aberta < 0 ? M.r : k === aberta ? M.a : M.p; }
+    function antes(k) { var t = 0; for (var i = 0; i < k; i++) t += pecas[i].l; return t; }
+    /* A mesma curva do resto da página: arranca e trava devagar. */
+    function curva(t) { var u = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; return .35 * (1 - Math.pow(1 - t, 3)) + .65 * u; }
+    function pintar() {
+      var x = x0;
+      pecas.forEach(function (q) {
+        var fora = x > W + 60 || x + q.l < -60;
+        q.li.style.visibility = fora ? 'hidden' : 'visible';
+        if (!fora) {
+          q.li.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+          q.bloco.style.transform = 'scale(' + q.e.toFixed(4) + ')';
+          q.base.style.clipPath = 'inset(' + ((1 - q.e) * 46).toFixed(1) + 'px ' + (640 - q.l + M.ar).toFixed(1) + 'px ' + ((1 - q.e) * 46).toFixed(1) + 'px 18px round 30px)';
+        }
+        x += q.l;
       });
     }
-    $('.calha').classList.add('viva');
-    itens.forEach(function (li, k) {
-      var mao = function () { sozinho = false; clearInterval(relogio); abrir(k); };
-      $('button', li).addEventListener('click', mao);
-      li.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && largo.matches) mao(); });
+    function escolher(k) {
+      if (k === aberta) return;
+      ancora = k < 0 ? aberta : k;
+      deX = x0 + antes(ancora);
+      aberta = k;
+      paraX = k < 0 ? deX : limitar(deX, 14, Math.max(14, W - M.a[0] - 14));
+      pecas.forEach(function (q, i) {
+        de[i] = [q.l, q.e]; para[i] = alvo(i);
+        q.li.classList.toggle('on', i === k);
+        if (i >= n && i < 2 * n) { q.bloco.setAttribute('aria-expanded', i === k); $('.pl-txt', q.li).inert = i !== k; }
+      });
+      ul.classList.toggle('tem', k >= 0);
+      inicio = performance.now(); inercia = 0;
+      andar();
+    }
+    var correr = false;
+    function andar() { if (!correr) { correr = true; ultimo = performance.now(); requestAnimationFrame(passo); } }
+    function passo(agora) {
+      var dt = Math.min(50, Math.max(0, agora - ultimo)) / 1000; ultimo = agora;
+      if (inicio >= 0) {
+        var t = limitar((agora - inicio) / 620, 0, 1), f = curva(t);
+        pecas.forEach(function (q, i) { q.l = de[i][0] + (para[i][0] - de[i][0]) * f; q.e = de[i][1] + (para[i][1] - de[i][1]) * f; });
+        x0 = deX + (paraX - deX) * f - antes(ancora);
+        if (t >= 1) inicio = -1;
+      } else if (aberta < 0 && !pega) {
+        x0 += (inercia - (parado ? 0 : 28)) * dt;
+        inercia *= Math.pow(.04, dt); if (Math.abs(inercia) < 4) inercia = 0;
+      }
+      if (aberta < 0 && inicio < 0) { var volta = n * M.r[0]; while (x0 <= -2 * volta) x0 += volta; while (x0 > -volta) x0 -= volta; }
+      pintar();
+      if (visivel && (inicio >= 0 || pega || inercia || (aberta < 0 && !parado))) requestAnimationFrame(passo);
+      else correr = false;
+    }
+    function qual(e) { var li = e.target.closest && e.target.closest('.calha li'); return li ? pecas.findIndex(function (q) { return q.li === li; }) : -1; }
+
+    /* Rato: abre ao passar. Só conta quando o rato se mexe, senão os blocos a passar por baixo abriam sozinhos. */
+    var rx = -1, ry = -1;
+    ul.addEventListener('pointermove', function (e) {
+      if (pega) {
+        var d = e.clientX - pega.x;
+        if (!pega.puxa && Math.abs(d) > 7) { pega.puxa = true; ul.classList.add('arrasta'); try { ul.setPointerCapture(e.pointerId); } catch (x) {} if (aberta >= 0) escolher(-1); }
+        if (pega.puxa && inicio < 0) { var v = e.clientX - pega.ant; x0 += v; pega.v = pega.v * .6 + (v / Math.max(8, e.timeStamp - pega.t) * 1000) * .4; }
+        pega.ant = e.clientX; pega.t = e.timeStamp;
+        return;
+      }
+      if (e.pointerType !== 'mouse' || (e.clientX === rx && e.clientY === ry)) return;
+      rx = e.clientX; ry = e.clientY;
+      var k = qual(e);
+      if (k >= 0) { clearTimeout(fecho); if (inicio < 0 || performance.now() - inicio > 300) escolher(k); }
     });
-    abrir(0);
-    aVista($('.calha'), function (v) {
-      clearInterval(relogio);
-      if (v && sozinho && largo.matches) relogio = setInterval(function () { abrir((i + 1) % itens.length); }, 3000);
-    }, { threshold: .5 });
+    ul.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !pega) fecho = setTimeout(function () { escolher(-1); }, 180); });
+    ul.addEventListener('pointerdown', function (e) { if (!e.button) { pega = { x: e.clientX, ant: e.clientX, t: e.timeStamp, v: 0 }; inercia = 0; andar(); } });
+    var puxou = false;
+    function largar() { if (!pega) return; puxou = !!pega.puxa; if (puxou) inercia = limitar(pega.v, -1800, 1800); pega = null; ul.classList.remove('arrasta'); andar(); setTimeout(function () { puxou = false; }, 0); }
+    addEventListener('pointerup', largar); addEventListener('pointercancel', largar);
+    ul.addEventListener('click', function (e) {
+      if (puxou) { e.preventDefault(); e.stopPropagation(); return; }
+      if (e.target.closest('a')) return;
+      var k = qual(e);
+      if (k >= 0) { if (k === aberta && e.detail && !matchMedia('(hover: hover)').matches) escolher(-1); else escolher(k); }
+    }, true);
+    ul.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) { var k = qual(e); if (k >= 0) escolher(k); } });
+    ul.addEventListener('focusout', function (e) { if (!ul.contains(e.relatedTarget) && !ul.matches(':hover') && matchMedia('(hover: hover)').matches) escolher(-1); });
+    ul.addEventListener('keydown', function (e) { if (e.key === 'Escape') escolher(-1); });
+    pausa.addEventListener('click', function () {
+      parado = !parado; pausa.setAttribute('aria-pressed', parado); pausa.textContent = parado ? 'Continuar o movimento' : 'Parar o movimento';
+      andar();
+    });
+
+    function repor() {
+      medir(); aberta = -1; inicio = -1; ul.classList.remove('tem');
+      pecas.forEach(function (q) { q.l = M.r[0]; q.e = M.r[1]; q.li.classList.remove('on'); });
+      originais.forEach(function (li) { $('.pl-txt', li).inert = true; $('button', li).setAttribute('aria-expanded', 'false'); });
+      x0 = -n * M.r[0]; pintar();
+    }
+    repor();
+    var larg = innerWidth;
+    addEventListener('resize', function () { if (innerWidth !== larg) { larg = innerWidth; repor(); andar(); } });
+    aVista(ul, function (v) { visivel = v; if (v) andar(); }, { rootMargin: '80px' });
   }
 
   /* --- A cena que se desenha ao rolar --------------------------------------- */
@@ -329,6 +436,25 @@
       // Num ecrã estreito a câmara segue a ponta da linha, para as legendas se lerem.
       var W = innerWidth < 760 ? 470 : 1200;
       svg.setAttribute('viewBox', limitar(pt.x - W * .7, 0, 1200 - W).toFixed(1) + ' 0 ' + W + ' 420');
+    });
+  }
+
+  /* --- A serra: a fotografia assenta e a frase acende, linha a linha --------- */
+  function serra() {
+    var sec = $('.serra');
+    if (!sec || calmo) return;
+    var foto = $('img', sec), linhas = $$('h2 span', sec), sitio = $('.sitio', sec);
+    aoRolar.push(function () {
+      var r = sec.getBoundingClientRect();
+      if (r.bottom < -50 || r.top > innerHeight + 50) return;
+      var entra = limitar(1 - r.top / innerHeight, 0, 1), p = limitar(-r.top / (r.height - innerHeight), 0, 1);
+      foto.style.transform = 'translate3d(0,' + (p * -3).toFixed(2) + '%,0) scale(' + (1.22 - entra * .08 - p * .08).toFixed(4) + ')';
+      linhas.forEach(function (l, k) {
+        var acende = limitar((p - .06 - k * .2) / .26, 0, 1), sai = limitar((p - .84) / .16, 0, 1);
+        l.style.opacity = (.26 + .74 * acende) * (1 - sai * .7);
+        l.style.transform = 'translate3d(0,' + ((1 - entra) * 90 + (1 - acende) * 18 - sai * 46).toFixed(1) + 'px,0)';
+      });
+      sitio.style.opacity = limitar((p - .4) / .2, 0, 1) * (1 - limitar((p - .84) / .16, 0, 1));
     });
   }
 
@@ -419,7 +545,7 @@
     addEventListener('resize', function () { por(ativo); });
   }
 
-  [frases, titulos, paisagens, vidro, pano, plataformas, cena, janela, rolar, menu].forEach(function (f) {
+  [frases, titulos, paisagens, vidro, pano, plataformas, serra, cena, janela, rolar, menu].forEach(function (f) {
     try { f(); } catch (e) { console.error(e); }       // uma peça que falhe não leva as outras
   });
 })();
