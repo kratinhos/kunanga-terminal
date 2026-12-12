@@ -114,7 +114,7 @@
               <p class="small">Valores na moeda indicada acima. Um plano sem preço não aparece ao trader.
                 O terminal mostra quanto se poupa no trimestral e no anual face ao mensal.</p>
               <label class="row mt-4" style="gap:10px;align-items:flex-start;cursor:pointer">
-                <input type="checkbox" id="plRegisto" ${p.registo_aberto ? 'checked' : ''} style="margin-top:3px">
+                <input type="checkbox" class="liga" id="plRegisto" ${p.registo_aberto ? 'checked' : ''} style="margin-top:3px">
                 <span><b>Registo aberto para traders</b><br><span class="small">Qualquer trader cria a sua conta no ecrã de
                   entrada ("Criar conta") e começa logo o período de teste. Os estudantes continuam a ser inscritos por ti.</span></span>
               </label>

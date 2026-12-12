@@ -284,7 +284,8 @@
     formPacote(p) {
       const novo = !p;
       p = p || { id: u.uid(), nome: '', descricao: '', duracao: '', preco: '', fases: [], config: KA.programa.CONFIG_BASE() };
-      const cfg = KA.programa.config(p);
+      const cfg = Object.assign(KA.acesso.config(p), KA.programa.config(p));
+      const bloqueadas = cfg.fasesBloqueadas || [];
       ui.modal({
         titulo: novo ? 'Novo pacote' : 'Editar pacote',
         corpo: `
@@ -298,13 +299,13 @@
             <div class="fgroup"><label for="pkPreco">Preço <span class="small">(opcional)</span></label>
               <input id="pkPreco" class="inp" value="${u.esc(p.preco || '')}" placeholder="referência do mentor"></div>
             <div class="fgroup"><label for="pkDias">Dias de acesso</label>
-              <input type="number" min="0" id="pkDias" class="inp num" value="${cfg.dias}" placeholder="0 = sem prazo"></div>
+              <input type="number" min="0" id="pkDias" class="inp num" value="${cfg.dias || ''}" placeholder="vazio = sem prazo"></div>
             <div class="fgroup"><label for="pkAulas">Aulas incluídas</label>
-              <input type="number" min="0" id="pkAulas" class="inp num" value="${cfg.aulas}" placeholder="0 = ilimitadas"></div>
+              <input type="number" min="0" id="pkAulas" class="inp num" value="${cfg.aulas || ''}" placeholder="vazio = sem limite"></div>
           </div>
           <div class="two">
             <div class="fgroup"><label for="pkSessoes">Sessões individuais incluídas</label>
-              <input type="number" min="0" id="pkSessoes" class="inp num" value="${cfg.sessoes}"></div>
+              <input type="number" min="0" id="pkSessoes" class="inp num" value="${cfg.sessoes || ''}"></div>
             <div class="fgroup"><label for="pkMensal">Mensalidade (kz) <span class="small">(sugerida ao ligar a cobrança)</span></label>
               <input type="number" min="0" step="100" id="pkMensal" class="inp num" value="${cfg.mensalidade || ''}"></div>
           </div>
@@ -313,7 +314,7 @@
             <span class="flabel">O que este pacote dá acesso</span>
             <div class="checks" id="pkRecursos">
               ${KA.programa.RECURSOS.map((r) => `<label class="check">
-                <input type="checkbox" data-r="${r.chave}" ${cfg.recursos[r.chave] !== false ? 'checked' : ''}>
+                <input type="checkbox" class="liga" data-r="${r.chave}" ${cfg.recursos[r.chave] !== false ? 'checked' : ''}>
                 <span>${u.esc(r.nome)}${r.vista ? '' : ' <span class="small">(informativo)</span>'}</span></label>`).join('')}
             </div>
             <p class="small mt-3">As secções desligadas desaparecem do menu do aluno.
@@ -323,29 +324,9 @@
           <div class="fgroup"><label for="pkDesc">Descrição</label>
             <textarea id="pkDesc" class="inp" placeholder="O que o aluno leva deste pacote.">${u.esc(p.descricao || '')}</textarea></div>
 
-          <span class="flabel">Limites do plano</span>
-          <div class="two">
-            <div class="fgroup"><label for="pkAulas">Aulas incluídas</label>
-              <input type="number" min="0" id="pkAulas" class="inp num" value="${cfg.aulas === null ? '' : cfg.aulas}"
-                placeholder="deixa vazio para sem limite"></div>
-            <div class="fgroup"><label for="pkDias">Dias de acesso</label>
-              <input type="number" min="0" id="pkDias" class="inp num" value="${cfg.dias === null ? '' : cfg.dias}"
-                placeholder="deixa vazio para sem prazo"></div>
-          </div>
-
-          <div class="fgroup"><span class="flabel">Funcionalidades libertadas</span>
-            <div class="checks" id="pkRecursos">
-              ${KA.acesso.RECURSOS.map(([k, nome]) => `<label class="check">
-                <input type="checkbox" data-r="${k}" ${cfg.recursos[k] === false ? '' : 'checked'}>
-                <span>${u.esc(nome)}</span></label>`).join('')}
-            </div>
-            <p class="small mt-3">O que ficar desligado desaparece do menu do aluno.
-            Esconder do menu organiza o produto, mas não protege os dados, que continuam
-            no navegador dele.</p></div>
-
           <div class="fgroup" style="margin-bottom:0"><span class="flabel">Fases bloqueadas</span>
             <div class="picks" id="pkFases">
-              ${(p.fases || []).map((f) => `<button type="button" class="chip ${cfg.fasesBloqueadas.includes(f.id) ? 'on' : ''}"
+              ${(p.fases || []).map((f) => `<button type="button" class="chip ${bloqueadas.includes(f.id) ? 'on' : ''}"
                 data-f="${f.id}">${u.esc(f.nome)}</button>`).join('') || '<span class="small">Pacote ainda sem fases.</span>'}
             </div>
             <p class="small mt-3">As fases marcadas ficam fechadas para quem tiver este pacote.</p></div>`,
@@ -364,7 +345,12 @@
           u.$$('#pkRecursos [data-r]', m).forEach((c) => { recursos[c.dataset.r] = c.checked; });
           Object.assign(p, {
             nome: v('pkNome'), duracao: v('pkDuracao'), preco: v('pkPreco'), descricao: v('pkDesc'),
-            config: { dias: +v('pkDias') || 0, aulas: +v('pkAulas') || 0, sessoes: +v('pkSessoes') || 0, mensalidade: +v('pkMensal') || 0, recursos }
+            /* O que não está no formulário (a checklist própria do método) fica como estava. */
+            config: Object.assign({}, p.config, {
+              dias: +v('pkDias') || null, aulas: +v('pkAulas') || null,
+              sessoes: +v('pkSessoes') || 0, mensalidade: +v('pkMensal') || 0, recursos,
+              fasesBloqueadas: u.$$('#pkFases .on', m).map((b) => b.dataset.f)
+            })
           });
           if (novo) { st.root.pacotes.push(p); pacoteAberto = p.id; }
           st.guardarJa(); ui.fechar(); KA.app.render();

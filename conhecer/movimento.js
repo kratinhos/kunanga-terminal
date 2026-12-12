@@ -386,7 +386,7 @@
       foto.style.transform = 'translate3d(0,' + (p * -3).toFixed(2) + '%,0) scale(' + (1.22 - entra * .08 - p * .08).toFixed(4) + ')';
       linhas.forEach(function (l, k) {
         var acende = limitar((p - .06 - k * .2) / .26, 0, 1), sai = limitar((p - .84) / .16, 0, 1);
-        l.style.opacity = (.26 + .74 * acende) * (1 - sai * .7);
+        l.style.opacity = (.26 + .74 * acende) * (1 - sai);
         l.style.transform = 'translate3d(0,' + ((1 - entra) * 90 + (1 - acende) * 18 - sai * 46).toFixed(1) + 'px,0)';
       });
       sitio.style.opacity = limitar((p - .4) / .2, 0, 1) * (1 - limitar((p - .84) / .16, 0, 1));

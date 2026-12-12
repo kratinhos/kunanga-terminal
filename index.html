@@ -471,7 +471,16 @@ svg:not([class]) { flex: none; vertical-align: middle; }
   color: var(--mute); text-align: left; position: relative;
   transition: color var(--t-fast), background var(--t-fast);
 }
-.nav:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.nav:hover { color: var(--ink); }
+/* A pastilha que segue o rato no menu (ui/movimento.js). */
+.nav-rato {
+  position: absolute; left: 8px; right: 8px; top: 0; border-radius: var(--r-sm); pointer-events: none; opacity: 0;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  transition: transform .2s var(--ease), height .2s var(--ease), opacity .16s;
+}
+.nav-rato.on { opacity: 1; }
+.nav svg { transition: transform .25s var(--ease), color var(--t-fast); }
+@media (hover: hover) { .nav:hover svg { transform: translateX(2px); } }
 .nav.on { color: var(--ink); background: linear-gradient(90deg, var(--brand-soft), transparent 85%); }
 .nav.on::before {
   content: ""; position: absolute; left: 0; top: 7px; bottom: 7px;
@@ -519,21 +528,18 @@ header#top .topact { margin-left: auto; display: flex; gap: var(--sp-2); align-i
 
 .view { padding: var(--sp-6) var(--sp-6) 96px; display: none; }
 .view.on { display: block; }
-/* A entrada só corre quando se muda de secção — a classe é posta por app.js. */
-.view.entrar { animation: entrar .34s var(--ease) both; }
-@keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* A entrada só corre quando se muda de secção: a classe `entrar` é posta por
+   app.js, e a ordem dos blocos está em ui/movimento.js. */
 
-/* Os blocos principais entram em cascata curta: dá sequência à leitura
-   sem transformar a navegação num espetáculo. */
-.view.entrar > * { animation: subir .38s var(--ease) both; }
-.view.entrar > *:nth-child(1) { animation-delay: .02s; }
-.view.entrar > *:nth-child(2) { animation-delay: .06s; }
-.view.entrar > *:nth-child(3) { animation-delay: .10s; }
-.view.entrar > *:nth-child(4) { animation-delay: .13s; }
-.view.entrar > *:nth-child(n+5) { animation-delay: .16s; }
-@keyframes subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* A barra de deslocamento apaga-se enquanto a página muda. */
+/* Sem herança: com ela, cada quadro recalculava todas as linhas da secção. */
+@property --barra { syntax: "<color>"; inherits: false; initial-value: transparent; }
+#main { --barra: var(--edge); transition: --barra .25s; }
+#main.a-mudar { --barra: transparent; transition-duration: .1s; }
+#main::-webkit-scrollbar-thumb { --barra: inherit; background: var(--barra); }
+#main::-webkit-scrollbar-thumb:hover { background: var(--scroll); }
 
-/* Transição entre secções, onde o navegador a suporta. */
+/* Transição entre páginas (da apresentação para o terminal), onde existe. */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: sairFade .16s var(--ease) both; }
 ::view-transition-new(root) { animation: entrarFade .24s var(--ease) both; }
@@ -957,7 +963,7 @@ tbody tr:last-child td { border-bottom: 0; }
 #modal { position: fixed; inset: 0; z-index: 70; display: none; background: var(--scrim); overflow-y: auto; padding: 40px 16px; }
 #modal.on { display: block; }
 .sheet {
-  width: min(760px, 96vw); margin: 0 auto; background: var(--panel);
+  width: min(760px, 100%); margin: 0 auto; background: var(--panel);
   border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow);
   animation: pop var(--t-mid) var(--ease); overflow: hidden;
 }
@@ -965,7 +971,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .shead { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-5) var(--sp-5) var(--sp-4); border-bottom: 1px solid var(--line); }
 .shead h3 { font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
 .shead p { font-size: 13px; color: var(--faint); margin-top: 4px; }
-.x { margin-left: auto; background: none; border: 1px solid var(--edge); border-radius: var(--r-sm); width: 32px; height: 32px; color: var(--mute); flex: none; }
+.x { margin-left: auto; background: none; border: 1px solid var(--edge); border-radius: var(--r-sm); width: 32px; height: 32px; color: var(--mute); flex: none; display: grid; place-items: center; }
 .x:hover { border-color: var(--loss); color: var(--loss); }
 .sbody { padding: var(--sp-5); max-height: 64vh; overflow-y: auto; }
 .sfoot { padding: var(--sp-4) var(--sp-5); display: flex; gap: var(--sp-2); align-items: center; border-top: 1px solid var(--line); }
@@ -992,6 +998,15 @@ textarea.inp { resize: vertical; min-height: 84px; line-height: 1.6; }
 .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--edge); border-radius: var(--r-sm); padding: 3px; gap: 2px; }
 .seg button { background: none; border: 0; padding: 8px 16px; border-radius: var(--r-xs); font-size: 13.5px; font-weight: 500; color: var(--mute); }
 .seg button.on { background: var(--brand); color: #fff; font-weight: 600; }
+/* A marca que desliza de um separador para o outro (ui/movimento.js). */
+.seg, .abas { position: relative; }
+.seg button, .abas button { position: relative; z-index: 1; }
+.seg button { transition: color .2s; }
+.desliza { position: absolute; z-index: 0; pointer-events: none; border-radius: var(--r-xs); }
+.seg .desliza { background: var(--brand); }
+.abas .desliza { border-radius: 0; border-bottom: 2px solid var(--brand-lt); }
+.seg.a-deslizar button.on { background: none; }
+.abas.a-deslizar button.on { border-bottom-color: transparent; transition: color var(--t-fast); }
 
 /* --- Zona de imagem ------------------------------------------------------ */
 .zone {
@@ -1033,10 +1048,33 @@ textarea.inp { resize: vertical; min-height: 84px; line-height: 1.6; }
   transition: background var(--t-fast), color var(--t-fast);
 }
 .check:hover { background: var(--panel-2); color: var(--ink); }
-.check input { width: 17px; height: 17px; accent-color: var(--brand); flex: none; }
+/* O visto desenha-se quando se marca. */
+.check input {
+  position: relative; width: 18px; height: 18px; flex: none; margin: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
+  --cor-visto: var(--brand); border: 1.5px solid var(--faint); border-radius: 5px; background: transparent;
+  transition: background-color .16s, border-color .16s;
+}
+.check input:checked { background: var(--cor-visto); border-color: var(--cor-visto); }
+.check input:not(.liga)::after {
+  content: ""; position: absolute; left: 4.5px; top: 1px; width: 4px; height: 8px; rotate: 42deg;
+  border: solid #fff; border-width: 0 2px 2px 0; clip-path: inset(100% 0 0 0); transition: clip-path .1s;
+}
+.check input:not(.liga):checked::after { clip-path: inset(0); transition: clip-path .25s var(--ease) .05s; }
+/* Interruptor: liga e desliga uma coisa. A bola desliza. */
+input.liga, .check input.liga {
+  position: relative; flex: none; width: 36px; height: 21px; margin: 0; border: 0; border-radius: 99px; cursor: pointer;
+  appearance: none; -webkit-appearance: none; background: var(--faint); transition: background-color .2s;
+}
+input.liga::before {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s var(--ease), width .2s var(--ease);
+}
+input.liga:checked, .check input.liga:checked { background: var(--brand); }
+input.liga:checked::before { transform: translateX(15px); }
+input.liga:active::before { width: 18px; } input.liga:checked:active::before { transform: translateX(12px); }
 .check input:checked + span { color: var(--ink); }
 .check.violou { border: 1px solid var(--edge); background: var(--panel-2); }
-.check.violou input { accent-color: var(--loss); }
+.check.violou input { --cor-visto: var(--loss); }
 .check.violou input:checked + span { color: var(--loss); }
 
 /* --- Cálculo automático do R --------------------------------------------- */
@@ -1297,7 +1335,9 @@ th { background: transparent; padding-top: 10px; padding-bottom: 10px; }
 
 /* Modal: entra do sítio onde está, sem saltar de escala. */
 @keyframes pop { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-#modal { transition: opacity var(--t-fast) var(--ease); }
+#modal.on { animation: guiaFundo .2s var(--ease); }
+/* A janela que se acabou de fechar, a apagar-se. */
+.modal-sai { position: fixed; inset: 0; z-index: 89; overflow: hidden; padding: 40px 16px; background: var(--scrim); pointer-events: none; }
 
 /* Aviso: sobe, não pisca. */
 #toast { transition: opacity var(--t-mid) var(--ease), transform var(--t-mid) var(--ease); }
@@ -1307,7 +1347,9 @@ tbody tr { transition: background-color .18s var(--ease); }
 
 /* Quem pediu menos movimento, recebe menos movimento. */
 @media (prefers-reduced-motion: reduce) {
-  .view.entrar, .view.entrar > *, .view.entrar .bar > i, .view.entrar .ribbon i { animation: none; }
+  .view.entrar .bar > i, .view.entrar .ribbon i, #modal.on { animation: none; }
+  .check input::after, input.liga, input.liga::before, .nav svg, .nav-rato, #main { transition: none; }
+  .nav:hover svg { transform: none; }
   .btn:active, .chip:active, .nav:active, .emo:active { transform: none; }
 }
 
@@ -2756,8 +2798,8 @@ input, textarea { caret-color: var(--brand-lt); }
   .fi-op[aria-pressed=true]:hover::after { box-shadow: inset 0 0 0 2px #fff; }
   .fi-op:hover img { transform: translateY(-2px) scale(1.06); }
 }
-#modal .fi-opcoes { margin: 6px 0 0; gap: 4px; }
-#modal .fi-op { min-height: 42px; padding: 0 12px 0 10px; font-size: 14.5px; }
+:is(#modal, .modal-sai) .fi-opcoes { margin: 6px 0 0; gap: 4px; }
+:is(#modal, .modal-sai) .fi-op { min-height: 42px; padding: 0 12px 0 10px; font-size: 14.5px; }
 
 @media (max-width: 860px) {
   .fi-corpo { grid-template-columns: 1fr; align-items: start; gap: 0; padding-top: 24px; }
@@ -2846,9 +2888,6 @@ input, textarea { caret-color: var(--brand-lt); }
 .ab-dias i { width: 9px; height: 34px; border-radius: 2px; background: var(--panel-3); clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
 .ab-dias i.on { background: var(--brand-lt); }
 .view.entrar .ab-dias i { animation: acender .5s var(--ease) both; animation-delay: calc(var(--i) * 35ms); }
-.view.entrar .ab-cartao { animation: desfocar .7s var(--ease) both; }
-.view.entrar .ab-cartao:nth-child(2) { animation-delay: .08s; }
-.view.entrar .ab-cartao:nth-child(3) { animation-delay: .16s; }
 @media (max-width: 900px) { .ab-tres { grid-template-columns: 1fr; } .ab-cartao { min-height: 0; gap: 18px; } }
 
 
@@ -2868,7 +2907,7 @@ input, textarea { caret-color: var(--brand-lt); }
 .nav-marca ~ .nav.on::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  #boasVindas, #boasVindas *, .view.entrar .ab-num, .view.entrar .ab-cartao, .view.entrar .ab-dias i, .fi-ficha b.nova, .fi-ficha li.agora i, .fi-op svg > *, .fi-acoes .btn.pri::after { animation: none !important; }
+  #boasVindas, #boasVindas *, .view.entrar .ab-num, .view.entrar .ab-dias i, .fi-ficha b.nova, .fi-ficha li.agora i, .fi-op svg > *, .fi-acoes .btn.pri::after { animation: none !important; }
   .nav-marca, .bv-janela, .fi-op::before, .fi-op::after { transition: none; }
 }
 
@@ -10667,8 +10706,10 @@ input, textarea { caret-color: var(--brand-lt); }
   };
 
   ui.fechar = () => {
-    const m = u.$('#modal');
+    const m = u.$('#modal'), folha = m.querySelector('.sheet'), topo = m.scrollTop;
+    const aberta = m.classList.contains('on');
     m.classList.remove('on');
+    if (aberta) KA.movimento.fecharJanela(folha, topo);
     m.innerHTML = '';
     document.body.style.overflow = '';
     if (aoFechar) { const f = aoFechar; aoFechar = null; f(); }
@@ -14461,11 +14502,12 @@ var qrcode = function() {
 <script>
 /* === js/ui/movimento.js === */
 /* ==========================================================================
-   MOVIMENTO — o que acontece quando se entra numa secção.
+   MOVIMENTO — o que acontece quando se muda de secção ou um valor muda.
 
-   Os números contam até ao valor, as curvas desenham-se da esquerda para a
-   direita e o marcador do menu desliza até à secção aberta. Corre só ao
-   mudar de secção: escrever num filtro não volta a animar nada.
+   A secção antiga apaga-se depressa e a nova entra por peças: os blocos um a
+   um, o título no fim. Os números contam até ao valor, as curvas desenham-se
+   da esquerda para a direita e o marcador do menu desliza. Escrever num
+   filtro não anima nada; um número que muda conta do valor antigo ao novo.
 
    O valor final é sempre o texto que a vista escreveu. A contagem mexe no
    que se vê a caminho e repõe o original no fim, por isso nunca fica um
@@ -14476,6 +14518,11 @@ var qrcode = function() {
 
   const u = KA.u;
   const SUAVE = 'cubic-bezier(.22, 1, .36, 1)';
+  const SAIDA = 110, PASSO = 35, NITIDO = [{ opacity: 0, filter: 'blur(10px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }];
+  const NUMEROS = '[data-conta], .kpi .val, .hero-num .v, .stat .v';
+  /* Caixas que só arrumam: quem entra são os blocos lá dentro. */
+  const ARRUMA = '.grid, .kpis, .ab-tres, .view > div:only-child';
+  const LINHAS = 'tbody tr, .timeline > li, .distr-l, .tarefa, .av-l';
   const UM_NUMERO = /^([^\d]*)(\d(?:[\d\s.]*\d)?)(?:,(\d+))?([^\d]*)$/;
 
   const movimento = {
@@ -14493,18 +14540,32 @@ var qrcode = function() {
       return valor ? { antes: m[1], valor, casas, depois: m[4] } : null;
     },
 
-    /** Conta de zero até ao valor escrito no elemento. */
-    contar(el, duracao) {
-      const no = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    /** O nó de texto com o número, sem apanhar a unidade que vem a seguir. */
+    texto: (el) => [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()),
+
+    /** O valor com sinal. Zero lê-se aqui; `ler` recusa-o porque não há o que contar. */
+    valor(texto) {
+      const p = this.ler(String(texto || '').trim());
+      if (p) return /[-−]/.test(p.antes) ? -p.valor : p.valor;
+      return /^[^\d]*0(?:,0+)?[^\d]*$/.test(String(texto || '')) ? 0 : null;
+    },
+
+    /** Conta até ao valor escrito no elemento, a partir de zero ou de `de`. */
+    contar(el, duracao, de) {
+      const no = this.texto(el);
       if (!no) return;
       const original = no.textContent, p = this.ler(original.trim());
       if (!p) return;
-      const inicio = performance.now(), dura = duracao || 900;
+      const inicio = performance.now(), dura = duracao || 900, menos = /[-−]/.test(p.antes) ? -1 : 1;
+      /* Só se conta a partir do outro lado do zero quando o número leva sinal. */
+      const origem = (de || 0) * menos, sinal = /[+\-−]/.test(p.antes);
+      const escrever = (v) => (v < 0 && sinal
+        ? p.antes.replace(/[+\-−]/, menos > 0 ? '-' : '') : p.antes) + u.fmt(Math.abs(v), p.casas) + p.depois;
       const passo = (agora) => {
         if (!no.isConnected) return;
         const t = Math.min(1, Math.max(0, (agora - inicio) / dura));
         no.textContent = t === 1 ? original
-          : p.antes + u.fmt(p.valor * (1 - Math.pow(1 - t, 4)), p.casas) + p.depois;
+          : escrever(origem + (p.valor - origem) * (1 - Math.pow(1 - t, 4)));
         if (t < 1) requestAnimationFrame(passo);
       };
       requestAnimationFrame(passo);
@@ -14532,13 +14593,214 @@ var qrcode = function() {
       });
     },
 
+    /** O que está no ecrã antes de redesenhar, para depois contar a diferença. */
+    lembrar(vista) {
+      if (this.calmo() || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return null;
+      return u.$$(NUMEROS, vista).map((el) => {
+        const no = this.texto(el);
+        return no ? { v: this.valor(no.textContent), cor: getComputedStyle(el).color } : null;
+      });
+    },
+
+    /** Os números que mudaram contam do valor antigo ao novo, e a cor acompanha. */
+    atualizar(vista, antes) {
+      const agora = u.$$(NUMEROS, vista);
+      if (!antes || antes.length !== agora.length) return;
+      agora.forEach((el, i) => {
+        const no = this.texto(el), a = antes[i];
+        if (!no || !a || a.v == null) return;
+        const v = this.valor(no.textContent);
+        if (v == null || v === a.v) return;
+        const cor = getComputedStyle(el).color;
+        if (cor !== a.cor) el.animate([{ color: a.cor }, { color: cor }], { duration: 700, easing: 'ease-out' });
+        this.contar(el, 900, a.v);
+      });
+    },
+
+    /** A secção antiga apaga-se. Devolve a promessa do fim. */
+    sair(vista) {
+      const p = [vista, ...u.$$('#topTitulo, #topSub, #topAcoes')].map((el) =>
+        el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: SAIDA, easing: 'ease-in', fill: 'forwards' }));
+      return Promise.all(p.map((a) => a.finished)).catch(() => {}).then(() => () => p.forEach((a) => a.cancel()));
+    },
+
     /** Chamado pela app quando se abre uma secção. */
     entrar(vista) {
       this.marcarMenu();
       if (this.calmo()) return;
+      this.pecas(vista);
+      this.icone(u.$('#navlist .nav.on svg'));
       u.$$('[data-conta]', vista).forEach((el) => this.contar(el, 1300));
       u.$$('.kpi .val, .hero-num .v', vista).forEach((el) => this.contar(el));
       this.desenhar(vista);
+    },
+
+    /**
+     * Os blocos entram um a um, pela ordem em que se leem, e o título fica
+     * nítido no fim. Só se anima o que está no ecrã: o resto já lá está
+     * quando se desce. Primeiro mede-se tudo e só depois se anima: medir a
+     * meio obrigava o navegador a refazer uma tabela grande a cada linha.
+     */
+    pecas(vista) {
+      const fundo = innerHeight, blocos = [];
+      let pesada = false;
+      const juntar = (pai) => [...pai.children].forEach((el) => {
+        if (el.matches(ARRUMA)) return juntar(el);
+        const r = el.getBoundingClientRect();
+        if (!r.height || r.top >= fundo) return;
+        /* Uma tabela com centenas de linhas não se anima inteira: pesa num
+           telemóvel e só se vê o topo. Animam-se o cabeçalho e as linhas. */
+        if (r.height > fundo * 1.6) pesada = true;
+        blocos.push({ linhas: this.visiveis(el), alvo: r.height > fundo * 1.6 ? el.firstElementChild || el : el });
+      });
+      juntar(vista);
+      /* Com uma tabela dessas na página só se usa a opacidade: cada bloco que
+         se desloca obriga a medir tudo de novo quando começa e quando acaba. */
+      const entra = pesada ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }];
+      blocos.forEach(({ linhas, alvo }, i) => {
+        const espera = Math.min(i, 10) * PASSO;
+        alvo.animate(entra, { duration: 320, delay: espera, easing: SUAVE, fill: 'backwards' });
+        this.cascata(linhas, espera + 60);
+      });
+      const fim = Math.min(blocos.length, 5) * PASSO;
+      u.$$('#topTitulo, #topSub').forEach((el, i) =>
+        el.animate(NITIDO, { duration: 420, delay: fim + i * 50, easing: SUAVE, fill: 'backwards' }));
+      u.$$('#topAcoes > *').forEach((el, i) =>
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: i * PASSO, fill: 'backwards' }));
+    },
+
+    /** As linhas de uma lista ou tabela, em cascata, só as que se veem. */
+    visiveis(raiz) {
+      const veem = [];
+      u.$$(LINHAS, raiz).some((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.height && r.top <= innerHeight) veem.push(el);
+        return r.top > innerHeight || veem.length > 13;
+      });
+      return veem;
+    },
+
+    /* Só a opacidade: deslocar uma linha fazia o navegador refazer a tabela. */
+    cascata(linhas, espera) {
+      linhas.forEach((el, n) => el.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: 260, delay: (espera || 0) + n * 24, easing: SUAVE, fill: 'backwards' }));
+    },
+
+    /**
+     * O ícone da secção aberta desenha-se da esquerda para a direita. É um
+     * recorte e não o traço: animar o traço media a página toda a cada quadro.
+     */
+    icone(svg) {
+      if (!svg || this.calmo()) return;
+      svg.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], { duration: 420, easing: SUAVE });
+    },
+
+    /** Um aviso que aparece empurra a página em vez de a fazer saltar. */
+    abrirFaixa(el) {
+      if (this.calmo()) return;
+      const c = getComputedStyle(el), s = { overflow: 'hidden' };
+      el.animate([
+        { ...s, height: 0, minHeight: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, opacity: 0 },
+        { ...s, height: el.offsetHeight + 'px', marginTop: c.marginTop, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom, opacity: 1 }
+      ], { duration: 220, easing: SUAVE });
+    },
+
+    /** Conteúdo trocado no mesmo sítio: funde em vez de piscar. */
+    trocar(el) {
+      if (this.calmo()) return;
+      const linhas = this.visiveis(el);
+      el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: SUAVE });
+      this.cascata(linhas, 0);
+    },
+
+    /**
+     * Separadores: a marca desliza do antigo para o novo. Muitas vistas
+     * redesenham-se ao trocar, por isso guarda-se a posição antes do clique e
+     * procura-se o mesmo grupo depois dele.
+     */
+    ligarSeparadores() {
+      const GRUPOS = '.seg, .abas';
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('.seg button, .abas button');
+        if (!b || this.calmo()) return;
+        const grupo = b.closest(GRUPOS), raiz = grupo.closest('#view, #modal, #gate') || document.body;
+        const ordem = u.$$(GRUPOS, raiz).indexOf(grupo), antigo = grupo.querySelector('.on');
+        if (!antigo || antigo === b) return;
+        const de = this.caixa(antigo);
+        requestAnimationFrame(() => {
+          const g = grupo.isConnected ? grupo : u.$$(GRUPOS, document.getElementById(raiz.id) || document.body)[ordem];
+          const novo = g && g.querySelector('.on');
+          if (novo && g.children.length === grupo.children.length) this.deslizar(g, novo, de);
+        });
+      }, true);
+    },
+
+    caixa: (b) => ({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight }),
+
+    deslizar(grupo, novo, de) {
+      const para = this.caixa(novo);
+      if (para.x === de.x && para.y === de.y) return;
+      grupo.querySelectorAll('.desliza').forEach((x) => x.remove());
+      const m = document.createElement('i');
+      m.className = 'desliza';
+      m.setAttribute('aria-hidden', 'true');
+      Object.assign(m.style, { left: para.x + 'px', top: para.y + 'px', width: para.w + 'px', height: para.h + 'px' });
+      grupo.prepend(m);
+      grupo.classList.add('a-deslizar');
+      m.animate([{ transform: `translate(${de.x - para.x}px, ${de.y - para.y}px)`, width: de.w + 'px' }, { transform: 'none', width: para.w + 'px' }],
+        { duration: 240, easing: SUAVE }).finished.catch(() => {}).then(() => {
+        m.remove();
+        if (!grupo.querySelector('.desliza')) grupo.classList.remove('a-deslizar');
+      });
+    },
+
+    /** A pastilha que segue o rato no menu. */
+    ligarMenu() {
+      const lista = u.$('#navlist');
+      lista.addEventListener('pointerover', (e) => {
+        const b = e.target.closest('.nav');
+        if (!b || e.pointerType === 'touch') return;
+        let m = lista.querySelector('.nav-rato');
+        if (!m) {
+          m = document.createElement('i');
+          m.className = 'nav-rato';
+          m.setAttribute('aria-hidden', 'true');
+          lista.prepend(m);
+        }
+        /* Ao entrar no menu aparece já no sítio; de uma linha para a outra desliza. */
+        if (!m.classList.contains('on')) { m.style.transition = 'opacity .16s'; } else { m.style.transition = ''; }
+        m.style.height = b.offsetHeight + 'px';
+        m.style.transform = `translateY(${b.offsetTop}px)`;
+        void m.offsetWidth;
+        m.classList.add('on');
+      });
+      lista.addEventListener('pointerleave', () => {
+        const m = lista.querySelector('.nav-rato');
+        if (m) m.classList.remove('on');
+      });
+    },
+
+    /**
+     * A janela que se fechou apaga-se. O conteúdo já saiu do `#modal`; aqui só
+     * fica a imagem dele, sem identificadores e sem receber cliques.
+     */
+    fecharJanela(folha, topo) {
+      if (!folha || this.calmo() || folha.querySelector('iframe, video')) return;
+      const meio = folha.querySelector('.sbody'), desceu = meio ? meio.scrollTop : 0;
+      const f = document.createElement('div');
+      f.className = 'modal-sai';
+      f.inert = true;
+      f.setAttribute('aria-hidden', 'true');
+      folha.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+      f.appendChild(folha);
+      document.body.appendChild(f);
+      f.scrollTop = topo;
+      if (meio) meio.scrollTop = desceu;
+      folha.style.animation = 'none';
+      folha.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
+      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' })
+        .finished.catch(() => {}).then(() => f.remove());
     },
 
     /** O fundo da secção aberta, que desliza no menu em vez de saltar. */
@@ -14556,9 +14818,11 @@ var qrcode = function() {
         m.style.transition = 'none';
         lista.prepend(m);
       }
+      const altura = ativo.offsetHeight + 'px', lugar = `translateY(${ativo.offsetTop}px)`;
+      if (m.style.height === altura && m.style.transform === lugar && m.style.opacity === '1') return;
       m.style.opacity = 1;
-      m.style.height = ativo.offsetHeight + 'px';
-      m.style.transform = `translateY(${ativo.offsetTop}px)`;
+      m.style.height = altura;
+      m.style.transform = lugar;
       if (novo) { void m.offsetWidth; m.style.transition = ''; }
     }
   };
@@ -17690,7 +17954,8 @@ var qrcode = function() {
     formPacote(p) {
       const novo = !p;
       p = p || { id: u.uid(), nome: '', descricao: '', duracao: '', preco: '', fases: [], config: KA.programa.CONFIG_BASE() };
-      const cfg = KA.programa.config(p);
+      const cfg = Object.assign(KA.acesso.config(p), KA.programa.config(p));
+      const bloqueadas = cfg.fasesBloqueadas || [];
       ui.modal({
         titulo: novo ? 'Novo pacote' : 'Editar pacote',
         corpo: `
@@ -17704,13 +17969,13 @@ var qrcode = function() {
             <div class="fgroup"><label for="pkPreco">Preço <span class="small">(opcional)</span></label>
               <input id="pkPreco" class="inp" value="${u.esc(p.preco || '')}" placeholder="referência do mentor"></div>
             <div class="fgroup"><label for="pkDias">Dias de acesso</label>
-              <input type="number" min="0" id="pkDias" class="inp num" value="${cfg.dias}" placeholder="0 = sem prazo"></div>
+              <input type="number" min="0" id="pkDias" class="inp num" value="${cfg.dias || ''}" placeholder="vazio = sem prazo"></div>
             <div class="fgroup"><label for="pkAulas">Aulas incluídas</label>
-              <input type="number" min="0" id="pkAulas" class="inp num" value="${cfg.aulas}" placeholder="0 = ilimitadas"></div>
+              <input type="number" min="0" id="pkAulas" class="inp num" value="${cfg.aulas || ''}" placeholder="vazio = sem limite"></div>
           </div>
           <div class="two">
             <div class="fgroup"><label for="pkSessoes">Sessões individuais incluídas</label>
-              <input type="number" min="0" id="pkSessoes" class="inp num" value="${cfg.sessoes}"></div>
+              <input type="number" min="0" id="pkSessoes" class="inp num" value="${cfg.sessoes || ''}"></div>
             <div class="fgroup"><label for="pkMensal">Mensalidade (kz) <span class="small">(sugerida ao ligar a cobrança)</span></label>
               <input type="number" min="0" step="100" id="pkMensal" class="inp num" value="${cfg.mensalidade || ''}"></div>
           </div>
@@ -17719,7 +17984,7 @@ var qrcode = function() {
             <span class="flabel">O que este pacote dá acesso</span>
             <div class="checks" id="pkRecursos">
               ${KA.programa.RECURSOS.map((r) => `<label class="check">
-                <input type="checkbox" data-r="${r.chave}" ${cfg.recursos[r.chave] !== false ? 'checked' : ''}>
+                <input type="checkbox" class="liga" data-r="${r.chave}" ${cfg.recursos[r.chave] !== false ? 'checked' : ''}>
                 <span>${u.esc(r.nome)}${r.vista ? '' : ' <span class="small">(informativo)</span>'}</span></label>`).join('')}
             </div>
             <p class="small mt-3">As secções desligadas desaparecem do menu do aluno.
@@ -17729,29 +17994,9 @@ var qrcode = function() {
           <div class="fgroup"><label for="pkDesc">Descrição</label>
             <textarea id="pkDesc" class="inp" placeholder="O que o aluno leva deste pacote.">${u.esc(p.descricao || '')}</textarea></div>
 
-          <span class="flabel">Limites do plano</span>
-          <div class="two">
-            <div class="fgroup"><label for="pkAulas">Aulas incluídas</label>
-              <input type="number" min="0" id="pkAulas" class="inp num" value="${cfg.aulas === null ? '' : cfg.aulas}"
-                placeholder="deixa vazio para sem limite"></div>
-            <div class="fgroup"><label for="pkDias">Dias de acesso</label>
-              <input type="number" min="0" id="pkDias" class="inp num" value="${cfg.dias === null ? '' : cfg.dias}"
-                placeholder="deixa vazio para sem prazo"></div>
-          </div>
-
-          <div class="fgroup"><span class="flabel">Funcionalidades libertadas</span>
-            <div class="checks" id="pkRecursos">
-              ${KA.acesso.RECURSOS.map(([k, nome]) => `<label class="check">
-                <input type="checkbox" data-r="${k}" ${cfg.recursos[k] === false ? '' : 'checked'}>
-                <span>${u.esc(nome)}</span></label>`).join('')}
-            </div>
-            <p class="small mt-3">O que ficar desligado desaparece do menu do aluno.
-            Esconder do menu organiza o produto, mas não protege os dados, que continuam
-            no navegador dele.</p></div>
-
           <div class="fgroup" style="margin-bottom:0"><span class="flabel">Fases bloqueadas</span>
             <div class="picks" id="pkFases">
-              ${(p.fases || []).map((f) => `<button type="button" class="chip ${cfg.fasesBloqueadas.includes(f.id) ? 'on' : ''}"
+              ${(p.fases || []).map((f) => `<button type="button" class="chip ${bloqueadas.includes(f.id) ? 'on' : ''}"
                 data-f="${f.id}">${u.esc(f.nome)}</button>`).join('') || '<span class="small">Pacote ainda sem fases.</span>'}
             </div>
             <p class="small mt-3">As fases marcadas ficam fechadas para quem tiver este pacote.</p></div>`,
@@ -17770,7 +18015,12 @@ var qrcode = function() {
           u.$$('#pkRecursos [data-r]', m).forEach((c) => { recursos[c.dataset.r] = c.checked; });
           Object.assign(p, {
             nome: v('pkNome'), duracao: v('pkDuracao'), preco: v('pkPreco'), descricao: v('pkDesc'),
-            config: { dias: +v('pkDias') || 0, aulas: +v('pkAulas') || 0, sessoes: +v('pkSessoes') || 0, mensalidade: +v('pkMensal') || 0, recursos }
+            /* O que não está no formulário (a checklist própria do método) fica como estava. */
+            config: Object.assign({}, p.config, {
+              dias: +v('pkDias') || null, aulas: +v('pkAulas') || null,
+              sessoes: +v('pkSessoes') || 0, mensalidade: +v('pkMensal') || 0, recursos,
+              fasesBloqueadas: u.$$('#pkFases .on', m).map((b) => b.dataset.f)
+            })
           });
           if (novo) { st.root.pacotes.push(p); pacoteAberto = p.id; }
           st.guardarJa(); ui.fechar(); KA.app.render();
@@ -20852,7 +21102,10 @@ var qrcode = function() {
             x.classList.toggle('on', on);
             x.setAttribute('aria-selected', on ? 'true' : 'false');
           });
-          caixa.querySelectorAll('[data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== abaAtual; });
+          caixa.querySelectorAll('[data-painel]').forEach((p) => {
+            const abre = p.dataset.painel === abaAtual;
+            if (abre && p.hidden) { p.hidden = false; KA.movimento.trocar(p); } else p.hidden = !abre;
+          });
         }
       });
     }
@@ -21937,7 +22190,7 @@ var qrcode = function() {
               <p class="small">Valores na moeda indicada acima. Um plano sem preço não aparece ao trader.
                 O terminal mostra quanto se poupa no trimestral e no anual face ao mensal.</p>
               <label class="row mt-4" style="gap:10px;align-items:flex-start;cursor:pointer">
-                <input type="checkbox" id="plRegisto" ${p.registo_aberto ? 'checked' : ''} style="margin-top:3px">
+                <input type="checkbox" class="liga" id="plRegisto" ${p.registo_aberto ? 'checked' : ''} style="margin-top:3px">
                 <span><b>Registo aberto para traders</b><br><span class="small">Qualquer trader cria a sua conta no ecrã de
                   entrada ("Criar conta") e começa logo o período de teste. Os estudantes continuam a ser inscritos por ti.</span></span>
               </label>
@@ -23684,25 +23937,20 @@ var qrcode = function() {
       u.$$('#navlist .nav').forEach((b) => b.classList.toggle('on', b.dataset.ir === noMenu));
       u.$('#rail').classList.remove('open');
       u.$('#railscrim').classList.remove('on');
-      /* Transição entre secções: o navegador funde os dois estados em vez de
-         piscar. Onde não existe, o resultado é o de sempre.
-
-         O `.catch()` não é zelo a mais. Quem carrega depressa no menu — ou usa
-         as teclas 1 a 9 em sequência — começa uma transição antes de a anterior
-         acabar, e o navegador abandona a primeira rejeitando a promessa. O ecrã
-         desenha na mesma; o que sobra é um erro por baixo, que só serve para
-         esconder os erros a sério no meio do ruído. */
-      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const transicao = document.startViewTransition(() => this.render());
-        /* É `ready` que rejeita quando a transição é abandonada; `finished`
-           cumpre-se na mesma, porque o render em si chegou a acontecer. */
-        transicao.ready.catch(() => {});
-        /* Ao sair ou recarregar a meio da transição, o navegador também a
-           salta e rejeita `updateCallbackDone`. Nada para fazer: só calar. */
-        if (transicao.updateCallbackDone) transicao.updateCallbackDone.catch(() => {});
-      } else {
-        this.render();
-      }
+      KA.movimento.marcarMenu();
+      /* A secção antiga apaga-se e só depois se desenha a nova. O menu já
+         respondeu ao clique. Se entretanto alguém redesenhar (a nuvem que
+         chega) ou se carregar noutra secção, `_saida` muda e este desenho
+         já não corre: nunca se desenha duas vezes. */
+      const vista = u.$('#view');
+      const vez = this._saida = {};
+      if (!vista.firstElementChild || KA.movimento.calmo() || !vista.animate) { this.render(); return; }
+      vista.style.pointerEvents = 'none';
+      u.$('#main').classList.add('a-mudar');
+      KA.movimento.sair(vista).then((limpar) => {
+        if (this._saida === vez) this.render();
+        limpar();
+      });
     },
 
     /** O mentor entra na pasta de um aluno. */
@@ -23740,6 +23988,7 @@ var qrcode = function() {
      */
     render(manterScroll) {
       const v = KA.views[this.atual];
+      this._saida = null;
       const main = u.$('#main');
       const scroll = main.scrollTop;
 
@@ -23747,7 +23996,9 @@ var qrcode = function() {
       u.$('#topSub').textContent = typeof v.sub === 'function' ? v.sub() : (v.sub || '');
       u.$('#topAcoes').innerHTML = v.acoes ? v.acoes() : '';
 
+      const faixa = u.$('#faixa'), tinhaFaixa = faixa.classList.contains('on');
       this.pintarFaixa();
+      if (!tinhaFaixa && !this._entrada && faixa.classList.contains('on')) KA.movimento.abrirFaixa(faixa);
 
       /* O elemento é trocado por um irmão limpo a cada desenho.
          `montar()` pendura os ouvintes de clique NESTE elemento, e trocar só
@@ -23758,7 +24009,9 @@ var qrcode = function() {
          clique deixava simplesmente de fazer efeito. Trocar o nó descarta os
          ouvintes antigos com ele, e cada vista volta a ligar os seus uma vez. */
       const velho = u.$('#view');
+      const numeros = this._entrada ? null : KA.movimento.lembrar(velho);
       const el = velho.cloneNode(false);
+      el.style.pointerEvents = '';
       velho.replaceWith(el);
       el.className = 'view on' + (this._entrada ? ' entrar' : '');
       el.innerHTML = v.render();
@@ -23771,8 +24024,11 @@ var qrcode = function() {
       KA.tema.pintarBotoes();
 
       // Sem isto, cada filtro escrito atirava a página para o topo.
-      main.scrollTop = this._entrada ? 0 : scroll;
-      if (this._entrada) KA.movimento.entrar(el);
+      // "instant": com o deslizar suave da página, a secção nova entrava a correr para cima.
+      main.scrollTo({ top: this._entrada ? 0 : scroll, behavior: 'instant' });
+      if (this._entrada) KA.movimento.entrar(el); else KA.movimento.atualizar(el, numeros);
+      // Só depois de medir: mexer na barra obrigava a refazer a secção outra vez.
+      main.classList.remove('a-mudar');
       this._entrada = false;
     },
 
@@ -23859,6 +24115,8 @@ var qrcode = function() {
 
     /* --- Eventos globais -------------------------------------------------- */
     ligarEventos() {
+      KA.movimento.ligarMenu();
+      KA.movimento.ligarSeparadores();
       document.addEventListener('click', (e) => {
         if (e.target.closest('[data-voltar-turma]')) { this.voltarATurma(); return; }
         if (e.target.closest('[data-sair]')) { this.sair(); return; }

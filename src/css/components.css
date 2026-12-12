@@ -147,7 +147,7 @@ tbody tr:last-child td { border-bottom: 0; }
 #modal { position: fixed; inset: 0; z-index: 70; display: none; background: var(--scrim); overflow-y: auto; padding: 40px 16px; }
 #modal.on { display: block; }
 .sheet {
-  width: min(760px, 96vw); margin: 0 auto; background: var(--panel);
+  width: min(760px, 100%); margin: 0 auto; background: var(--panel);
   border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow);
   animation: pop var(--t-mid) var(--ease); overflow: hidden;
 }
@@ -155,7 +155,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .shead { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-5) var(--sp-5) var(--sp-4); border-bottom: 1px solid var(--line); }
 .shead h3 { font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
 .shead p { font-size: 13px; color: var(--faint); margin-top: 4px; }
-.x { margin-left: auto; background: none; border: 1px solid var(--edge); border-radius: var(--r-sm); width: 32px; height: 32px; color: var(--mute); flex: none; }
+.x { margin-left: auto; background: none; border: 1px solid var(--edge); border-radius: var(--r-sm); width: 32px; height: 32px; color: var(--mute); flex: none; display: grid; place-items: center; }
 .x:hover { border-color: var(--loss); color: var(--loss); }
 .sbody { padding: var(--sp-5); max-height: 64vh; overflow-y: auto; }
 .sfoot { padding: var(--sp-4) var(--sp-5); display: flex; gap: var(--sp-2); align-items: center; border-top: 1px solid var(--line); }
@@ -182,6 +182,15 @@ textarea.inp { resize: vertical; min-height: 84px; line-height: 1.6; }
 .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--edge); border-radius: var(--r-sm); padding: 3px; gap: 2px; }
 .seg button { background: none; border: 0; padding: 8px 16px; border-radius: var(--r-xs); font-size: 13.5px; font-weight: 500; color: var(--mute); }
 .seg button.on { background: var(--brand); color: #fff; font-weight: 600; }
+/* A marca que desliza de um separador para o outro (ui/movimento.js). */
+.seg, .abas { position: relative; }
+.seg button, .abas button { position: relative; z-index: 1; }
+.seg button { transition: color .2s; }
+.desliza { position: absolute; z-index: 0; pointer-events: none; border-radius: var(--r-xs); }
+.seg .desliza { background: var(--brand); }
+.abas .desliza { border-radius: 0; border-bottom: 2px solid var(--brand-lt); }
+.seg.a-deslizar button.on { background: none; }
+.abas.a-deslizar button.on { border-bottom-color: transparent; transition: color var(--t-fast); }
 
 /* --- Zona de imagem ------------------------------------------------------ */
 .zone {
@@ -223,10 +232,33 @@ textarea.inp { resize: vertical; min-height: 84px; line-height: 1.6; }
   transition: background var(--t-fast), color var(--t-fast);
 }
 .check:hover { background: var(--panel-2); color: var(--ink); }
-.check input { width: 17px; height: 17px; accent-color: var(--brand); flex: none; }
+/* O visto desenha-se quando se marca. */
+.check input {
+  position: relative; width: 18px; height: 18px; flex: none; margin: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
+  --cor-visto: var(--brand); border: 1.5px solid var(--faint); border-radius: 5px; background: transparent;
+  transition: background-color .16s, border-color .16s;
+}
+.check input:checked { background: var(--cor-visto); border-color: var(--cor-visto); }
+.check input:not(.liga)::after {
+  content: ""; position: absolute; left: 4.5px; top: 1px; width: 4px; height: 8px; rotate: 42deg;
+  border: solid #fff; border-width: 0 2px 2px 0; clip-path: inset(100% 0 0 0); transition: clip-path .1s;
+}
+.check input:not(.liga):checked::after { clip-path: inset(0); transition: clip-path .25s var(--ease) .05s; }
+/* Interruptor: liga e desliga uma coisa. A bola desliza. */
+input.liga, .check input.liga {
+  position: relative; flex: none; width: 36px; height: 21px; margin: 0; border: 0; border-radius: 99px; cursor: pointer;
+  appearance: none; -webkit-appearance: none; background: var(--faint); transition: background-color .2s;
+}
+input.liga::before {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s var(--ease), width .2s var(--ease);
+}
+input.liga:checked, .check input.liga:checked { background: var(--brand); }
+input.liga:checked::before { transform: translateX(15px); }
+input.liga:active::before { width: 18px; } input.liga:checked:active::before { transform: translateX(12px); }
 .check input:checked + span { color: var(--ink); }
 .check.violou { border: 1px solid var(--edge); background: var(--panel-2); }
-.check.violou input { accent-color: var(--loss); }
+.check.violou input { --cor-visto: var(--loss); }
 .check.violou input:checked + span { color: var(--loss); }
 
 /* --- Cálculo automático do R --------------------------------------------- */
@@ -487,7 +519,9 @@ th { background: transparent; padding-top: 10px; padding-bottom: 10px; }
 
 /* Modal: entra do sítio onde está, sem saltar de escala. */
 @keyframes pop { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-#modal { transition: opacity var(--t-fast) var(--ease); }
+#modal.on { animation: guiaFundo .2s var(--ease); }
+/* A janela que se acabou de fechar, a apagar-se. */
+.modal-sai { position: fixed; inset: 0; z-index: 89; overflow: hidden; padding: 40px 16px; background: var(--scrim); pointer-events: none; }
 
 /* Aviso: sobe, não pisca. */
 #toast { transition: opacity var(--t-mid) var(--ease), transform var(--t-mid) var(--ease); }
@@ -497,7 +531,9 @@ tbody tr { transition: background-color .18s var(--ease); }
 
 /* Quem pediu menos movimento, recebe menos movimento. */
 @media (prefers-reduced-motion: reduce) {
-  .view.entrar, .view.entrar > *, .view.entrar .bar > i, .view.entrar .ribbon i { animation: none; }
+  .view.entrar .bar > i, .view.entrar .ribbon i, #modal.on { animation: none; }
+  .check input::after, input.liga, input.liga::before, .nav svg, .nav-rato, #main { transition: none; }
+  .nav:hover svg { transform: none; }
   .btn:active, .chip:active, .nav:active, .emo:active { transform: none; }
 }
 

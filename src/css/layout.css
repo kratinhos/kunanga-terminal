@@ -41,7 +41,16 @@
   color: var(--mute); text-align: left; position: relative;
   transition: color var(--t-fast), background var(--t-fast);
 }
-.nav:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.nav:hover { color: var(--ink); }
+/* A pastilha que segue o rato no menu (ui/movimento.js). */
+.nav-rato {
+  position: absolute; left: 8px; right: 8px; top: 0; border-radius: var(--r-sm); pointer-events: none; opacity: 0;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  transition: transform .2s var(--ease), height .2s var(--ease), opacity .16s;
+}
+.nav-rato.on { opacity: 1; }
+.nav svg { transition: transform .25s var(--ease), color var(--t-fast); }
+@media (hover: hover) { .nav:hover svg { transform: translateX(2px); } }
 .nav.on { color: var(--ink); background: linear-gradient(90deg, var(--brand-soft), transparent 85%); }
 .nav.on::before {
   content: ""; position: absolute; left: 0; top: 7px; bottom: 7px;
@@ -89,21 +98,18 @@ header#top .topact { margin-left: auto; display: flex; gap: var(--sp-2); align-i
 
 .view { padding: var(--sp-6) var(--sp-6) 96px; display: none; }
 .view.on { display: block; }
-/* A entrada só corre quando se muda de secção — a classe é posta por app.js. */
-.view.entrar { animation: entrar .34s var(--ease) both; }
-@keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* A entrada só corre quando se muda de secção: a classe `entrar` é posta por
+   app.js, e a ordem dos blocos está em ui/movimento.js. */
 
-/* Os blocos principais entram em cascata curta: dá sequência à leitura
-   sem transformar a navegação num espetáculo. */
-.view.entrar > * { animation: subir .38s var(--ease) both; }
-.view.entrar > *:nth-child(1) { animation-delay: .02s; }
-.view.entrar > *:nth-child(2) { animation-delay: .06s; }
-.view.entrar > *:nth-child(3) { animation-delay: .10s; }
-.view.entrar > *:nth-child(4) { animation-delay: .13s; }
-.view.entrar > *:nth-child(n+5) { animation-delay: .16s; }
-@keyframes subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* A barra de deslocamento apaga-se enquanto a página muda. */
+/* Sem herança: com ela, cada quadro recalculava todas as linhas da secção. */
+@property --barra { syntax: "<color>"; inherits: false; initial-value: transparent; }
+#main { --barra: var(--edge); transition: --barra .25s; }
+#main.a-mudar { --barra: transparent; transition-duration: .1s; }
+#main::-webkit-scrollbar-thumb { --barra: inherit; background: var(--barra); }
+#main::-webkit-scrollbar-thumb:hover { background: var(--scroll); }
 
-/* Transição entre secções, onde o navegador a suporta. */
+/* Transição entre páginas (da apresentação para o terminal), onde existe. */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: sairFade .16s var(--ease) both; }
 ::view-transition-new(root) { animation: entrarFade .24s var(--ease) both; }

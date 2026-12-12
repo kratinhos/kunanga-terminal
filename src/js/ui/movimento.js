@@ -1,9 +1,10 @@
 /* ==========================================================================
-   MOVIMENTO — o que acontece quando se entra numa secção.
+   MOVIMENTO — o que acontece quando se muda de secção ou um valor muda.
 
-   Os números contam até ao valor, as curvas desenham-se da esquerda para a
-   direita e o marcador do menu desliza até à secção aberta. Corre só ao
-   mudar de secção: escrever num filtro não volta a animar nada.
+   A secção antiga apaga-se depressa e a nova entra por peças: os blocos um a
+   um, o título no fim. Os números contam até ao valor, as curvas desenham-se
+   da esquerda para a direita e o marcador do menu desliza. Escrever num
+   filtro não anima nada; um número que muda conta do valor antigo ao novo.
 
    O valor final é sempre o texto que a vista escreveu. A contagem mexe no
    que se vê a caminho e repõe o original no fim, por isso nunca fica um
@@ -14,6 +15,11 @@
 
   const u = KA.u;
   const SUAVE = 'cubic-bezier(.22, 1, .36, 1)';
+  const SAIDA = 110, PASSO = 35, NITIDO = [{ opacity: 0, filter: 'blur(10px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }];
+  const NUMEROS = '[data-conta], .kpi .val, .hero-num .v, .stat .v';
+  /* Caixas que só arrumam: quem entra são os blocos lá dentro. */
+  const ARRUMA = '.grid, .kpis, .ab-tres, .view > div:only-child';
+  const LINHAS = 'tbody tr, .timeline > li, .distr-l, .tarefa, .av-l';
   const UM_NUMERO = /^([^\d]*)(\d(?:[\d\s.]*\d)?)(?:,(\d+))?([^\d]*)$/;
 
   const movimento = {
@@ -31,18 +37,32 @@
       return valor ? { antes: m[1], valor, casas, depois: m[4] } : null;
     },
 
-    /** Conta de zero até ao valor escrito no elemento. */
-    contar(el, duracao) {
-      const no = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    /** O nó de texto com o número, sem apanhar a unidade que vem a seguir. */
+    texto: (el) => [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()),
+
+    /** O valor com sinal. Zero lê-se aqui; `ler` recusa-o porque não há o que contar. */
+    valor(texto) {
+      const p = this.ler(String(texto || '').trim());
+      if (p) return /[-−]/.test(p.antes) ? -p.valor : p.valor;
+      return /^[^\d]*0(?:,0+)?[^\d]*$/.test(String(texto || '')) ? 0 : null;
+    },
+
+    /** Conta até ao valor escrito no elemento, a partir de zero ou de `de`. */
+    contar(el, duracao, de) {
+      const no = this.texto(el);
       if (!no) return;
       const original = no.textContent, p = this.ler(original.trim());
       if (!p) return;
-      const inicio = performance.now(), dura = duracao || 900;
+      const inicio = performance.now(), dura = duracao || 900, menos = /[-−]/.test(p.antes) ? -1 : 1;
+      /* Só se conta a partir do outro lado do zero quando o número leva sinal. */
+      const origem = (de || 0) * menos, sinal = /[+\-−]/.test(p.antes);
+      const escrever = (v) => (v < 0 && sinal
+        ? p.antes.replace(/[+\-−]/, menos > 0 ? '-' : '') : p.antes) + u.fmt(Math.abs(v), p.casas) + p.depois;
       const passo = (agora) => {
         if (!no.isConnected) return;
         const t = Math.min(1, Math.max(0, (agora - inicio) / dura));
         no.textContent = t === 1 ? original
-          : p.antes + u.fmt(p.valor * (1 - Math.pow(1 - t, 4)), p.casas) + p.depois;
+          : escrever(origem + (p.valor - origem) * (1 - Math.pow(1 - t, 4)));
         if (t < 1) requestAnimationFrame(passo);
       };
       requestAnimationFrame(passo);
@@ -70,13 +90,214 @@
       });
     },
 
+    /** O que está no ecrã antes de redesenhar, para depois contar a diferença. */
+    lembrar(vista) {
+      if (this.calmo() || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return null;
+      return u.$$(NUMEROS, vista).map((el) => {
+        const no = this.texto(el);
+        return no ? { v: this.valor(no.textContent), cor: getComputedStyle(el).color } : null;
+      });
+    },
+
+    /** Os números que mudaram contam do valor antigo ao novo, e a cor acompanha. */
+    atualizar(vista, antes) {
+      const agora = u.$$(NUMEROS, vista);
+      if (!antes || antes.length !== agora.length) return;
+      agora.forEach((el, i) => {
+        const no = this.texto(el), a = antes[i];
+        if (!no || !a || a.v == null) return;
+        const v = this.valor(no.textContent);
+        if (v == null || v === a.v) return;
+        const cor = getComputedStyle(el).color;
+        if (cor !== a.cor) el.animate([{ color: a.cor }, { color: cor }], { duration: 700, easing: 'ease-out' });
+        this.contar(el, 900, a.v);
+      });
+    },
+
+    /** A secção antiga apaga-se. Devolve a promessa do fim. */
+    sair(vista) {
+      const p = [vista, ...u.$$('#topTitulo, #topSub, #topAcoes')].map((el) =>
+        el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: SAIDA, easing: 'ease-in', fill: 'forwards' }));
+      return Promise.all(p.map((a) => a.finished)).catch(() => {}).then(() => () => p.forEach((a) => a.cancel()));
+    },
+
     /** Chamado pela app quando se abre uma secção. */
     entrar(vista) {
       this.marcarMenu();
       if (this.calmo()) return;
+      this.pecas(vista);
+      this.icone(u.$('#navlist .nav.on svg'));
       u.$$('[data-conta]', vista).forEach((el) => this.contar(el, 1300));
       u.$$('.kpi .val, .hero-num .v', vista).forEach((el) => this.contar(el));
       this.desenhar(vista);
+    },
+
+    /**
+     * Os blocos entram um a um, pela ordem em que se leem, e o título fica
+     * nítido no fim. Só se anima o que está no ecrã: o resto já lá está
+     * quando se desce. Primeiro mede-se tudo e só depois se anima: medir a
+     * meio obrigava o navegador a refazer uma tabela grande a cada linha.
+     */
+    pecas(vista) {
+      const fundo = innerHeight, blocos = [];
+      let pesada = false;
+      const juntar = (pai) => [...pai.children].forEach((el) => {
+        if (el.matches(ARRUMA)) return juntar(el);
+        const r = el.getBoundingClientRect();
+        if (!r.height || r.top >= fundo) return;
+        /* Uma tabela com centenas de linhas não se anima inteira: pesa num
+           telemóvel e só se vê o topo. Animam-se o cabeçalho e as linhas. */
+        if (r.height > fundo * 1.6) pesada = true;
+        blocos.push({ linhas: this.visiveis(el), alvo: r.height > fundo * 1.6 ? el.firstElementChild || el : el });
+      });
+      juntar(vista);
+      /* Com uma tabela dessas na página só se usa a opacidade: cada bloco que
+         se desloca obriga a medir tudo de novo quando começa e quando acaba. */
+      const entra = pesada ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }];
+      blocos.forEach(({ linhas, alvo }, i) => {
+        const espera = Math.min(i, 10) * PASSO;
+        alvo.animate(entra, { duration: 320, delay: espera, easing: SUAVE, fill: 'backwards' });
+        this.cascata(linhas, espera + 60);
+      });
+      const fim = Math.min(blocos.length, 5) * PASSO;
+      u.$$('#topTitulo, #topSub').forEach((el, i) =>
+        el.animate(NITIDO, { duration: 420, delay: fim + i * 50, easing: SUAVE, fill: 'backwards' }));
+      u.$$('#topAcoes > *').forEach((el, i) =>
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: i * PASSO, fill: 'backwards' }));
+    },
+
+    /** As linhas de uma lista ou tabela, em cascata, só as que se veem. */
+    visiveis(raiz) {
+      const veem = [];
+      u.$$(LINHAS, raiz).some((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.height && r.top <= innerHeight) veem.push(el);
+        return r.top > innerHeight || veem.length > 13;
+      });
+      return veem;
+    },
+
+    /* Só a opacidade: deslocar uma linha fazia o navegador refazer a tabela. */
+    cascata(linhas, espera) {
+      linhas.forEach((el, n) => el.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: 260, delay: (espera || 0) + n * 24, easing: SUAVE, fill: 'backwards' }));
+    },
+
+    /**
+     * O ícone da secção aberta desenha-se da esquerda para a direita. É um
+     * recorte e não o traço: animar o traço media a página toda a cada quadro.
+     */
+    icone(svg) {
+      if (!svg || this.calmo()) return;
+      svg.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], { duration: 420, easing: SUAVE });
+    },
+
+    /** Um aviso que aparece empurra a página em vez de a fazer saltar. */
+    abrirFaixa(el) {
+      if (this.calmo()) return;
+      const c = getComputedStyle(el), s = { overflow: 'hidden' };
+      el.animate([
+        { ...s, height: 0, minHeight: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, opacity: 0 },
+        { ...s, height: el.offsetHeight + 'px', marginTop: c.marginTop, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom, opacity: 1 }
+      ], { duration: 220, easing: SUAVE });
+    },
+
+    /** Conteúdo trocado no mesmo sítio: funde em vez de piscar. */
+    trocar(el) {
+      if (this.calmo()) return;
+      const linhas = this.visiveis(el);
+      el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: SUAVE });
+      this.cascata(linhas, 0);
+    },
+
+    /**
+     * Separadores: a marca desliza do antigo para o novo. Muitas vistas
+     * redesenham-se ao trocar, por isso guarda-se a posição antes do clique e
+     * procura-se o mesmo grupo depois dele.
+     */
+    ligarSeparadores() {
+      const GRUPOS = '.seg, .abas';
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('.seg button, .abas button');
+        if (!b || this.calmo()) return;
+        const grupo = b.closest(GRUPOS), raiz = grupo.closest('#view, #modal, #gate') || document.body;
+        const ordem = u.$$(GRUPOS, raiz).indexOf(grupo), antigo = grupo.querySelector('.on');
+        if (!antigo || antigo === b) return;
+        const de = this.caixa(antigo);
+        requestAnimationFrame(() => {
+          const g = grupo.isConnected ? grupo : u.$$(GRUPOS, document.getElementById(raiz.id) || document.body)[ordem];
+          const novo = g && g.querySelector('.on');
+          if (novo && g.children.length === grupo.children.length) this.deslizar(g, novo, de);
+        });
+      }, true);
+    },
+
+    caixa: (b) => ({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight }),
+
+    deslizar(grupo, novo, de) {
+      const para = this.caixa(novo);
+      if (para.x === de.x && para.y === de.y) return;
+      grupo.querySelectorAll('.desliza').forEach((x) => x.remove());
+      const m = document.createElement('i');
+      m.className = 'desliza';
+      m.setAttribute('aria-hidden', 'true');
+      Object.assign(m.style, { left: para.x + 'px', top: para.y + 'px', width: para.w + 'px', height: para.h + 'px' });
+      grupo.prepend(m);
+      grupo.classList.add('a-deslizar');
+      m.animate([{ transform: `translate(${de.x - para.x}px, ${de.y - para.y}px)`, width: de.w + 'px' }, { transform: 'none', width: para.w + 'px' }],
+        { duration: 240, easing: SUAVE }).finished.catch(() => {}).then(() => {
+        m.remove();
+        if (!grupo.querySelector('.desliza')) grupo.classList.remove('a-deslizar');
+      });
+    },
+
+    /** A pastilha que segue o rato no menu. */
+    ligarMenu() {
+      const lista = u.$('#navlist');
+      lista.addEventListener('pointerover', (e) => {
+        const b = e.target.closest('.nav');
+        if (!b || e.pointerType === 'touch') return;
+        let m = lista.querySelector('.nav-rato');
+        if (!m) {
+          m = document.createElement('i');
+          m.className = 'nav-rato';
+          m.setAttribute('aria-hidden', 'true');
+          lista.prepend(m);
+        }
+        /* Ao entrar no menu aparece já no sítio; de uma linha para a outra desliza. */
+        if (!m.classList.contains('on')) { m.style.transition = 'opacity .16s'; } else { m.style.transition = ''; }
+        m.style.height = b.offsetHeight + 'px';
+        m.style.transform = `translateY(${b.offsetTop}px)`;
+        void m.offsetWidth;
+        m.classList.add('on');
+      });
+      lista.addEventListener('pointerleave', () => {
+        const m = lista.querySelector('.nav-rato');
+        if (m) m.classList.remove('on');
+      });
+    },
+
+    /**
+     * A janela que se fechou apaga-se. O conteúdo já saiu do `#modal`; aqui só
+     * fica a imagem dele, sem identificadores e sem receber cliques.
+     */
+    fecharJanela(folha, topo) {
+      if (!folha || this.calmo() || folha.querySelector('iframe, video')) return;
+      const meio = folha.querySelector('.sbody'), desceu = meio ? meio.scrollTop : 0;
+      const f = document.createElement('div');
+      f.className = 'modal-sai';
+      f.inert = true;
+      f.setAttribute('aria-hidden', 'true');
+      folha.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+      f.appendChild(folha);
+      document.body.appendChild(f);
+      f.scrollTop = topo;
+      if (meio) meio.scrollTop = desceu;
+      folha.style.animation = 'none';
+      folha.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
+      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' })
+        .finished.catch(() => {}).then(() => f.remove());
     },
 
     /** O fundo da secção aberta, que desliza no menu em vez de saltar. */
@@ -94,9 +315,11 @@
         m.style.transition = 'none';
         lista.prepend(m);
       }
+      const altura = ativo.offsetHeight + 'px', lugar = `translateY(${ativo.offsetTop}px)`;
+      if (m.style.height === altura && m.style.transform === lugar && m.style.opacity === '1') return;
       m.style.opacity = 1;
-      m.style.height = ativo.offsetHeight + 'px';
-      m.style.transform = `translateY(${ativo.offsetTop}px)`;
+      m.style.height = altura;
+      m.style.transform = lugar;
       if (novo) { void m.offsetWidth; m.style.transition = ''; }
     }
   };

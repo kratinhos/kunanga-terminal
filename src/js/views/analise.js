@@ -335,7 +335,10 @@
             x.classList.toggle('on', on);
             x.setAttribute('aria-selected', on ? 'true' : 'false');
           });
-          caixa.querySelectorAll('[data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== abaAtual; });
+          caixa.querySelectorAll('[data-painel]').forEach((p) => {
+            const abre = p.dataset.painel === abaAtual;
+            if (abre && p.hidden) { p.hidden = false; KA.movimento.trocar(p); } else p.hidden = !abre;
+          });
         }
       });
     }

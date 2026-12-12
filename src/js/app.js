@@ -220,25 +220,20 @@
       u.$$('#navlist .nav').forEach((b) => b.classList.toggle('on', b.dataset.ir === noMenu));
       u.$('#rail').classList.remove('open');
       u.$('#railscrim').classList.remove('on');
-      /* Transição entre secções: o navegador funde os dois estados em vez de
-         piscar. Onde não existe, o resultado é o de sempre.
-
-         O `.catch()` não é zelo a mais. Quem carrega depressa no menu — ou usa
-         as teclas 1 a 9 em sequência — começa uma transição antes de a anterior
-         acabar, e o navegador abandona a primeira rejeitando a promessa. O ecrã
-         desenha na mesma; o que sobra é um erro por baixo, que só serve para
-         esconder os erros a sério no meio do ruído. */
-      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const transicao = document.startViewTransition(() => this.render());
-        /* É `ready` que rejeita quando a transição é abandonada; `finished`
-           cumpre-se na mesma, porque o render em si chegou a acontecer. */
-        transicao.ready.catch(() => {});
-        /* Ao sair ou recarregar a meio da transição, o navegador também a
-           salta e rejeita `updateCallbackDone`. Nada para fazer: só calar. */
-        if (transicao.updateCallbackDone) transicao.updateCallbackDone.catch(() => {});
-      } else {
-        this.render();
-      }
+      KA.movimento.marcarMenu();
+      /* A secção antiga apaga-se e só depois se desenha a nova. O menu já
+         respondeu ao clique. Se entretanto alguém redesenhar (a nuvem que
+         chega) ou se carregar noutra secção, `_saida` muda e este desenho
+         já não corre: nunca se desenha duas vezes. */
+      const vista = u.$('#view');
+      const vez = this._saida = {};
+      if (!vista.firstElementChild || KA.movimento.calmo() || !vista.animate) { this.render(); return; }
+      vista.style.pointerEvents = 'none';
+      u.$('#main').classList.add('a-mudar');
+      KA.movimento.sair(vista).then((limpar) => {
+        if (this._saida === vez) this.render();
+        limpar();
+      });
     },
 
     /** O mentor entra na pasta de um aluno. */
@@ -276,6 +271,7 @@
      */
     render(manterScroll) {
       const v = KA.views[this.atual];
+      this._saida = null;
       const main = u.$('#main');
       const scroll = main.scrollTop;
 
@@ -283,7 +279,9 @@
       u.$('#topSub').textContent = typeof v.sub === 'function' ? v.sub() : (v.sub || '');
       u.$('#topAcoes').innerHTML = v.acoes ? v.acoes() : '';
 
+      const faixa = u.$('#faixa'), tinhaFaixa = faixa.classList.contains('on');
       this.pintarFaixa();
+      if (!tinhaFaixa && !this._entrada && faixa.classList.contains('on')) KA.movimento.abrirFaixa(faixa);
 
       /* O elemento é trocado por um irmão limpo a cada desenho.
          `montar()` pendura os ouvintes de clique NESTE elemento, e trocar só
@@ -294,7 +292,9 @@
          clique deixava simplesmente de fazer efeito. Trocar o nó descarta os
          ouvintes antigos com ele, e cada vista volta a ligar os seus uma vez. */
       const velho = u.$('#view');
+      const numeros = this._entrada ? null : KA.movimento.lembrar(velho);
       const el = velho.cloneNode(false);
+      el.style.pointerEvents = '';
       velho.replaceWith(el);
       el.className = 'view on' + (this._entrada ? ' entrar' : '');
       el.innerHTML = v.render();
@@ -307,8 +307,11 @@
       KA.tema.pintarBotoes();
 
       // Sem isto, cada filtro escrito atirava a página para o topo.
-      main.scrollTop = this._entrada ? 0 : scroll;
-      if (this._entrada) KA.movimento.entrar(el);
+      // "instant": com o deslizar suave da página, a secção nova entrava a correr para cima.
+      main.scrollTo({ top: this._entrada ? 0 : scroll, behavior: 'instant' });
+      if (this._entrada) KA.movimento.entrar(el); else KA.movimento.atualizar(el, numeros);
+      // Só depois de medir: mexer na barra obrigava a refazer a secção outra vez.
+      main.classList.remove('a-mudar');
       this._entrada = false;
     },
 
@@ -395,6 +398,8 @@
 
     /* --- Eventos globais -------------------------------------------------- */
     ligarEventos() {
+      KA.movimento.ligarMenu();
+      KA.movimento.ligarSeparadores();
       document.addEventListener('click', (e) => {
         if (e.target.closest('[data-voltar-turma]')) { this.voltarATurma(); return; }
         if (e.target.closest('[data-sair]')) { this.sair(); return; }

@@ -149,8 +149,10 @@
   };
 
   ui.fechar = () => {
-    const m = u.$('#modal');
+    const m = u.$('#modal'), folha = m.querySelector('.sheet'), topo = m.scrollTop;
+    const aberta = m.classList.contains('on');
     m.classList.remove('on');
+    if (aberta) KA.movimento.fecharJanela(folha, topo);
     m.innerHTML = '';
     document.body.style.overflow = '';
     if (aoFechar) { const f = aoFechar; aoFechar = null; f(); }

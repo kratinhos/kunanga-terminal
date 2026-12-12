@@ -74,3 +74,14 @@ test('a contagem do painel lê um número e recusa textos com dois', () => {
   assert.equal(m.ler('1,3 / 1,1'), null);
   assert.equal(m.ler('No pico'), null);
 });
+
+test('a contagem parte do valor antigo e sabe ler o sinal e o zero', () => {
+  const KA = ui();
+  new Function('window', 'matchMedia', ler('src/js/ui/movimento.js'))({ KA }, () => ({ matches: false }));
+  const m = KA.movimento;
+  assert.equal(m.valor('+85,09R'), 85.09);
+  assert.equal(m.valor('−1,50R'), -1.5);
+  assert.equal(m.valor('0,00R'), 0);
+  assert.equal(m.valor('0%'), 0);
+  assert.equal(m.valor('No pico'), null);
+});
