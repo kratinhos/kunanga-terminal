@@ -42,14 +42,15 @@ const SW = path.join(RAIZ, 'sw.js');
    Só vai para a internet o que tem de ser público. O resto do repositório
    (fontes, Edge Functions, migrações, testes) fica fora do site.
    O _headers serve ao Netlify e à Cloudflare, que leem o mesmo formato. */
-const PUBLICO = ['index.html', 'sw.js', 'manifest.json', 'consentimento.js', 'legal.css',
+const PUBLICO = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'manifest.json', 'consentimento.js', 'legal.css',
   'icones', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', 'conhecer/index.html', 'conhecer/img'];
 const SUPABASE = 'https://dbvkbhdsfqelgreuvnbg.supabase.co';
 
-/** Os hashes dos <script> embutidos, para a CSP só deixar correr esses. */
+/** Os hashes dos <script> embutidos, para a CSP só deixar correr esses.
+    Os dados estruturados (ld+json) não são executados e ficam de fora. */
 function hashesScripts(doc) {
   const out = [];
-  for (const m of doc.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+  for (const m of doc.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)) {
     // O browser lê CRLF como LF antes de calcular o hash: aqui tem de ser igual, senão o script é bloqueado.
     out.push(`'sha256-${crypto.createHash('sha256').update(m[1].replace(/\r\n/g, '\n'), 'utf8').digest('base64')}'`);
   }
@@ -90,6 +91,7 @@ function cabecalhos(app) {
     bloco('/conhecer/index.html', [`Content-Security-Policy: ${csp(landing, { script: 'https://cdnjs.cloudflare.com' })}`]),
     bloco('/privacidade/', [`Content-Security-Policy: ${legal}`]),
     bloco('/termos/', [`Content-Security-Policy: ${legal}`]),
+    bloco('/conhecer/img/*', ['Cache-Control: public, max-age=86400']),
     bloco('/sw.js', ['Cache-Control: no-cache']),
     bloco('/mt4/*', ['Content-Disposition: attachment']),
     bloco('/mt5/*', ['Content-Disposition: attachment']),

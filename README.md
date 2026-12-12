@@ -143,6 +143,15 @@ supabase db push
 supabase functions deploy conta --no-verify-jwt
 ```
 
+## Motores de busca
+
+`robots.txt`, `sitemap.xml` e `404.html` estão na raiz e vão para o site com o
+build. O endereço canónico é `https://terminal.kunangacourse.com`: os outros
+alojamentos servem as mesmas páginas e apontam para ele. Uma página pública nova
+entra no `sitemap.xml` e em `PUBLICO` no `build.mjs`; quando mudas a data da
+versão nos Termos ou na Privacidade, muda também o `lastmod`
+(`tests/seo.test.mjs` avisa).
+
 ## Licença e código aberto
 
 O código está sob a licença GNU AGPL-3.0 (ficheiro `LICENSE`). Podes usá-lo,

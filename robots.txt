@@ -1,0 +1,5 @@
+# Kunanga Terminal
+User-agent: *
+Allow: /
+
+Sitemap: https://terminal.kunangacourse.com/sitemap.xml

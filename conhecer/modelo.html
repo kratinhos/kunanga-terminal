@@ -3,20 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kunanga Terminal · O journal, a conta e a análise do trader</title>
-<meta name="description" content="Regista cada operação, liga a conta MT5, MT4, cTrader ou NinjaTrader e vê nos teus próprios números onde ganhas e onde perdes. Acompanha avaliações e contas financiadas. Grátis para traders angolanos a partir de 4 de janeiro de 2027.">
+<title>Trading journal em português · Kunanga Terminal</title>
+<meta name="description" content="Regista cada operação, liga o MT5, MT4, cTrader ou NinjaTrader e vê onde ganhas e onde perdes. Grátis para traders angolanos a partir de 4 de janeiro de 2027.">
 <meta name="theme-color" content="#060A14">
-<meta property="og:title" content="Kunanga Terminal">
+<meta property="og:site_name" content="Kunanga Terminal">
+<meta property="og:locale" content="pt_AO">
+<meta property="og:title" content="Kunanga Terminal · Trading journal em português">
 <meta property="og:description" content="O journal, a conta e a análise do trader, no mesmo sítio. Grátis para traders angolanos a partir de 4 de janeiro de 2027.">
 <meta property="og:image" content="https://terminal.kunangacourse.com/conhecer/img/partilha.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://terminal.kunangacourse.com/conhecer/">
 <meta property="og:type" content="website">
+<meta property="og:image:alt" content="Kunanga Terminal, o trading journal da Kunanga Academy">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://terminal.kunangacourse.com/conhecer/">
 <link rel="icon" href="../icones/icon-192.png">
 <link rel="apple-touch-icon" href="../icones/icon-192.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://www.kunangacourse.com/#organization",
+      "name": "Kunanga Academy",
+      "url": "https://www.kunangacourse.com/",
+      "sameAs": [
+        "https://www.instagram.com/kunanga_academy/",
+        "https://www.tiktok.com/@kunanga_academy",
+        "https://www.youtube.com/@KU.ACADEMY",
+        "https://www.facebook.com/kunangaforever/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://terminal.kunangacourse.com/#website",
+      "name": "Kunanga Terminal",
+      "url": "https://terminal.kunangacourse.com/",
+      "inLanguage": "pt",
+      "publisher": { "@id": "https://www.kunangacourse.com/#organization" }
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://terminal.kunangacourse.com/conhecer/#app",
+      "name": "Kunanga Terminal",
+      "url": "https://terminal.kunangacourse.com/conhecer/",
+      "description": "Trading journal em português, com análise, backtesting, avaliações e ligação a contas MT5, MT4, cTrader e NinjaTrader.",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "pt",
+      "image": "https://terminal.kunangacourse.com/conhecer/img/partilha.png",
+      "publisher": { "@id": "https://www.kunangacourse.com/#organization" },
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "AOA", "validFrom": "2027-01-04" }
+    }
+  ]
+}
+</script>
 <!-- Banner de cookies: o Google Fonts e as animações do cdnjs só carregam se a pessoa aceitar. -->
 <script>%%CONSENTIMENTO%%</script>
 <style>
@@ -195,6 +238,7 @@ footer a { text-decoration: none; }
 footer .push { margin-left: auto; }
 footer .legal { margin-top: 16px; gap: 8px 22px; font-size: 13.5px; }
 footer .legal a { color: var(--faint); }
+footer .legal .risco { flex-basis: 100%; max-width: 80ch; }
 footer .legal a:hover { color: var(--ink); }
 
 .nav { transition: background .25s, border-color .25s; }
@@ -374,7 +418,7 @@ a { text-underline-offset: .2em; }
     </svg>
     <div class="wrap">
       <h1 class="a-hero">O teu journal, a tua conta e a tua análise <em class="serif">no mesmo sítio.</em></h1>
-      <p class="lead a-hero">Regista cada operação, liga a conta MT5, MT4, cTrader ou NinjaTrader e vê nos teus próprios números onde ganhas e onde perdes.
+      <p class="lead a-hero">O Kunanga Terminal é um trading journal em português. Regista cada operação, liga a conta MT5, MT4, cTrader ou NinjaTrader e vê nos teus próprios números onde ganhas e onde perdes.
         Se estás numa avaliação de uma mesa proprietária, sabes a cada dia quanto falta para passar e para o próximo saque.</p>
       <div class="ctas a-hero">
         <a class="btn pri" href="../#registo" data-registo><span data-gratis="Criar conta grátis">Experimentar <span data-dias>14</span> dias grátis</span></a>
@@ -382,7 +426,7 @@ a { text-underline-offset: .2em; }
       </div>
       <p class="nota a-hero" data-gratis="Crias a conta, confirmas o email e entras. Sem cartão e sem mensalidade.">Crias a conta, confirmas o email e entras. Sem cartão: no fim do teste, os teus registos continuam guardados.</p>
       <div class="hero-img">
-        <div class="ecra a-col"><img src="img/analise.webp" alt="A Análise do Kunanga Terminal: nota de processo, expectativa, fator de lucro, drawdown e curva de resultados" width="2040" height="1290"></div>
+        <div class="ecra a-col"><img src="img/analise.webp" alt="A Análise do Kunanga Terminal: nota de processo, expectativa, fator de lucro, drawdown e curva de resultados" width="2040" height="1290" fetchpriority="high"></div>
         <div class="feed" aria-label="Exemplo: operações da conta MT5 a entrar no journal">
           <header><span class="pulso" aria-hidden="true"></span>Conta MT5 ligada<small>exemplo</small></header>
           <ul id="feed-lista"></ul>
@@ -621,6 +665,7 @@ a { text-underline-offset: .2em; }
   </div>
   <div class="wrap legal">
     <a href="../termos/">Termos de Uso</a><a href="../privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
+    <p class="risco">Fazer trading envolve risco de perder dinheiro. O terminal é uma ferramenta de registo e análise, e nada aqui é aconselhamento financeiro.</p>
   </div>
 </footer>
 

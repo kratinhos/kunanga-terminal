@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Kunanga Terminal",
   "short_name": "Kunanga",
-  "description": "Journal, análise e acompanhamento dos alunos da academia.",
+  "description": "Trading journal, análise e contas de trading, em português.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

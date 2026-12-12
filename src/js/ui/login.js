@@ -30,7 +30,8 @@
     </svg>`;
 
   /* As ligações legais, por baixo do formulário de entrada e do de registo. */
-  const LEGAL_HTML = `<nav class="gate-legal" aria-label="Informação legal">
+  const LEGAL_HTML = `<nav class="gate-legal" aria-label="Sobre o terminal">
+      <a href="/conhecer/">Conhecer o terminal</a>
       <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a>
       <a href="/privacidade/" target="_blank" rel="noopener">Privacidade</a>
       <a href="#" data-cookies>Cookies</a></nav>`;
@@ -70,7 +71,7 @@
             <div class="gate-cab"><h2>Entrar</h2>
               <button type="button" class="btn ghost tema-btn" data-tema-toggle></button></div>
             <p class="small">${academia
-              ? `Ligado a <b>${u.esc(academia)}</b>. Entra com o utilizador e a senha que o teu mentor te deu.`
+              ? `Ligado a <b>${u.esc(academia)}</b>. Trader: entra com o teu email. Aluno: entra com o utilizador e a senha que o teu mentor te deu.`
               : 'Aluno: entra com o utilizador e a senha que o teu mentor te deu. Mentor: entra com o teu email.'}</p>
 
             <div class="fgroup mt-4">
