@@ -42,8 +42,9 @@ const SW = path.join(RAIZ, 'sw.js');
    Só vai para a internet o que tem de ser público. O resto do repositório
    (fontes, Edge Functions, migrações, testes) fica fora do site.
    O _headers serve ao Netlify e à Cloudflare, que leem o mesmo formato. */
+const GUIAS = ['', 'mt5/', 'mt4/', 'ctrader/', 'ninjatrader/', 'importar-historico/'].map((g) => `guias/${g}index.html`);
 const PUBLICO = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'manifest.json', 'consentimento.js', 'legal.css',
-  'icones', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', 'conhecer/index.html', 'conhecer/img'];
+  'icones', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', ...GUIAS, 'guias/guias.css', 'conhecer/index.html', 'conhecer/movimento.js', 'conhecer/img'];
 const SUPABASE = 'https://dbvkbhdsfqelgreuvnbg.supabase.co';
 
 /** Os hashes dos <script> embutidos, para a CSP só deixar correr esses.
@@ -87,10 +88,11 @@ function cabecalhos(app) {
     ]),
     bloco('/', [`Content-Security-Policy: ${csp(app)}`]),
     bloco('/index.html', [`Content-Security-Policy: ${csp(app)}`]),
-    bloco('/conhecer/', [`Content-Security-Policy: ${csp(landing, { script: 'https://cdnjs.cloudflare.com' })}`]),
-    bloco('/conhecer/index.html', [`Content-Security-Policy: ${csp(landing, { script: 'https://cdnjs.cloudflare.com' })}`]),
+    bloco('/conhecer/', [`Content-Security-Policy: ${csp(landing)}`]),
+    bloco('/conhecer/index.html', [`Content-Security-Policy: ${csp(landing)}`]),
     bloco('/privacidade/', [`Content-Security-Policy: ${legal}`]),
     bloco('/termos/', [`Content-Security-Policy: ${legal}`]),
+    bloco('/guias/*', [`Content-Security-Policy: ${legal}`]),
     bloco('/conhecer/img/*', ['Cache-Control: public, max-age=86400']),
     bloco('/sw.js', ['Cache-Control: no-cache']),
     bloco('/mt4/*', ['Content-Disposition: attachment']),

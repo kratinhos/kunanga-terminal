@@ -137,6 +137,7 @@
     /** Chamado depois da entrada. */
     arrancar() {
       const s = st.root.sessao;
+      KA.ficha.aplicar();
       const inicial = s.papel === 'mentor' && !s.alunoId ? 'painel' : s.bloqueado ? this.vistaBloqueado() : 'dashboard';
       this.pintarMenu();
       if (!this._ligado) { this.ligarEventos(); this._ligado = true; }
@@ -307,6 +308,7 @@
 
       // Sem isto, cada filtro escrito atirava a página para o topo.
       main.scrollTop = this._entrada ? 0 : scroll;
+      if (this._entrada) KA.movimento.entrar(el);
       this._entrada = false;
     },
 

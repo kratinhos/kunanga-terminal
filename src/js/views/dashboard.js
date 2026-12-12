@@ -21,7 +21,7 @@
     if (m.meta >= 80)
       return 'Excelente consistência esta semana. Mantém o ritmo e documenta todas as operações.';
     if (m.consistencia >= 60)
-      return `Estiveste ativa em ${m.consistencia}% dos últimos 30 dias. Falta pouco para a rotina deixar de exigir esforço.`;
+      return `Tiveste atividade em ${m.consistencia}% dos últimos 30 dias. Falta pouco para a rotina deixar de exigir esforço.`;
     return 'A semana ainda tem margem. Uma sessão de backtesting e dois registos aproximam-te da meta.';
   }
 
@@ -62,6 +62,56 @@
     return html;
   }
 
+  /** Sem operações, o topo do painel diz por onde começar, conforme a ficha do registo. */
+  function comecar() {
+    const onde = ((st.db.perfil || {}).ficha || {}).plataforma;
+    const liga = ['MT5', 'MT4', 'cTrader', 'NinjaTrader'].includes(onde);
+    const importa = ['Tradovate', 'TradingView'].includes(onde);
+    const [titulo, texto, botao, ir] = liga
+      ? [`Liga o teu ${onde} ao journal.`, 'Cria a conta de trading, instala o robô e as operações fechadas passam a entrar sozinhas.', `Ligar o ${onde}`, 'contas']
+      : importa
+        ? [`Traz o teu histórico do ${onde}.`, 'Exporta o ficheiro na plataforma e importa-o no journal. As operações entram todas de uma vez.', 'Importar histórico', 'journal']
+        : ['Regista a primeira operação.', 'O painel enche-se com os teus números: resultado, taxa de acerto e a curva da conta.', 'Abrir o journal', 'journal'];
+    return `<section class="abertura ab-inicio">
+      <h3>${u.esc(titulo)}</h3>
+      <p class="ab-msg">${u.esc(texto)}</p>
+      <div class="row"><button class="btn pri" data-ir="${ir}">${u.esc(botao)}</button>
+        <button class="btn ghost" data-acao="checkin">Registar o dia</button></div>
+    </section>`;
+  }
+
+  /** O topo do painel: o resultado em grande e os três números que o explicam. */
+  function abertura(m, res, nv) {
+    if (!res.n) return comecar();
+    const ganhos = res.lista.filter((t) => (t.r || 0) > 0), perdas = res.lista.filter((t) => (t.r || 0) < 0);
+    const acerto = Math.round(ganhos.length / res.n * 100);
+    const g = u.media(ganhos, (t) => t.r), p = Math.abs(u.media(perdas, (t) => t.r));
+    const maior = Math.max(g, p) || 1, C = 2 * Math.PI * 30;
+    const dias = Array.from({ length: 14 }, (_, i) => st.atividade(u.diasAtras(13 - i)).ativo);
+    return `<section class="abertura">
+      <p class="ab-rot">Resultado acumulado${ui.info('Soma de todas as operações em múltiplos de risco (R). 1R é o que arriscas por operação. Pensar em R, e não em kwanzas, mantém a cabeça no processo.'
+        + (res.fonte === 'conta' ? ' Com a conta ligada, usa os números que a conta confirmou, os mesmos da Análise e das Contas.' : ''))}</p>
+      <div class="ab-num ${res.rTotal >= 0 ? 'win' : 'loss'}" data-conta>${u.R(res.rTotal)}</div>
+      <p class="ab-sub">${u.plural(res.n, 'operação', 'operações')} · ${u.R(res.expectativa)} por operação${res.fonte === 'conta' ? ' · pela conta' : ''} · nível ${u.esc(nv.nome)}</p>
+      <p class="ab-msg">${u.esc(mensagem(m))}</p>
+    </section>
+    <div class="ab-tres">
+      <article class="ab-cartao"><h3>Taxa de acerto${ui.info('Percentagem de operações fechadas com resultado positivo. Sozinha não diz se ganhas: lê-a com o ganho e a perda médios.')}</h3>
+        <div class="ab-linha"><svg class="ab-anel" viewBox="0 0 76 76" aria-hidden="true">
+            <circle cx="38" cy="38" r="30" fill="none" stroke="var(--panel-3)" stroke-width="8"/>
+            <circle cx="38" cy="38" r="30" fill="none" stroke="var(--brand-lt)" stroke-width="8" stroke-linecap="round"
+              stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - acerto / 100)).toFixed(1)}" transform="rotate(-90 38 38)"/></svg>
+          <div><div class="val" data-conta>${acerto}%</div><p>${ganhos.length} de ${res.n} com ganho</p></div></div></article>
+      <article class="ab-cartao"><h3>Ganho e perda médios${ui.info('Quanto ganhas, em média, quando ganhas, e quanto perdes quando perdes. Perdas acima de 1R querem dizer que o stop não foi respeitado.')}</h3>
+        <div class="ab-barras">
+          <div><span class="bar win"><i style="width:${(g / maior * 100).toFixed(1)}%"></i></span><b>${u.R(g)}</b></div>
+          <div><span class="bar loss"><i style="width:${(p / maior * 100).toFixed(1)}%"></i></span><b>${u.R(-p)}</b></div></div></article>
+      <article class="ab-cartao"><h3>Prática${ui.info('Dias seguidos com estudo, backtesting ou operações. As faixas são os últimos 14 dias.')}</h3>
+        <div class="ab-linha"><div><div class="val" data-conta>${m.streakEstudo}</div><p>${m.streakEstudo === 1 ? 'dia seguido' : 'dias seguidos'}</p></div>
+          <div class="ab-dias" aria-hidden="true">${dias.map((d, i) => `<i class="${d ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div></div></article>
+    </div>`;
+  }
+
   KA.views.dashboard = {
     titulo: 'Dashboard',
     sub: () => 'Onde estás hoje, em números que tu próprio registaste.',
@@ -80,21 +130,9 @@
         { rotulo: 'Sessões de backtesting', valor: m.sessoes, icone: 'backtest',
           dica: 'Cada sessão é um bloco de repetições da mesma estratégia, testada sem dinheiro real.',
           nota: `${st.estatSessoes().operacoes} operações simuladas` },
-        { rotulo: 'Operações registadas', valor: m.trades, icone: 'trend',
-          dica: 'Operações reais documentadas no journal, com contexto e revisão.',
-          nota: m.trades ? `${u.fmt(m.winRate, 0)}% com resultado positivo` : 'nenhuma ainda' },
-        { rotulo: 'Resultado acumulado', valor: u.R(res.rTotal), icone: 'trend',
-          cor: res.rTotal >= 0 ? 'win' : 'loss',
-          dica: 'Soma de todas as operações em múltiplos de risco (R). 1R é o que arriscas por operação. Pensar em R, e não em kwanzas, mantém a cabeça no processo.'
-            + (res.fonte === 'conta' ? ' Com a conta ligada, usa os números que a conta confirmou, os mesmos da Análise e das Contas.' : ''),
-          nota: res.n ? `${u.R(res.expectativa)} por operação${res.fonte === 'conta' ? ' · pela conta' : ''}` : '—' },
         { rotulo: 'Horas de prática', valor: u.fmt(m.horas, 0), sufixo: 'h', icone: 'clock',
           dica: 'Tempo de trabalho deliberado: estudo, backtesting, revisão. Ver o mercado passar não conta.',
-          nota: `${u.fmt(m.semana.horas, 0)}h esta semana` },
-        { rotulo: 'Meta semanal', valor: m.meta, sufixo: '%', icone: 'target',
-          cor: m.meta >= 80 ? 'win' : '',
-          dica: 'Média das três metas da semana: horas de prática, operações registadas e sessões de backtesting.',
-          nota: `${m.semana.trades} operações · ${m.semana.sessoes} sessões` }
+          nota: `${u.fmt(m.semana.horas, 0)}h esta semana` }
       ].map(ui.kpi).join('');
 
       const recado = st.notaFixada();
@@ -155,16 +193,9 @@
         </section>`;
       })()}
 
-      <section class="pace">
-        <div class="streak">
-          <div class="n">${m.streakEstudo}</div>
-          <div class="u">dias seguidos de prática</div>
-        </div>
-        <div class="msg">
-          <div class="eyebrow">Ritmo atual · nível ${u.esc(nv.nome)}</div>
-          <p>${u.esc(mensagem(m))}</p>
-        </div>
-      </section>
+      ${abertura(m, res, nv)}
+
+      <div class="kpis k3 mt-4">${kpis}</div>
 
       <section class="panel mt-4">
         <div class="phead"><h3>Trader Diagnostics</h3><span class="tag b">15 perguntas</span></div>
@@ -174,8 +205,6 @@
           <a class="btn sm pri push" href="https://www.kunangacourse.com/diagnostico" target="_blank" rel="noopener">Fazer o diagnóstico</a>
         </div>
       </section>
-
-      <div class="kpis k6 mt-4">${kpis}</div>
 
       <div class="grid g-main mt-4">
         ${(() => {

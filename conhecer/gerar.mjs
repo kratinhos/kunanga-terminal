@@ -3,6 +3,7 @@
 // src/js/core/utils.js), para a landing page nunca divergir do produto.
 //   node conhecer/gerar.mjs
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,14 +27,16 @@ let html = fs.readFileSync(path.join(AQUI, 'modelo.html'), 'utf8')
   .replace('%%CONSENTIMENTO%%', () => fs.readFileSync(path.join(RAIZ, 'consentimento.js'), 'utf8'))
   .replace('%%PADRAO%%', token('padrao'))
   .replace('%%FAIXA%%', token('faixa'));
-for (const [marca, nome] of [['JOURNAL', 'journal'], ['LIGAR', 'ligar'], ['ANALISE', 'insight'], ['COFRE', 'cofre'], ['BACKTEST', 'backtest'], ['TURMA', 'turma'], ['PAINEL', 'dashboard']]) {
+for (const [marca, nome] of [['JOURNAL', 'journal'], ['LIGAR', 'ligar'], ['ANALISE', 'insight'], ['COFRE', 'cofre'], ['BACKTEST', 'backtest'], ['TURMA', 'turma'], ['PAINEL', 'dashboard'], ['MODELOS', 'target'], ['DOWNLOAD', 'download']]) {
   html = html.split(`%%IC_${marca}%%`).join(icone(nome));
 }
 /* Ícones pequenos (16 px) para a linha "Também incluído". */
 const pequeno = (nome) => icone(nome).replace(/width="22" height="22"/, 'width="16" height="16"');
-for (const [marca, nome] of [['BACKTEST_P', 'backtest'], ['MODELOS_P', 'target'], ['TURMA_P', 'turma'], ['DOWNLOAD_P', 'download'], ['TEL_P', 'dashboard']]) {
+for (const [marca, nome] of [['TURMA_P', 'turma'], ['DOWNLOAD_P', 'download'], ['TEL_P', 'dashboard']]) {
   html = html.split(`%%IC_${marca}%%`).join(pequeno(nome));
 }
+/* O endereço muda quando o ficheiro muda, para o navegador não ficar com o antigo. */
+html = html.replace('%%V_MOV%%', crypto.createHash('sha256').update(fs.readFileSync(path.join(AQUI, 'movimento.js'), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 8));
 if (/%%[A-Z_]+%%/.test(html)) throw new Error('Ficou uma marca por substituir: ' + html.match(/%%[A-Z_]+%%/)[0]);
 fs.mkdirSync(path.join(AQUI, 'img'), { recursive: true });
 fs.copyFileSync(path.join(RAIZ, 'src/assets/logo.png'), path.join(AQUI, 'img/logo.png'));

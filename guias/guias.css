@@ -1,0 +1,65 @@
+/* Os guias públicos. Usam a base do legal.css e as mesmas peças de desenho do terminal (ilu-*). */
+:root {
+  --panel-2: #131C33; --edge: #2B3A5C; --brand-soft: rgba(10, 98, 228, .2); --brand-line: rgba(1, 215, 249, .35); --brand-lt: #01D7F9;
+  --win: #22C08A; --loss: #F2416B; --scrim: rgba(6, 10, 20, .7); --aviso: #F7B955;
+}
+@media (prefers-color-scheme: light) {
+  :root { --panel-2: #F0F4FB; --edge: #C9D3E4; --brand-soft: rgba(10, 98, 228, .1); --brand-line: rgba(10, 98, 228, .4); --brand-lt: #0A55C8; --win: #0A734F; --loss: #BE264D; --scrim: rgba(13, 20, 36, .42); --aviso: #8A5A00; }
+}
+.wrap { max-width: 980px; }
+main .wrap > p, main .wrap > ul:not(.g-lista), main .wrap > ol:not(.g-passos) { max-width: 720px; }
+h1 { max-width: 18ch; text-wrap: balance; }
+h3 { scroll-margin-top: 20px; color: var(--ink); }
+code { font: 600 .88em/1.4 var(--sans); padding: 1px 6px; border-radius: 5px; background: var(--panel-2); color: var(--ink); overflow-wrap: anywhere; }
+.g-volta { margin-bottom: 14px; font-size: 15px; }
+.g-intro { margin-top: 22px; font-size: 19px; line-height: 1.6; }
+.g-aviso { padding: 14px 18px; border-radius: 12px; border: 1px solid var(--aviso); color: var(--ink); }
+.g-nota { color: var(--mute); font-size: 14.5px; }
+.btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 12px; background: #0A62E4; color: #fff; font-weight: 600; text-decoration: none; }
+.btn:hover { background: #0954C8; }
+a:focus-visible { outline: 2px solid var(--brand-lt); outline-offset: 3px; border-radius: 6px; }
+
+.g-passos { list-style: none; padding: 0; counter-reset: passo; display: grid; gap: 16px; }
+.g-passos > li { counter-increment: passo; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: center; margin: 0; padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); scroll-margin-top: 16px; }
+.g-passos h3 { margin: 0 0 8px; font-size: 20px; letter-spacing: -.015em; }
+.g-passos h3::before { content: counter(passo); display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 14px; border-radius: 50%; background: #0A62E4; color: #fff; font-size: 16px; letter-spacing: 0; }
+.g-passos p { font-size: 16px; line-height: 1.6; } .g-passos p:last-child { margin-bottom: 0; }
+.g-passos figure svg { display: block; width: 100%; height: auto; }
+.g-kt { display: grid; place-content: center; gap: 4px; min-height: 170px; text-align: center; border: 1.5px dashed var(--edge); border-radius: 14px; background: var(--panel-2); color: var(--mute); font-size: 14px; }
+.g-kt b { font-size: 22px; color: var(--brand-lt); }
+.g-lista { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.g-lista li { margin: 0; }
+.g-lista a { display: grid; gap: 2px; height: 100%; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); text-decoration: none; transition: border-color .2s; }
+.g-lista a:hover { border-color: var(--brand-lt); }
+.g-lista span { color: var(--mute); font-size: 14.5px; }
+.g-fim { margin-top: 56px; padding: 28px; border-radius: 18px; border: 1px solid var(--brand-line); background: var(--panel); }
+.g-fim h2 { margin: 0 0 8px; } .g-fim p { max-width: 60ch; } .g-fim p:last-child { margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+@media (max-width: 760px) { .g-passos > li { grid-template-columns: minmax(0, 1fr); padding: 20px; gap: 18px; } .topo nav { gap: 14px; } .topo nav a[href="/#registo"] { display: none; } }
+@media (max-width: 420px) { .topo .marca { font-size: 15px; } }
+
+/* As peças dos desenhos (iguais às de src/css/views.css). */
+.ilu-janela { fill: var(--panel); stroke: var(--edge); }
+.ilu-linha { stroke: var(--edge); fill: none; }
+.ilu-ponto { fill: var(--edge); }
+.ilu-caixa { fill: var(--panel-2); stroke: var(--edge); }
+.ilu-fundo { fill: var(--panel-2); stroke: var(--line); }
+.ilu-campo { fill: var(--panel); stroke: var(--brand); }
+.ilu-realce { fill: var(--brand-soft); stroke: var(--brand-line); }
+.ilu-nota { fill: var(--panel); stroke: var(--edge); }
+.ilu-marca { fill: var(--brand); }
+.ilu-marca-txt { fill: var(--brand-lt); font-family: var(--sans); }
+.ilu-codigo { fill: var(--edge); }
+.ilu-txt { fill: var(--mute); font-family: var(--sans); }
+.ilu-fraco { fill: var(--faint); font-family: var(--sans); }
+.ilu-forte { fill: var(--ink); font-family: var(--sans); }
+.ilu-branco { fill: #fff; font-family: var(--sans); }
+.ilu-bom { fill: var(--win); font-family: var(--sans); }
+.ilu-visto { stroke: #fff; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ilu-cursor { fill: var(--ink); stroke: var(--panel); stroke-width: 1.2; }
+.ilu-seta { stroke: var(--brand-lt); stroke-width: 2; fill: none; stroke-dasharray: 5 4; stroke-linecap: round; }
+.ilu-pasta { fill: var(--panel-2); stroke: var(--edge); }
+.ilu-pasta-on { fill: var(--brand-soft); stroke: var(--brand); }
+.ilu-pavio { stroke: var(--faint); stroke-width: 1; }
+.ilu-sobe { fill: var(--win); }
+.ilu-desce { fill: var(--loss); }
+.ilu-veu { fill: var(--scrim); }

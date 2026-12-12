@@ -164,6 +164,8 @@ código atual e sem o histórico. Este repositório é o de trabalho: é daqui q
 site é publicado. Para atualizar a cópia pública, usa `git archive HEAD` para a
 exportar e faz commit lá.
 
+As fotografias de `conhecer/img/paisagens` têm licença própria: vê o `CREDITOS.txt` dessa pasta.
+
 O nome e o logótipo da Kunanga Academy não fazem parte da licença: uma cópia do
 terminal tem de usar outro nome e outra marca.
 

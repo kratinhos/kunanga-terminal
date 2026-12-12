@@ -36,10 +36,10 @@
    preferências), e isso não precisa de autorização.
 
    O que precisa: os pedidos a serviços de terceiros, que ficam a saber o
-   endereço IP de quem visita. São dois, e só carregam depois de "Aceitar":
-     · os tipos de letra do Google Fonts (terminal e páginas públicas);
-     · as animações GSAP, do cdnjs (página de apresentação).
-   Quem recusa vê tudo na mesma, com a letra do sistema e sem animações.
+   endereço IP de quem visita. É só um, e carrega depois de "Aceitar": os
+   tipos de letra do Google Fonts (terminal e páginas públicas).
+   Quem recusa vê tudo na mesma, com a letra do sistema. As animações são
+   código deste site e não dependem desta escolha.
 
    Usado em três sítios: o terminal (embutido pelo build.mjs), a página de
    apresentação (embutido pelo conhecer/gerar.mjs) e as páginas legais.
@@ -110,7 +110,7 @@ border:1px solid var(--edge,var(--line,rgba(255,255,255,.18)));background:transp
     b.setAttribute('aria-labelledby', 'kt-c-tit');
     b.innerHTML = '<b id="kt-c-tit">Cookies e privacidade</b>'
       + '<p>Guardamos no teu navegador só o necessário para o terminal funcionar: a sessão e as preferências. '
-      + 'Se aceitares, carregamos também os tipos de letra do Google Fonts e as animações do cdnjs. Esses serviços ficam a saber o teu endereço IP. '
+      + 'Se aceitares, carregamos também os tipos de letra do Google Fonts, e a Google fica a saber o teu endereço IP. '
       + '<a href="' + PRIVACIDADE + '">Política de Privacidade</a></p>'
       + '<div class="kt-c-botoes"><button type="button" data-kt-c="recusado">Recusar</button>'
       + '<button type="button" data-kt-c="aceite">Aceitar</button></div>';
@@ -2642,6 +2642,198 @@ body.a-certificar #shell { display: none; }
 /* Seleção de texto e cursor, com a cor da marca. */
 ::selection { background: color-mix(in srgb, var(--brand) 26%, transparent); }
 input, textarea { caret-color: var(--brand-lt); }
+
+</style>
+<style>
+/* === css/entrada.css === */
+/* ==========================================================================
+   ENTRADA — o registo por passos, a escolha do tema, as boas-vindas, a
+   abertura do painel e o marcador do menu.
+   ========================================================================== */
+
+/* --- Registo por passos --------------------------------------------------- */
+.gate-in.fi { display: flex; flex-direction: column; min-height: 100%; }
+.fi-topo { display: flex; align-items: center; gap: 10px; padding: 20px clamp(16px, 4vw, 48px); }
+.fi-marca { display: flex; align-items: center; gap: 12px; margin-right: auto; color: var(--gb-ink); font-weight: 650; font-size: 15.5px; letter-spacing: var(--track-tight); }
+.fi-marca img { width: 34px; height: 34px; object-fit: contain; }
+.fi-topo .btn { color: var(--gb-ink); }
+.fi-corpo {
+  flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center;
+  gap: clamp(24px, 6vw, 96px); padding: 8px clamp(16px, 4vw, 48px) 56px; width: 100%; max-width: 1180px; margin: 0 auto;
+}
+
+.fi-ficha { align-self: center; }
+.fi-ficha > p { font-size: 13.5px; color: var(--gb-mute); margin-bottom: 12px; }
+.fi-ficha ol { list-style: none; position: relative; }
+.fi-ficha li { position: relative; }
+.fi-ficha li::before {
+  content: ""; position: absolute; left: 2px; top: 15px; width: 9px; height: 9px; rotate: 45deg;
+  border: 1.5px solid var(--gb-orla); background: transparent; transition: background .3s var(--ease), scale .3s var(--ease);
+}
+.fi-ficha li.agora::before { background: var(--brand-lt); border-color: var(--brand-lt); scale: 1.25; }
+.fi-ficha button {
+  display: grid; width: 100%; gap: 3px; padding: 9px 8px 9px 28px; text-align: left;
+  background: none; border: 0; border-radius: var(--r-sm); color: var(--gb-mute); font-size: 13.5px; min-height: 40px;
+}
+.fi-ficha button:not(:disabled):hover { color: var(--gb-ink); background: color-mix(in srgb, var(--gb-ink) 6%, transparent); }
+.fi-ficha button:disabled { cursor: default; }
+.fi-ficha li.agora button { color: var(--gb-ink); font-weight: 600; }
+.fi-ficha b { font-weight: 600; font-size: 14px; color: var(--gb-ink); overflow-wrap: anywhere; animation: fiResposta .4s var(--ease) both; }
+.fi-ficha i { display: block; height: 1px; width: 70%; background: var(--gb-cartao-linha); margin: 8px 0 4px; }
+@keyframes fiResposta { from { opacity: 0; filter: blur(6px); transform: translateX(-6px); } }
+
+.fi-palco { min-width: 0; max-width: 620px; width: 100%; }
+.fi-form h2 { font-size: clamp(30px, 4.4vw, 52px); line-height: 1.06; letter-spacing: -.035em; font-weight: 650; color: var(--gb-ink); text-wrap: balance; margin: 14px 0 12px; }
+.fi-form .small { color: var(--gb-mute); font-size: 14px; line-height: 1.55; }
+.fi-form label, .fi-form .fgroup label { color: var(--gb-ink); }
+.fi-form h2 label { font: inherit; color: inherit; margin: 0; display: inline; }
+.fi-form .inp { padding: 14px 16px; background: var(--gb-cartao); border-color: var(--gb-cartao-linha); color: var(--gb-ink); }
+.fi-prog { display: flex; gap: 5px; max-width: 260px; }
+.fi-prog i { flex: 1; height: 3px; border-radius: 3px; background: var(--gb-cartao-linha); }
+.fi-prog i.feito { background: var(--brand-lt); }
+.fi-voltar { background: none; border: 0; color: var(--gb-mute); font-size: 13.5px; padding: 10px 10px 10px 0; margin-top: 8px; }
+.fi-voltar:hover { color: var(--gb-ink); }
+.fi-nome {
+  display: block; width: 100%; background: none; border: 0; border-bottom: 2px solid var(--gb-cartao-linha); border-radius: 0;
+  color: var(--gb-ink); font: inherit; font-size: clamp(22px, 3vw, 32px); letter-spacing: -.02em; padding: 10px 0 12px; margin: 10px 0 14px;
+}
+.fi-nome:focus { outline: none; border-bottom-color: var(--brand-lt); }
+.fi-nome::placeholder { color: var(--gb-mute); opacity: 1; }
+.fi-nota { min-height: 24px; margin-top: 16px; }
+.fi-acoes { display: flex; align-items: center; gap: 10px; margin-top: 22px; }
+.fi-acoes .btn { padding: 13px 24px; font-size: 15px; }
+.fi-acoes .btn.ghost { color: var(--gb-ink); }
+.fi-acoes .btn:disabled { opacity: .45; cursor: default; }
+.fi-pe { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--gb-cartao-linha); max-width: 52ch; }
+
+.fi-opcoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.fi-op {
+  --linha: var(--gb-cartao-linha, var(--edge));
+  display: inline-flex; align-items: center; gap: 0; min-height: 46px; padding: 0 20px;
+  border: 1px solid var(--linha); border-radius: 99px; background: var(--gb-cartao, var(--panel-2));
+  color: var(--gb-ink, var(--ink)); font-size: 15px; font-weight: 550;
+  transition: border-color .18s var(--ease), background-color .18s var(--ease), transform .12s var(--ease);
+}
+.fi-op svg { width: 0; opacity: 0; flex: none; transition: width .22s var(--ease), opacity .22s var(--ease), margin .22s var(--ease); stroke-width: 2.6; }
+.fi-op:hover { border-color: var(--brand-lt); }
+.fi-op:active { transform: scale(.97); }
+.fi-op[aria-pressed=true] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.fi-op[aria-pressed=true] svg { width: 15px; opacity: 1; margin-right: 8px; }
+#modal .fi-opcoes { margin-top: 6px; gap: 8px; }
+#modal .fi-op { min-height: 40px; padding: 0 15px; font-size: 14px; }
+
+@media (max-width: 860px) {
+  .fi-corpo { grid-template-columns: 1fr; align-items: start; gap: 0; padding-top: 24px; }
+  .fi-ficha { display: none; }
+  .fi-topo { padding: 14px 16px; }
+  .fi-marca span { display: none; }
+}
+
+/* --- Escolher o tema e as boas-vindas ------------------------------------- */
+#boasVindas {
+  position: fixed; inset: 0; z-index: 95; overflow-y: auto; background: var(--bg); color: var(--ink);
+  display: grid; place-items: center; padding: 32px 20px; animation: guiaFundo .35s var(--ease) both;
+}
+#boasVindas::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; background: var(--padrao-cor);
+  -webkit-mask: var(--padrao) 0 0 / 56px 56px repeat, radial-gradient(90% 70% at 50% 110%, #000, transparent 75%);
+  -webkit-mask-composite: source-in;
+          mask: var(--padrao) 0 0 / 56px 56px repeat, radial-gradient(90% 70% at 50% 110%, #000, transparent 75%);
+          mask-composite: intersect;
+}
+.bv-in { position: relative; width: min(1040px, 100%); text-align: center; }
+.bv-in h2 { font-size: clamp(30px, 4.6vw, 54px); letter-spacing: -.035em; line-height: 1.06; font-weight: 650; animation: desfocar .7s var(--ease) both; }
+.bv-lead { color: var(--mute); font-size: 15.5px; margin-top: 12px; animation: desfocar .7s var(--ease) .08s both; }
+.bv-temas { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2vw, 24px); margin: 34px 0 28px; perspective: 1400px; }
+.bv-tema {
+  padding: 0; border: 0; background: none; color: inherit; text-align: left; display: grid; gap: 14px;
+  animation: desfocar .8s var(--ease) .16s both;
+}
+.bv-tema:nth-child(2) { animation-delay: .24s; }
+.bv-janela {
+  display: block; border-radius: 14px; overflow: hidden; background: var(--panel-2); aspect-ratio: 1360 / 860;
+  border: 2px solid var(--edge); transition: transform .5s var(--ease), border-color .25s, box-shadow .5s var(--ease), opacity .3s;
+}
+.bv-janela img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+.bv-tema:nth-child(1) .bv-janela { transform: rotateY(5deg) scale(.95); }
+.bv-tema:nth-child(2) .bv-janela { transform: rotateY(-5deg) scale(.95); }
+.bv-tema .bv-janela { opacity: .72; }
+.bv-tema:hover .bv-janela { opacity: 1; }
+.bv-tema[aria-pressed=true] .bv-janela { transform: none; opacity: 1; border-color: var(--brand-lt); box-shadow: 0 30px 70px -30px color-mix(in srgb, var(--brand) 80%, transparent); }
+.bv-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; font-size: 16px; padding-left: 4px; }
+.bv-nome small { color: var(--mute); font-size: 13.5px; }
+.bv-in .btn.pri { padding: 14px 34px; font-size: 15.5px; }
+@media (max-width: 620px) { .bv-nome small { width: 100%; } .bv-tema:nth-child(n) .bv-janela { transform: none; } }
+
+.bv-ola { position: relative; text-align: center; display: grid; justify-items: center; }
+.bv-ola p { color: var(--mute); font-size: 18px; animation: desfocar .6s var(--ease) both; }
+.bv-ola h2 { font-size: clamp(46px, 10vw, 118px); letter-spacing: -.045em; line-height: 1.05; font-weight: 650; overflow-wrap: anywhere; animation: desfocar .9s var(--ease) .12s both; }
+.bv-ola .bv-sub { font-size: 16px; margin-top: 10px; animation-delay: .5s; }
+.bv-losango { position: absolute; width: min(620px, 92vw); top: 50%; left: 50%; translate: -50% -50%; color: var(--brand-lt); opacity: .3; }
+.bv-losango path { stroke-dasharray: 1; animation: tracar 1.5s var(--ease) both; }
+.bv-losango path:nth-child(2) { animation-delay: .12s; }
+.bv-losango path:nth-child(3) { animation-delay: .24s; }
+.bv-losango path:nth-child(4) { animation-delay: .36s; }
+@keyframes tracar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes desfocar { from { opacity: 0; filter: blur(14px); transform: translateY(12px); } to { opacity: 1; filter: blur(0); transform: none; } }
+
+/* --- A abertura do painel ------------------------------------------------- */
+.abertura { text-align: center; padding: clamp(14px, 2.6vw, 34px) 0 var(--sp-5); }
+.ab-rot { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--mute); font-weight: 500; }
+.ab-num {
+  font-size: clamp(52px, 8.4vw, 104px); font-weight: 650; line-height: 1.04; letter-spacing: -.05em;
+  font-variant-numeric: tabular-nums; margin-top: 4px;
+}
+.ab-num.win { color: var(--win); }
+.ab-num.loss { color: var(--loss); }
+.ab-sub { color: var(--mute); font-size: 14.5px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.ab-msg { max-width: 60ch; margin: 14px auto 0; font-size: 15px; line-height: 1.6; color: var(--ink); text-wrap: pretty; }
+.ab-inicio h3 { font-size: clamp(28px, 4vw, 46px); letter-spacing: -.035em; line-height: 1.1; font-weight: 650; text-wrap: balance; }
+.ab-inicio .row { justify-content: center; margin-top: 20px; }
+.view.entrar .ab-num, .view.entrar .ab-inicio h3 { animation: desfocar .8s var(--ease) both; }
+
+.ab-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin-top: var(--sp-5); }
+.ab-cartao { background: var(--panel); border-radius: var(--r); padding: var(--sp-5); min-height: 148px; display: flex; flex-direction: column; }
+[data-tema="claro"] .ab-cartao { border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.ab-cartao h3 { font-size: 13px; font-weight: 500; color: var(--mute); display: flex; align-items: center; gap: 6px; }
+.ab-linha { display: flex; align-items: center; gap: 18px; margin-top: auto; }
+.ab-linha .val { font-size: 34px; font-weight: 650; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.ab-linha .val small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--mute); margin-left: 5px; }
+.ab-linha p { font-size: 12.5px; color: var(--faint); margin-top: 7px; }
+.ab-anel { width: 76px; height: 76px; flex: none; }
+.ab-barras { display: grid; gap: 10px; margin-top: auto; }
+.ab-barras div { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 12px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ab-barras div > b { text-align: right; }
+.ab-barras .bar { height: 10px; }
+.ab-dias { display: flex; gap: 4px; margin-left: auto; align-items: flex-end; }
+.ab-dias i { width: 9px; height: 34px; border-radius: 2px; background: var(--panel-3); clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
+.ab-dias i.on { background: var(--brand-lt); }
+.view.entrar .ab-dias i { animation: acender .5s var(--ease) both; animation-delay: calc(var(--i) * 35ms); }
+.view.entrar .ab-cartao { animation: desfocar .7s var(--ease) both; }
+.view.entrar .ab-cartao:nth-child(2) { animation-delay: .08s; }
+.view.entrar .ab-cartao:nth-child(3) { animation-delay: .16s; }
+@media (max-width: 900px) { .ab-tres { grid-template-columns: 1fr; } .ab-cartao { min-height: 0; gap: 18px; } }
+
+
+.kpis.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) { .kpis.k3 { grid-template-columns: 1fr; } }
+
+/* --- O menu: o fundo da secção aberta desliza ----------------------------- */
+#navlist { position: relative; }
+.nav-marca {
+  position: absolute; left: 0; right: 0; top: 0; height: 40px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, var(--brand-soft), transparent 85%);
+  transition: transform .42s var(--ease), height .42s var(--ease), opacity .2s;
+}
+.nav-marca::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand-grad); }
+[data-tema="claro"] .nav-marca { background: var(--brand-soft); }
+.nav-marca ~ .nav.on, [data-tema="claro"] .nav-marca ~ .nav.on { background: none; }
+.nav-marca ~ .nav.on::before { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #boasVindas, #boasVindas *, .view.entrar .ab-num, .view.entrar .ab-cartao, .view.entrar .ab-dias i, .fi-ficha b { animation: none; }
+  .nav-marca, .bv-janela { transition: none; }
+}
 
 </style>
 </head>
@@ -14201,6 +14393,459 @@ var qrcode = function() {
 
 </script>
 <script>
+/* === js/ui/movimento.js === */
+/* ==========================================================================
+   MOVIMENTO — o que acontece quando se entra numa secção.
+
+   Os números contam até ao valor, as curvas desenham-se da esquerda para a
+   direita e o marcador do menu desliza até à secção aberta. Corre só ao
+   mudar de secção: escrever num filtro não volta a animar nada.
+
+   O valor final é sempre o texto que a vista escreveu. A contagem mexe no
+   que se vê a caminho e repõe o original no fim, por isso nunca fica um
+   número arredondado no ecrã. Quem pede menos movimento não vê nada disto.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u;
+  const SUAVE = 'cubic-bezier(.22, 1, .36, 1)';
+  const UM_NUMERO = /^([^\d]*)(\d(?:[\d\s.]*\d)?)(?:,(\d+))?([^\d]*)$/;
+
+  const movimento = {
+    calmo: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+
+    /**
+     * Parte um texto com um só número em prefixo, valor, casas e sufixo.
+     * Devolve null quando há dois números ("1,3 / 1,1") ou nenhum ("No pico").
+     */
+    ler(texto) {
+      const m = UM_NUMERO.exec(String(texto || ''));
+      if (!m) return null;
+      const casas = (m[3] || '').length;
+      const valor = Number(m[2].replace(/[^\d]/g, '') + (casas ? '.' + m[3] : ''));
+      return valor ? { antes: m[1], valor, casas, depois: m[4] } : null;
+    },
+
+    /** Conta de zero até ao valor escrito no elemento. */
+    contar(el, duracao) {
+      const no = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!no) return;
+      const original = no.textContent, p = this.ler(original.trim());
+      if (!p) return;
+      const inicio = performance.now(), dura = duracao || 900;
+      const passo = (agora) => {
+        if (!no.isConnected) return;
+        const t = Math.min(1, Math.max(0, (agora - inicio) / dura));
+        no.textContent = t === 1 ? original
+          : p.antes + u.fmt(p.valor * (1 - Math.pow(1 - t, 4)), p.casas) + p.depois;
+        if (t < 1) requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+    },
+
+    /** Desenha as linhas de um gráfico e acende a área por baixo. */
+    desenhar(raiz) {
+      u.$$('.chartwrap svg', raiz).forEach((svg) => {
+        svg.querySelectorAll('path').forEach((p) => {
+          if (!p.animate) return;
+          if (p.getAttribute('fill') !== 'none') {
+            p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 350, fill: 'backwards', easing: 'ease-out' });
+            return;
+          }
+          const L = p.getTotalLength();
+          p.animate([{ strokeDasharray: `0 ${L}` }, { strokeDasharray: `${L} ${L}` }], { duration: 1100, easing: SUAVE });
+        });
+        svg.querySelectorAll('path ~ circle').forEach((c) => {
+          if (c.animate) c.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 1100 });
+        });
+      });
+      u.$$('circle[stroke-dashoffset]', raiz).forEach((c) => {
+        if (c.animate) c.animate([{ strokeDashoffset: c.getAttribute('stroke-dasharray') }, { strokeDashoffset: c.getAttribute('stroke-dashoffset') }],
+          { duration: 1000, easing: SUAVE });
+      });
+    },
+
+    /** Chamado pela app quando se abre uma secção. */
+    entrar(vista) {
+      this.marcarMenu();
+      if (this.calmo()) return;
+      u.$$('[data-conta]', vista).forEach((el) => this.contar(el, 1300));
+      u.$$('.kpi .val, .hero-num .v', vista).forEach((el) => this.contar(el));
+      this.desenhar(vista);
+    },
+
+    /** O fundo da secção aberta, que desliza no menu em vez de saltar. */
+    marcarMenu() {
+      const lista = u.$('#navlist');
+      if (!lista) return;
+      const ativo = lista.querySelector('.nav.on');
+      let m = lista.querySelector('.nav-marca');
+      if (!ativo || !ativo.offsetHeight) { if (m) m.style.opacity = 0; return; }
+      const novo = !m;
+      if (novo) {
+        m = document.createElement('i');
+        m.className = 'nav-marca';
+        m.setAttribute('aria-hidden', 'true');
+        m.style.transition = 'none';
+        lista.prepend(m);
+      }
+      m.style.opacity = 1;
+      m.style.height = ativo.offsetHeight + 'px';
+      m.style.transform = `translateY(${ativo.offsetTop}px)`;
+      if (novo) { void m.offsetWidth; m.style.transition = ''; }
+    }
+  };
+
+  KA.movimento = movimento;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/ui/ficha.js === */
+/* ==========================================================================
+   FICHA — criar a conta de trader, uma pergunta de cada vez.
+
+   O nome, cinco perguntas curtas que se podem saltar, e no fim o email e a
+   senha. À esquerda fica a ficha, que se vai preenchendo e deixa voltar a
+   qualquer resposta.
+
+   As respostas servem para o terminal saber por onde a pessoa deve começar
+   (ligar o MT5, importar um ficheiro, escrever a primeira operação). Ficam
+   neste navegador até à primeira entrada e passam depois para o perfil. O
+   registo no servidor continua a receber só nome, email e senha.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, ui = KA.ui, st = KA.state;
+  const CHAVE = 'ficha-registo';
+
+  /* Cada opção: [valor, o que quer dizer]. */
+  const PERGUNTAS = [
+    { id: 'estilo', rotulo: 'Estilo', titulo: 'Como operas?', opcoes: [
+      ['Day trade', 'Abres e fechas no mesmo dia.'],
+      ['Scalping', 'Muitas entradas, cada uma de poucos minutos.'],
+      ['Swing', 'Ficas na posição alguns dias ou semanas.'],
+      ['Posição', 'Ficas na posição semanas ou meses.'],
+      ['Ainda não sei', 'O journal ajuda-te a descobrir.']] },
+    { id: 'mercados', rotulo: 'Mercados', titulo: 'O que operas?', varias: 6, opcoes: [
+      ['Forex'], ['Índices'], ['Futuros'], ['Ouro e metais'], ['Cripto'], ['Ações']] },
+    { id: 'plataforma', rotulo: 'Plataforma', titulo: 'Onde executas as tuas operações?', opcoes: [
+      ['MT5', 'As operações entram sozinhas, com um robô que só lê o histórico.'],
+      ['MT4', 'As operações entram sozinhas, com um robô que só lê o histórico.'],
+      ['cTrader', 'As operações entram sozinhas, com um cBot que só lê o histórico.'],
+      ['NinjaTrader', 'Ligação automática em teste. Também podes importar o ficheiro.'],
+      ['Tradovate', 'Importas o ficheiro CSV da tua conta.'],
+      ['TradingView', 'Importas o histórico do painel de negociação.'],
+      ['Outra', 'Escreves as operações à mão ou importas um CSV.']] },
+    { id: 'conta', rotulo: 'Conta', titulo: 'Com que conta operas agora?', opcoes: [
+      ['Conta própria'], ['Avaliação de uma mesa'], ['Conta financiada'], ['Conta demo'], ['Ainda não opero']] },
+    { id: 'objetivos', rotulo: 'Objetivo', titulo: 'O que vens cá fazer?', varias: 3, opcoes: [
+      ['Ganhar consistência'], ['Passar uma avaliação'], ['Perceber os meus erros'], ['Controlar o risco'],
+      ['Testar a minha estratégia'], ['Ter tudo registado num sítio']] }
+  ];
+
+  const texto = (v) => (Array.isArray(v) ? v.join(', ') : v || '');
+  const tem = (v) => !!(Array.isArray(v) ? v.length : v);
+
+  const ficha = {
+    PERGUNTAS, i: 0, d: {},
+
+    /** Os botões de resposta de uma pergunta. */
+    opcoes(p, valor) {
+      const on = (o) => (p.varias ? (valor || []).includes(o) : valor === o);
+      return `<div class="fi-opcoes" role="group" aria-label="${u.esc(p.titulo)}" data-pergunta="${p.id}">
+        ${p.opcoes.map(([o]) => `<button type="button" class="fi-op" aria-pressed="${on(o)}" data-op="${u.esc(o)}">${u.icon('check', 14)}<span>${u.esc(o)}</span></button>`).join('')}
+      </div>`;
+    },
+
+    /** O valor da pergunta depois de um toque numa resposta. */
+    escolher(p, valor, o) {
+      if (!p.varias) return valor === o ? '' : o;
+      const lista = (valor || []).slice(), k = lista.indexOf(o);
+      if (k >= 0) { lista.splice(k, 1); return lista; }
+      if (lista.length >= p.varias) lista.shift();
+      lista.push(o);
+      return lista;
+    },
+
+    marcar(grupo, p, valor) {
+      u.$$('.fi-op', grupo).forEach((b) =>
+        b.setAttribute('aria-pressed', p.varias ? valor.includes(b.dataset.op) : valor === b.dataset.op));
+    },
+
+    /* --- O registo ------------------------------------------------------- */
+
+    /** Desenha o registo por passos dentro do ecrã de entrada. */
+    abrir(fora) {
+      this.i = 0; this.d = {}; this.fora = fora;
+      u.$('#gate').innerHTML = `
+        <div class="gate-in fi">
+          <header class="fi-topo">
+            <a class="fi-marca" href="/conhecer/"><img src="${u.esc(KA.marca.logo() || 'data:image/png;base64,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')}" alt=""><span>Kunanga Terminal</span></a>
+            <button type="button" class="btn ghost tema-btn" data-tema-toggle></button>
+            <button type="button" class="btn ghost" data-entrar>Já tenho conta</button>
+          </header>
+          <div class="fi-corpo">
+            <nav class="fi-ficha" aria-label="A tua ficha"></nav>
+            <div class="fi-palco"><form id="gateForm" class="fi-form" autocomplete="on" novalidate></form></div>
+          </div>
+        </div>`;
+      KA.tema.pintarBotoes();
+      u.$('#gate [data-entrar]').addEventListener('click', () => fora.entrar());
+      u.$('.fi-ficha').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-passo]');
+        if (b && !b.disabled && u.$('#gateForm.fi-form')) { this.recolher(); this.ir(+b.dataset.passo); }
+      });
+      const form = u.$('#gateForm');
+      form.addEventListener('submit', (e) => { e.preventDefault(); this.avancar(); });
+      form.addEventListener('click', (e) => {
+        const op = e.target.closest('[data-op]');
+        if (op) this.tocar(op);
+        else if (e.target.closest('[data-voltar]')) { this.recolher(); this.ir(this.i - 1); }
+        else if (e.target.closest('[data-saltar]')) this.ir(this.i + 1);
+      });
+      this.passos = [{ id: 'nome', rotulo: 'Nome' }].concat(PERGUNTAS, [{ id: 'acesso', rotulo: 'Acesso' }]);
+      this.desenhar();
+    },
+
+    /** Guarda o que está escrito antes de mudar de passo. A senha nunca fica guardada. */
+    recolher() {
+      const n = u.$('#rNome'), e = u.$('#rEmail');
+      if (n) this.d.nome = n.value.trim();
+      if (e) this.d.email = e.value.trim();
+    },
+
+    ir(n) {
+      const form = u.$('#gateForm'), para = u.clamp(n, 0, this.passos.length - 1);
+      if (para === this.i) { this.pintarFicha(); return; }
+      const sinal = para > this.i ? 1 : -1;
+      this.i = para;
+      if (KA.movimento.calmo() || !form.animate) { this.desenhar(); return; }
+      const longe = (px) => ({ opacity: 0, filter: 'blur(10px)', transform: `translateY(${px * sinal}px)` });
+      const aqui = { opacity: 1, filter: 'blur(0)', transform: 'none' };
+      form.animate([aqui, longe(-14)], { duration: 170, easing: 'ease-in' }).finished.catch(() => {}).then(() => {
+        this.desenhar();
+        form.animate([longe(22), aqui], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+      });
+    },
+
+    /** A ficha da esquerda: o que já respondeste, com o passo atual marcado. */
+    pintarFicha() {
+      const podeIr = (this.d.nome || '').length >= 2;
+      u.$('.fi-ficha').innerHTML = `<p>A tua ficha</p><ol>${this.passos.map((p, k) => {
+        const v = p.id === 'acesso' ? (this.d.email || '') : texto(this.d[p.id]);
+        return `<li class="${k === this.i ? 'agora' : ''}">
+          <button type="button" data-passo="${k}" ${k === this.i ? 'aria-current="step"' : ''} ${k && !podeIr ? 'disabled' : ''}>
+            <span>${u.esc(p.rotulo)}</span>${v ? `<b>${u.esc(v)}</b>` : '<i></i>'}</button></li>`;
+      }).join('')}</ol>`;
+    },
+
+    desenhar() {
+      const p = this.passos[this.i], form = u.$('#gateForm');
+      const topo = `<div class="fi-prog" role="img" aria-label="Passo ${this.i + 1} de ${this.passos.length}">${
+        this.passos.map((x, k) => `<i class="${k <= this.i ? 'feito' : ''}"></i>`).join('')}</div>${
+        this.i ? '<button type="button" class="fi-voltar" data-voltar>← Voltar</button>' : ''}`;
+      if (p.id === 'nome') {
+        form.innerHTML = `${topo}<h2><label for="rNome">Como te chamas?</label></h2>
+          <input id="rNome" class="fi-nome" autocomplete="name" placeholder="Nome e apelido" value="${u.esc(this.d.nome || '')}">
+          <p class="small">É o nome que aparece no teu terminal.</p>
+          <div class="fi-acoes"><button class="btn pri" type="submit">Continuar</button></div>
+          <div class="msg" id="gErro" aria-live="polite"></div>
+          <p class="small fi-pe">És estudante da academia? A tua conta é criada pelo teu mentor, que te envia o utilizador e a senha.</p>`;
+        u.$('#rNome').focus();
+      } else if (p.id === 'acesso') {
+        form.innerHTML = `${topo}<h2>Falta o teu acesso.</h2>
+          <p class="small" id="rIntro">Tens o terminal completo durante o período de teste, sem cartão. O que registares continua guardado.</p>
+          <div class="fgroup mt-4"><label for="rEmail">Email</label>
+            <input id="rEmail" type="email" class="inp" autocomplete="email" autocapitalize="none" spellcheck="false" value="${u.esc(this.d.email || '')}" required></div>
+          <div class="fgroup"><label for="rSenha">Senha <span class="small">(mínimo 8 caracteres)</span></label>
+            <input id="rSenha" type="password" class="inp" autocomplete="new-password" minlength="8" required></div>
+          <div class="gate-isco" aria-hidden="true"><label for="rSite">Website</label><input id="rSite" tabindex="-1" autocomplete="off"></div>
+          <label class="gate-aceito" for="rTermos"><input type="checkbox" id="rTermos" required>
+            <span>Li e aceito os <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a>
+              e a <a href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+          <div class="fi-acoes"><button class="btn pri" type="submit">Criar conta</button></div>
+          <div class="msg mt-3" id="gErro" aria-live="polite"></div>
+          ${this.fora.legal}`;
+        this.fora.aviso();
+        u.$('#rEmail').focus();
+      } else {
+        form.innerHTML = `${topo}<h2>${u.esc(p.titulo)}</h2>
+          ${p.varias ? `<p class="small">Escolhe ${p.varias >= p.opcoes.length ? 'as que quiseres' : `até ${p.varias}`}.</p>` : ''}
+          ${this.opcoes(p, this.d[p.id])}
+          <p class="small fi-nota" aria-live="polite">${u.esc(this.nota(p))}</p>
+          <div class="fi-acoes"><button class="btn pri" type="submit" ${tem(this.d[p.id]) ? '' : 'disabled'}>Continuar</button>
+            <button type="button" class="btn ghost" data-saltar>Saltar</button></div>`;
+      }
+      this.pintarFicha();
+    },
+
+    nota(p) {
+      const o = !p.varias && p.opcoes.find(([x]) => x === this.d[p.id]);
+      return (o && o[1]) || '';
+    },
+
+    tocar(botao) {
+      const p = this.passos[this.i], form = u.$('#gateForm');
+      this.d[p.id] = this.escolher(p, this.d[p.id], botao.dataset.op);
+      this.marcar(form, p, this.d[p.id]);
+      u.$('.fi-nota', form).textContent = this.nota(p);
+      u.$('[type=submit]', form).disabled = !tem(this.d[p.id]);
+      this.pintarFicha();
+    },
+
+    avancar() {
+      const p = this.passos[this.i];
+      this.recolher();
+      if (p.id === 'nome' && this.d.nome.length < 2) {
+        KA.login.aviso('Escreve o teu nome.', 'erro'); u.$('#rNome').focus(); return;
+      }
+      if (p.id === 'acesso') this.fora.enviar(this.d.nome, this.d.email, u.$('#rSenha').value);
+      else this.ir(this.i + 1);
+    },
+
+    /* --- Das respostas ao perfil ----------------------------------------- */
+
+    /** Só as perguntas, e só o que foi respondido. */
+    respostas(d) {
+      const r = {};
+      PERGUNTAS.forEach((p) => { if (tem(d[p.id])) r[p.id] = d[p.id]; });
+      return Object.keys(r).length ? r : null;
+    },
+
+    /** A conta foi criada: as respostas esperam pela primeira entrada neste navegador. */
+    guardar() {
+      const r = this.respostas(this.d);
+      if (r) KA.Store.set(CHAVE, r);
+    },
+
+    /** Na primeira entrada de um trader, as respostas passam para o perfil. */
+    aplicar() {
+      const r = KA.Store.get(CHAVE);
+      if (!r || !KA.nuvem.ativa() || (st.root.sessao || {}).papel !== 'aluno' || !st.eTrader(st.db)) return;
+      const p = st.db.perfil;
+      if (!p.ficha) {
+        p.ficha = r;
+        if (!p.objetivo && r.objetivos) p.objetivo = texto(r.objetivos);
+        st.guardar();
+      }
+      KA.Store.remove(CHAVE);
+    },
+
+    resumo(f) {
+      return PERGUNTAS.filter((p) => tem((f || {})[p.id])).map((p) =>
+        `<div><dt>${u.esc(p.rotulo)}</dt><dd>${u.esc(texto(f[p.id]))}</dd></div>`).join('');
+    },
+
+    /** Mudar as respostas, todas no mesmo ecrã. */
+    editar() {
+      const d = Object.assign({}, st.db.perfil.ficha);
+      ui.modal({
+        titulo: 'A tua ficha', sub: 'Serve para o terminal te mostrar por onde começar.',
+        corpo: PERGUNTAS.map((p) => `<div class="fgroup"><span class="flabel">${u.esc(p.titulo)}</span>${this.opcoes(p, d[p.id])}</div>`).join(''),
+        rodape: `<button class="btn pri" data-guardar>Guardar</button><button class="btn ghost" data-fechar>Cancelar</button>`,
+        aoMontar: (m) => {
+          u.$$('[data-pergunta]', m).forEach((g) => g.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-op]');
+            if (!b) return;
+            const p = PERGUNTAS.find((x) => x.id === g.dataset.pergunta);
+            d[p.id] = this.escolher(p, d[p.id], b.dataset.op);
+            this.marcar(g, p, d[p.id]);
+          }));
+          m.querySelector('[data-guardar]').addEventListener('click', () => {
+            st.db.perfil.ficha = this.respostas(d) || {};
+            st.guardar(); ui.fechar(); KA.app.render(true); u.toast('Ficha guardada.');
+          });
+        }
+      });
+    }
+  };
+
+  KA.ficha = ficha;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/ui/boas-vindas.js === */
+/* ==========================================================================
+   BOAS-VINDAS — a primeira vez que alguém entra.
+
+   Primeiro escolhe o tema, com o terminal verdadeiro à frente nos dois
+   aspetos. Depois o nome aparece no ecrã, com o losango da casa a
+   desenhar-se, e a seguir abre o guia.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, st = KA.state;
+
+  const LOSANGO = `<svg class="bv-losango" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path pathLength="1" d="M200 12 388 200 200 388 12 200Z"/><path pathLength="1" d="M200 58 342 200 200 342 58 200Z"/>
+        <path pathLength="1" d="M200 96 304 200 200 304 96 200Z"/><path pathLength="1" d="M200 132 268 200 200 268 132 200Z"/>
+      </g></svg>`;
+
+  const boasVindas = {
+    /** @param {Function} depois — o que abre a seguir (o guia). */
+    mostrar(depois) {
+      const el = document.createElement('div');
+      el.id = 'boasVindas';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      document.body.appendChild(el);
+      this.el = el;
+      this.depois = depois;
+      this.tema();
+    },
+
+    tema() {
+      const op = (id, nome, texto) => `<button type="button" class="bv-tema" data-tema-op="${id}" aria-pressed="${KA.tema.atual === id}">
+          <span class="bv-janela"><img src="/conhecer/img/painel${id === 'claro' ? '-claro' : ''}.webp" alt="" width="1360" height="860"></span>
+          <span class="bv-nome">${u.icon(id === 'claro' ? 'sol' : 'lua', 16)}<b>${nome}</b><small>${texto}</small></span></button>`;
+      this.el.setAttribute('aria-label', 'Escolhe o teu tema');
+      this.el.innerHTML = `<div class="bv-in">
+          <h2>Escolhe o teu tema</h2>
+          <p class="bv-lead">Podes mudar quando quiseres, no botão do sol e da lua.</p>
+          <div class="bv-temas">${op('escuro', 'Escuro', 'Cansa menos a vista à noite.')}${op('claro', 'Claro', 'Lê-se melhor com muita luz.')}</div>
+          <button type="button" class="btn pri" data-continuar>Continuar</button>
+        </div>`;
+      u.$$('[data-tema-op]', this.el).forEach((b) => b.addEventListener('click', () => {
+        KA.tema.aplicar(b.dataset.temaOp);
+        u.$$('[data-tema-op]', this.el).forEach((x) => x.setAttribute('aria-pressed', x === b));
+      }));
+      u.$('[data-continuar]', this.el).addEventListener('click', () => this.saudar());
+      /* Sem rede as capturas não chegam: ficam os nomes dos temas. */
+      u.$$('img', this.el).forEach((i) => i.addEventListener('error', () => i.remove()));
+      u.$('[data-tema-op][aria-pressed=true]', this.el).focus();
+    },
+
+    saudar() {
+      const nome = String((st.db.perfil || {}).nome || '').trim().split(/\s+/)[0] || '';
+      this.el.setAttribute('aria-label', 'Olá');
+      this.el.innerHTML = `<div class="bv-ola">${LOSANGO}<p>Olá,</p><h2>${u.esc(nome)}</h2><p class="bv-sub">O teu terminal está pronto.</p></div>`;
+      /* Na saudação e não no ecrã todo: o clique em "Continuar" ainda vai a subir e fechava-a logo. */
+      u.$('.bv-ola', this.el).addEventListener('click', () => this.fechar());
+      setTimeout(() => this.fechar(), KA.movimento.calmo() ? 1400 : 2600);
+    },
+
+    fechar() {
+      const el = this.el;
+      if (!el) return;
+      this.el = null;
+      const fim = () => { el.remove(); this.depois(); };
+      if (KA.movimento.calmo() || !el.animate) { fim(); return; }
+      el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(12px)' }],
+        { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(fim);
+    }
+  };
+
+  KA.boasVindas = boasVindas;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
 /* === js/ui/login.js === */
 /* ==========================================================================
    LOGIN — o ecrã de entrada.
@@ -14470,72 +15115,49 @@ var qrcode = function() {
      */
     registar() {
       const academia = KA.nuvem.academiaId() || (KA.sessao.NUVEM.academia || {}).id;
-      u.$('#gateForm').outerHTML = `
-        <form class="gate-form" id="gateForm" autocomplete="on" novalidate>
-          <div class="seg gate-abas mb-4" role="tablist">
-            <button type="button" role="tab" aria-selected="false" data-entrar>Entrar</button>
-            <button type="button" class="on" role="tab" aria-selected="true">Criar conta</button>
-          </div>
-          <div class="gate-cab"><h2>Criar conta</h2>
-            <button type="button" class="btn ghost tema-btn" data-tema-toggle></button></div>
-          <p class="small" id="rIntro">Para traders. Tens o terminal completo durante o período de teste, sem cartão.
-            No fim escolhes um plano, e tudo o que registaste continua lá.</p>
-          <div class="fgroup mt-4"><label for="rNome">Nome</label>
-            <input id="rNome" class="inp" autocomplete="name" placeholder="Nome e apelido" required></div>
-          <div class="fgroup"><label for="rEmail">Email</label>
-            <input id="rEmail" type="email" class="inp" autocomplete="email" autocapitalize="none" spellcheck="false" required></div>
-          <div class="fgroup"><label for="rSenha">Senha <span class="small">(mínimo 8 caracteres)</span></label>
-            <input id="rSenha" type="password" class="inp" autocomplete="new-password" minlength="8" required></div>
-          <div class="gate-isco" aria-hidden="true"><label for="rSite">Website</label><input id="rSite" tabindex="-1" autocomplete="off"></div>
-          <label class="gate-aceito" for="rTermos"><input type="checkbox" id="rTermos" required>
-            <span>Li e aceito os <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a>
-              e a <a href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
-          <button class="btn pri" type="submit" style="width:100%;justify-content:center">Criar conta e começar</button>
-          <div class="msg mt-3" id="gErro" aria-live="polite"></div>
-          <p class="small mt-3">És estudante da academia? A tua conta é criada pelo teu mentor, que te envia o utilizador e a senha.</p>
-          ${LEGAL_HTML}
-        </form>`;
-      KA.tema.pintarBotoes();
-      /* A academia pode já ser gratuita, ou ter data para isso: o texto acompanha. */
-      KA.pagamentos.publico(academia).then((d) => {
-        const p = u.$('#rIntro');
-        if (!p || !d) return;
-        const breve = KA.pagamentos.gratuitoEmBreve(d.gratuito_desde || null);
-        if (d.gratuito) p.textContent = 'Para traders. O terminal é gratuito: sem cartão e sem mensalidade.';
-        else if (breve) p.textContent = `Para traders. Tens ${d.teste_dias} dias com o terminal completo, sem cartão. A ${u.dataLonga(breve)} passa a ser gratuito.`;
-      }).catch(() => {});
-      u.$('[data-entrar]').addEventListener('click', () => this.mostrar());
-      u.$('#rNome').focus();
-      u.$('#gateForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const nome = u.$('#rNome').value.trim(), email = u.$('#rEmail').value.trim(), senha = u.$('#rSenha').value;
-        if (nome.length < 2) { this.aviso('Escreve o teu nome.', 'erro'); u.$('#rNome').focus(); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { this.aviso('Esse email não parece válido.', 'erro'); u.$('#rEmail').focus(); return; }
-        if (senha.length < 8) { this.aviso('A senha tem de ter pelo menos 8 caracteres.', 'erro'); u.$('#rSenha').focus(); return; }
-        if (!u.$('#rTermos').checked) { this.aviso('Para criar a conta, aceita os Termos de Uso e a Política de Privacidade.', 'erro'); u.$('#rTermos').focus(); return; }
-        if (!academia) { this.aviso('Este terminal não está ligado a nenhuma academia.', 'erro'); return; }
-        const botao = u.$('#gateForm button[type=submit]');
-        botao.disabled = true;
-        this.aviso('A criar a tua conta…');
-        let r, corpo = {};
-        try {
-          r = await fetch(`${KA.sessao.NUVEM.url}/functions/v1/registo`, {
-            method: 'POST',
-            headers: { apikey: KA.sessao.NUVEM.chave, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ academia_id: academia, nome, email, senha, website: u.$('#rSite').value, termos: KA.LEGAL.versao })
-          });
-          corpo = await r.json().catch(() => ({}));
-        } catch (err) {
-          botao.disabled = false;
-          this.aviso('Sem ligação à internet.', 'erro'); return;
-        }
-        if (!r.ok) { botao.disabled = false; this.aviso(corpo.erro || `Erro ${r.status}`, 'erro'); return; }
-        if (!KA.nuvem.ligada()) KA.nuvem.guardarConfig({ academiaId: academia, academiaNome: KA.marca.nome() });
-        if (corpo.confirmar) { this.confirmarEmail(email, corpo.teste_ate, corpo.gratuito); return; }
-        this.aviso('Conta criada. A entrar…', 'ok');
-        await this.tentar(email, senha);
-        if (KA.Auth.papel()) u.toast(corpo.teste_ate ? `Bem-vindo. O teu período de teste vai até ${u.dataCurta(corpo.teste_ate)}.` : 'Bem-vindo ao Kunanga Terminal.');
+      KA.ficha.abrir({
+        legal: LEGAL_HTML,
+        entrar: () => this.mostrar(),
+        enviar: (nome, email, senha) => this.criarConta(academia, nome, email, senha),
+        /* A academia pode já ser gratuita, ou ter data para isso: o texto acompanha. */
+        aviso: () => KA.pagamentos.publico(academia).then((d) => {
+          const p = u.$('#rIntro');
+          if (!p || !d) return;
+          const breve = KA.pagamentos.gratuitoEmBreve(d.gratuito_desde || null);
+          if (d.gratuito) p.textContent = 'O terminal é gratuito: sem cartão e sem mensalidade.';
+          else if (breve) p.textContent = `Tens ${d.teste_dias} dias com o terminal completo, sem cartão. A ${u.dataLonga(breve)} passa a ser gratuito.`;
+        }).catch(() => {})
       });
+    },
+
+    /** O último passo da ficha: valida e cria a conta no servidor. */
+    async criarConta(academia, nome, email, senha) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { this.aviso('Esse email não parece válido.', 'erro'); u.$('#rEmail').focus(); return; }
+      if (senha.length < 8) { this.aviso('A senha tem de ter pelo menos 8 caracteres.', 'erro'); u.$('#rSenha').focus(); return; }
+      if (!u.$('#rTermos').checked) { this.aviso('Para criar a conta, aceita os Termos de Uso e a Política de Privacidade.', 'erro'); u.$('#rTermos').focus(); return; }
+      if (!academia) { this.aviso('Este terminal não está ligado a nenhuma academia.', 'erro'); return; }
+      const botao = u.$('#gateForm button[type=submit]');
+      botao.disabled = true;
+      this.aviso('A criar a tua conta…');
+      let r, corpo = {};
+      try {
+        r = await fetch(`${KA.sessao.NUVEM.url}/functions/v1/registo`, {
+          method: 'POST',
+          headers: { apikey: KA.sessao.NUVEM.chave, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ academia_id: academia, nome, email, senha, website: u.$('#rSite').value, termos: KA.LEGAL.versao })
+        });
+        corpo = await r.json().catch(() => ({}));
+      } catch (err) {
+        botao.disabled = false;
+        this.aviso('Sem ligação à internet.', 'erro'); return;
+      }
+      if (!r.ok) { botao.disabled = false; this.aviso(corpo.erro || `Erro ${r.status}`, 'erro'); return; }
+      if (!KA.nuvem.ligada()) KA.nuvem.guardarConfig({ academiaId: academia, academiaNome: KA.marca.nome() });
+      KA.ficha.guardar();
+      if (corpo.confirmar) { this.confirmarEmail(email, corpo.teste_ate, corpo.gratuito); return; }
+      this.aviso('Conta criada. A entrar…', 'ok');
+      await this.tentar(email, senha);
+      if (KA.Auth.papel()) u.toast(corpo.teste_ate ? `Bem-vindo. O teu período de teste vai até ${u.dataCurta(corpo.teste_ate)}.` : 'Bem-vindo ao Kunanga Terminal.');
     },
 
     /** Enquanto o link de confirmação é lido: o ecrã de entrada, sem formulário. */
@@ -14865,7 +15487,7 @@ var qrcode = function() {
       const s = st.root.sessao || {};
       if (s.papel !== 'aluno' || s.bloqueado) return;
       if (KA.Store.get(this.chave())) return;
-      setTimeout(() => this.abrir(), 450);
+      if (!u.$('#boasVindas')) KA.boasVindas.mostrar(() => this.abrir());
     },
 
     abrir() {
@@ -18172,7 +18794,7 @@ var qrcode = function() {
     if (m.meta >= 80)
       return 'Excelente consistência esta semana. Mantém o ritmo e documenta todas as operações.';
     if (m.consistencia >= 60)
-      return `Estiveste ativa em ${m.consistencia}% dos últimos 30 dias. Falta pouco para a rotina deixar de exigir esforço.`;
+      return `Tiveste atividade em ${m.consistencia}% dos últimos 30 dias. Falta pouco para a rotina deixar de exigir esforço.`;
     return 'A semana ainda tem margem. Uma sessão de backtesting e dois registos aproximam-te da meta.';
   }
 
@@ -18213,6 +18835,56 @@ var qrcode = function() {
     return html;
   }
 
+  /** Sem operações, o topo do painel diz por onde começar, conforme a ficha do registo. */
+  function comecar() {
+    const onde = ((st.db.perfil || {}).ficha || {}).plataforma;
+    const liga = ['MT5', 'MT4', 'cTrader', 'NinjaTrader'].includes(onde);
+    const importa = ['Tradovate', 'TradingView'].includes(onde);
+    const [titulo, texto, botao, ir] = liga
+      ? [`Liga o teu ${onde} ao journal.`, 'Cria a conta de trading, instala o robô e as operações fechadas passam a entrar sozinhas.', `Ligar o ${onde}`, 'contas']
+      : importa
+        ? [`Traz o teu histórico do ${onde}.`, 'Exporta o ficheiro na plataforma e importa-o no journal. As operações entram todas de uma vez.', 'Importar histórico', 'journal']
+        : ['Regista a primeira operação.', 'O painel enche-se com os teus números: resultado, taxa de acerto e a curva da conta.', 'Abrir o journal', 'journal'];
+    return `<section class="abertura ab-inicio">
+      <h3>${u.esc(titulo)}</h3>
+      <p class="ab-msg">${u.esc(texto)}</p>
+      <div class="row"><button class="btn pri" data-ir="${ir}">${u.esc(botao)}</button>
+        <button class="btn ghost" data-acao="checkin">Registar o dia</button></div>
+    </section>`;
+  }
+
+  /** O topo do painel: o resultado em grande e os três números que o explicam. */
+  function abertura(m, res, nv) {
+    if (!res.n) return comecar();
+    const ganhos = res.lista.filter((t) => (t.r || 0) > 0), perdas = res.lista.filter((t) => (t.r || 0) < 0);
+    const acerto = Math.round(ganhos.length / res.n * 100);
+    const g = u.media(ganhos, (t) => t.r), p = Math.abs(u.media(perdas, (t) => t.r));
+    const maior = Math.max(g, p) || 1, C = 2 * Math.PI * 30;
+    const dias = Array.from({ length: 14 }, (_, i) => st.atividade(u.diasAtras(13 - i)).ativo);
+    return `<section class="abertura">
+      <p class="ab-rot">Resultado acumulado${ui.info('Soma de todas as operações em múltiplos de risco (R). 1R é o que arriscas por operação. Pensar em R, e não em kwanzas, mantém a cabeça no processo.'
+        + (res.fonte === 'conta' ? ' Com a conta ligada, usa os números que a conta confirmou, os mesmos da Análise e das Contas.' : ''))}</p>
+      <div class="ab-num ${res.rTotal >= 0 ? 'win' : 'loss'}" data-conta>${u.R(res.rTotal)}</div>
+      <p class="ab-sub">${u.plural(res.n, 'operação', 'operações')} · ${u.R(res.expectativa)} por operação${res.fonte === 'conta' ? ' · pela conta' : ''} · nível ${u.esc(nv.nome)}</p>
+      <p class="ab-msg">${u.esc(mensagem(m))}</p>
+    </section>
+    <div class="ab-tres">
+      <article class="ab-cartao"><h3>Taxa de acerto${ui.info('Percentagem de operações fechadas com resultado positivo. Sozinha não diz se ganhas: lê-a com o ganho e a perda médios.')}</h3>
+        <div class="ab-linha"><svg class="ab-anel" viewBox="0 0 76 76" aria-hidden="true">
+            <circle cx="38" cy="38" r="30" fill="none" stroke="var(--panel-3)" stroke-width="8"/>
+            <circle cx="38" cy="38" r="30" fill="none" stroke="var(--brand-lt)" stroke-width="8" stroke-linecap="round"
+              stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - acerto / 100)).toFixed(1)}" transform="rotate(-90 38 38)"/></svg>
+          <div><div class="val" data-conta>${acerto}%</div><p>${ganhos.length} de ${res.n} com ganho</p></div></div></article>
+      <article class="ab-cartao"><h3>Ganho e perda médios${ui.info('Quanto ganhas, em média, quando ganhas, e quanto perdes quando perdes. Perdas acima de 1R querem dizer que o stop não foi respeitado.')}</h3>
+        <div class="ab-barras">
+          <div><span class="bar win"><i style="width:${(g / maior * 100).toFixed(1)}%"></i></span><b>${u.R(g)}</b></div>
+          <div><span class="bar loss"><i style="width:${(p / maior * 100).toFixed(1)}%"></i></span><b>${u.R(-p)}</b></div></div></article>
+      <article class="ab-cartao"><h3>Prática${ui.info('Dias seguidos com estudo, backtesting ou operações. As faixas são os últimos 14 dias.')}</h3>
+        <div class="ab-linha"><div><div class="val" data-conta>${m.streakEstudo}</div><p>${m.streakEstudo === 1 ? 'dia seguido' : 'dias seguidos'}</p></div>
+          <div class="ab-dias" aria-hidden="true">${dias.map((d, i) => `<i class="${d ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div></div></article>
+    </div>`;
+  }
+
   KA.views.dashboard = {
     titulo: 'Dashboard',
     sub: () => 'Onde estás hoje, em números que tu próprio registaste.',
@@ -18231,21 +18903,9 @@ var qrcode = function() {
         { rotulo: 'Sessões de backtesting', valor: m.sessoes, icone: 'backtest',
           dica: 'Cada sessão é um bloco de repetições da mesma estratégia, testada sem dinheiro real.',
           nota: `${st.estatSessoes().operacoes} operações simuladas` },
-        { rotulo: 'Operações registadas', valor: m.trades, icone: 'trend',
-          dica: 'Operações reais documentadas no journal, com contexto e revisão.',
-          nota: m.trades ? `${u.fmt(m.winRate, 0)}% com resultado positivo` : 'nenhuma ainda' },
-        { rotulo: 'Resultado acumulado', valor: u.R(res.rTotal), icone: 'trend',
-          cor: res.rTotal >= 0 ? 'win' : 'loss',
-          dica: 'Soma de todas as operações em múltiplos de risco (R). 1R é o que arriscas por operação. Pensar em R, e não em kwanzas, mantém a cabeça no processo.'
-            + (res.fonte === 'conta' ? ' Com a conta ligada, usa os números que a conta confirmou, os mesmos da Análise e das Contas.' : ''),
-          nota: res.n ? `${u.R(res.expectativa)} por operação${res.fonte === 'conta' ? ' · pela conta' : ''}` : '—' },
         { rotulo: 'Horas de prática', valor: u.fmt(m.horas, 0), sufixo: 'h', icone: 'clock',
           dica: 'Tempo de trabalho deliberado: estudo, backtesting, revisão. Ver o mercado passar não conta.',
-          nota: `${u.fmt(m.semana.horas, 0)}h esta semana` },
-        { rotulo: 'Meta semanal', valor: m.meta, sufixo: '%', icone: 'target',
-          cor: m.meta >= 80 ? 'win' : '',
-          dica: 'Média das três metas da semana: horas de prática, operações registadas e sessões de backtesting.',
-          nota: `${m.semana.trades} operações · ${m.semana.sessoes} sessões` }
+          nota: `${u.fmt(m.semana.horas, 0)}h esta semana` }
       ].map(ui.kpi).join('');
 
       const recado = st.notaFixada();
@@ -18306,16 +18966,9 @@ var qrcode = function() {
         </section>`;
       })()}
 
-      <section class="pace">
-        <div class="streak">
-          <div class="n">${m.streakEstudo}</div>
-          <div class="u">dias seguidos de prática</div>
-        </div>
-        <div class="msg">
-          <div class="eyebrow">Ritmo atual · nível ${u.esc(nv.nome)}</div>
-          <p>${u.esc(mensagem(m))}</p>
-        </div>
-      </section>
+      ${abertura(m, res, nv)}
+
+      <div class="kpis k3 mt-4">${kpis}</div>
 
       <section class="panel mt-4">
         <div class="phead"><h3>Trader Diagnostics</h3><span class="tag b">15 perguntas</span></div>
@@ -18325,8 +18978,6 @@ var qrcode = function() {
           <a class="btn sm pri push" href="https://www.kunangacourse.com/diagnostico" target="_blank" rel="noopener">Fazer o diagnóstico</a>
         </div>
       </section>
-
-      <div class="kpis k6 mt-4">${kpis}</div>
 
       <div class="grid g-main mt-4">
         ${(() => {
@@ -19399,7 +20050,7 @@ var qrcode = function() {
       const s = aberta();
       if (!s) return `${st.db.sessoes.length} sessões registadas`;
       const e = st.estatSessao(s);
-      return `${e.n} repetição${e.n === 1 ? '' : 'ões'} · ${u.R(e.r)}`;
+      return `${u.plural(e.n, 'repetição', 'repetições')} · ${u.R(e.r)}`;
     },
     acoes: () => aberta() ? '' :
       `<button class="btn pri" data-acao="nova">${u.icon('plus')}Nova sessão</button>`,
@@ -20139,7 +20790,7 @@ var qrcode = function() {
         const nr = (m.regras || []).length, nv = (m.vetos || []).length;
         const imgs = [(m.imagens || {}).exemplo, (m.imagens || {}).contra].filter(Boolean).length;
         const partes = [];
-        if (nr) partes.push(`<span class="tag g">${nr} condição${nr === 1 ? '' : 'ões'} de entrada</span>`);
+        if (nr) partes.push(`<span class="tag g">${u.plural(nr, 'condição', 'condições')} de entrada</span>`);
         if (nv) partes.push(`<span class="tag w">${nv} veto${nv === 1 ? '' : 's'}</span>`);
         if (m.rr) partes.push(`<span class="tag">mínimo ${u.esc(m.rr)}</span>`);
         if (imgs) partes.push(`<span class="tag b">${u.icon('image', 12)} ${imgs}</span>`);
@@ -20737,6 +21388,13 @@ var qrcode = function() {
         ${hero}
         <div class="mt-4">${objetivo}</div>
 
+        ${st.eTrader(st.db) ? `<div class="mt-4">${ui.panel({
+          titulo: 'A tua ficha',
+          acoes: '<button class="btn sm ghost" data-acao="ficha">Mudar</button>',
+          corpo: KA.ficha.resumo(p.ficha) ? `<div class="dl">${KA.ficha.resumo(p.ficha)}</div>`
+            : '<p class="small">Diz como operas e em que plataforma, para o terminal te mostrar por onde começar.</p>'
+        })}</div>` : ''}
+
         <div class="grid g-2 mt-4">
           ${st.eTrader(st.db) ? '' : (() => {
             const pr = KA.programa.progresso(st.db);
@@ -20868,6 +21526,7 @@ var qrcode = function() {
         if (c) KA.certificado.abrir(c, st.db);
         return;
       }
+      if (nome === 'ficha')    return KA.ficha.editar();
       if (nome === 'senha')    return this.mudarSenha();
       if (nome === 'editar')   return this.editar();
       if (nome === 'exportar') return this.exportar();
@@ -22590,6 +23249,8 @@ var qrcode = function() {
   }
 
   KA.views.ligar = {
+    /** Os passos, também usados nas páginas públicas (guias/gerar.mjs). */
+    plataformas: PLATAFORMAS,
     titulo: 'Ligar conta',
     sub: () => 'Passo a passo para MT5, MT4, cTrader e NinjaTrader',
 
@@ -22822,6 +23483,7 @@ var qrcode = function() {
     /** Chamado depois da entrada. */
     arrancar() {
       const s = st.root.sessao;
+      KA.ficha.aplicar();
       const inicial = s.papel === 'mentor' && !s.alunoId ? 'painel' : s.bloqueado ? this.vistaBloqueado() : 'dashboard';
       this.pintarMenu();
       if (!this._ligado) { this.ligarEventos(); this._ligado = true; }
@@ -22992,6 +23654,7 @@ var qrcode = function() {
 
       // Sem isto, cada filtro escrito atirava a página para o topo.
       main.scrollTop = this._entrada ? 0 : scroll;
+      if (this._entrada) KA.movimento.entrar(el);
       this._entrada = false;
     },
 

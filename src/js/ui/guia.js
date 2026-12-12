@@ -171,7 +171,7 @@
       const s = st.root.sessao || {};
       if (s.papel !== 'aluno' || s.bloqueado) return;
       if (KA.Store.get(this.chave())) return;
-      setTimeout(() => this.abrir(), 450);
+      if (!u.$('#boasVindas')) KA.boasVindas.mostrar(() => this.abrir());
     },
 
     abrir() {

@@ -60,7 +60,7 @@
   ]
 }
 </script>
-<!-- Banner de cookies: o Google Fonts e as animações do cdnjs só carregam se a pessoa aceitar. -->
+<!-- Banner de cookies: o Google Fonts só carrega se a pessoa aceitar. -->
 <script>%%CONSENTIMENTO%%</script>
 <style>
 :root {
@@ -78,7 +78,7 @@
   :root:not([data-tema="escuro-fixo"]) { }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; }
@@ -307,34 +307,7 @@ a { text-underline-offset: .2em; }
 .feed li .r small { display: block; font-size: 12px; font-weight: 600; text-align: right; }
 .feed li .r small.ok { color: var(--brand-2); } .feed li .r small.dif { color: #F5B544; }
 
-/* As plataformas de onde as operações vêm. */
-.plataformas { padding: 34px 0; border-bottom: 1px solid var(--line); }
-.plataformas .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 40px; }
-.plataformas p { font-size: 14.5px; color: var(--faint); max-width: 22ch; line-height: 1.4; }
-.plataformas ul { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 34px; align-items: center; }
-.plataformas li { font-size: clamp(17px, 1.6vw, 21px); font-weight: 650; letter-spacing: -.02em; color: rgba(243, 245, 250, .62); transition: color .2s; }
-.plataformas li:hover { color: var(--ink); }
-.plataformas li small { font-weight: 500; font-size: max(12px, .7em); color: var(--faint); margin-left: 4px; }
-
-/* A vitrine com separadores. */
-.vitrine { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
-.v-abas { display: grid; gap: 8px; }
-.v-aba { position: relative; overflow: hidden; text-align: left; padding: 18px 20px; border-radius: 14px; border: 1px solid transparent; background: none; color: var(--mute);
-  font: inherit; cursor: pointer; display: grid; grid-template-columns: 36px 1fr; gap: 4px 14px; transition: background .2s, border-color .2s, color .2s; }
-.v-aba:hover { background: rgba(255, 255, 255, .03); color: var(--ink); }
-.v-aba .ic { grid-row: span 2; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .05); color: var(--mute); }
-.v-aba b { font-size: 17px; color: var(--ink); font-weight: 650; }
-.v-aba span.d { font-size: 14.5px; line-height: 1.5; display: none; }
-.v-aba[aria-selected="true"] { background: var(--panel); border-color: rgba(1, 215, 249, .28); color: var(--mute); }
-.v-aba[aria-selected="true"] .ic { background: rgba(1, 215, 249, .12); color: var(--brand-2); }
-.v-aba[aria-selected="true"] span.d { display: block; }
-.v-aba .prog { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: linear-gradient(90deg, var(--brand), var(--brand-2)); transform: scaleX(0); transform-origin: left; }
-.v-palco { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); aspect-ratio: 2040 / 1290; background: var(--panel);
-  box-shadow: 0 30px 90px -30px rgba(0, 0, 0, .9); }
-.v-palco figure { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease, transform .7s cubic-bezier(.22, 1, .36, 1); transform: scale(1.02); }
-.v-palco figure.on { opacity: 1; transform: none; }
-.v-palco img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
-.tambem { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px 26px; color: var(--mute); font-size: 15.5px; align-items: center; }
+.tambem { margin-top: 44px; display: flex; flex-wrap: wrap; gap: 10px 26px; color: var(--mute); font-size: 15.5px; align-items: center; justify-content: center; }
 .tambem b { color: var(--ink); font-weight: 600; margin-right: 4px; }
 .tambem span { display: inline-flex; align-items: center; gap: 8px; }
 .tambem svg { color: var(--brand-2); }
@@ -359,10 +332,6 @@ a { text-underline-offset: .2em; }
   .dor .grelha, .func, .planos, .passos, .quem, .inclui, .pacotes-g { grid-template-columns: 1fr; }
   .plano.melhor { order: -1; }
   .dor article { grid-template-columns: 1fr; gap: 8px; }
-  .vitrine { grid-template-columns: 1fr; }
-  .v-abas { grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
-  .v-aba { scroll-snap-align: start; }
-  .v-aba span.d { display: none !important; }
   .feed { position: relative; left: auto; bottom: auto; width: 100%; margin-top: 14px; }
   .pac.vip { grid-column: auto; }
   .proc-linha { display: none; }
@@ -381,17 +350,209 @@ a { text-underline-offset: .2em; }
   .nav .btn.pri { padding: 10px 14px; font-size: 14px; white-space: nowrap; }
   .hero .ctas .btn { width: 100%; }
 }
+
+/* ==========================================================================
+   MOVIMENTO (o código está em movimento.js)
+   ========================================================================== */
+:root { --suave: cubic-bezier(.22, 1, .36, 1); }
+
+/* Palavras que saem do desfoque. Sem JavaScript, o título está sempre nítido. */
+.pal { display: inline-block; }
+.desfocado .pal { opacity: 0; filter: blur(14px); transform: translateY(.28em); }
+.desfocado.nitido .pal { opacity: 1; filter: blur(0); transform: none;
+  transition: opacity .7s var(--suave), filter .8s var(--suave), transform .8s var(--suave); transition-delay: calc(var(--n) * 55ms); }
+.espera { opacity: 0; }
+
+/* A moldura de seleção: quatro losangos nos cantos, como no padrão. */
+em.serif { position: relative; display: inline-block; padding: .02em .14em .08em; margin: 0 -.04em; }
+em.serif::before { content: ""; position: absolute; inset: 0; border: 1.5px solid rgba(1, 215, 249, .55); background: rgba(1, 215, 249, .05); }
+em.serif::after { content: ""; position: absolute; inset: -6px; pointer-events: none;
+  --l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 0l6 6-6 6-6-6z' fill='%2301D7F9'/%3E%3C/svg%3E");
+  background: var(--l) 0 0 / 12px 12px no-repeat, var(--l) 100% 0 / 12px 12px no-repeat, var(--l) 0 100% / 12px 12px no-repeat, var(--l) 100% 100% / 12px 12px no-repeat; }
+em.roda { display: inline-grid; justify-items: center; justify-content: center; box-sizing: content-box; white-space: nowrap; transition: width .6s var(--suave), opacity .7s var(--suave), filter .8s var(--suave), transform .8s var(--suave); }
+em.roda .fr { grid-area: 1 / 1; opacity: 0; filter: blur(12px); transform: translateY(.3em); transition: opacity .5s var(--suave), filter .6s var(--suave), transform .6s var(--suave); }
+em.roda .fr.on { opacity: 1; filter: blur(0); transform: none; transition-delay: .06s; }
+em.roda .fr.sai { transform: translateY(-.3em); }
+
+/* O topo: paisagens de Angola e peças de vidro por cima */
+.nav { position: fixed; left: 0; right: 0; }
+.hero { padding-top: clamp(116px, 16vh, 180px); }
+.final { position: relative; isolation: isolate; overflow: hidden; }
+#pano { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent); }
+.hero { background: none; }
+.hero::before { content: none; }
+.paisagem { position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 1240px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent); mask-image: linear-gradient(180deg, #000 58%, transparent); }
+.paisagem picture { position: absolute; inset: -24px; opacity: 0; transition: opacity 1.8s ease; }
+.paisagem picture.on { opacity: 1; }
+.paisagem img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: translate3d(var(--px, 0), var(--py, 0), 0) scale(1.02); transition: transform 1.2s var(--suave); }
+.paisagem::after { content: ""; position: absolute; inset: 0; background: radial-gradient(54% 46% at 50% 31%, rgba(6, 10, 20, .7), rgba(6, 10, 20, .62) 60%, rgba(6, 10, 20, 0) 100%); }
+
+/* Vidro. Aqui está a base, que serve a todos os navegadores: desfoque, brilho na aresta e luz por dentro.
+   No Chrome e no Edge, o movimento.js acrescenta a refração: a imagem dobra-se junto à borda. */
+.vidro { --tinta: rgba(9, 18, 40, .34);
+  background: linear-gradient(165deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .03) 38%, rgba(1, 215, 249, .07)), var(--tinta);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  border: 0; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5), inset 0 0 0 1px rgba(255, 255, 255, .15), inset 0 -14px 26px -18px rgba(1, 215, 249, .55), 0 20px 50px -24px rgba(0, 0, 0, .8); }
+@media (prefers-reduced-transparency: reduce) { .vidro { --tinta: #0C1426; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+.nav.vidro { --tinta: rgba(8, 15, 33, .56); top: 12px; left: max(12px, calc(50% - 620px)); right: max(12px, calc(50% - 620px)); border-radius: 22px; transition: background .3s; }
+.nav.vidro .wrap { height: 62px; width: 100%; padding: 0 12px 0 18px; max-width: none; }
+.nav.vidro.com-fundo { --tinta: rgba(8, 14, 30, .62); }
+.nav .links a, .nav .marca small { color: rgba(243, 245, 250, .92); }
+.nav.vidro:not(.com-fundo) { --tinta: rgba(8, 15, 33, .64); }
+em.vidro { --tinta: rgba(5, 12, 30, .46); border-radius: 26px; padding: .06em .3em .12em; margin-top: .14em; }
+em.vidro::before, em.vidro::after { content: none; }
+.btn.sec.vidro { --tinta: rgba(9, 18, 40, .28); }
+.btn.sec.vidro:hover { --tinta: rgba(10, 98, 228, .34); }
+.lugar.vidro { --tinta: rgba(8, 15, 33, .56); }
+.lugar { display: inline-flex; align-items: center; gap: 2px; margin-top: 22px; padding: 4px 8px 4px 18px; border-radius: 99px; font-size: 14px; color: var(--ink); }
+.lugar span { margin-right: 8px; }
+.lugar button { width: 30px; height: 34px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.lugar button::before { content: ""; width: 9px; height: 9px; rotate: 45deg; border: 1.5px solid #fff; transition: background .3s; }
+.lugar button[aria-pressed="true"]::before { background: var(--brand-2); border-color: var(--brand-2); }
+.hero .lead { color: rgba(236, 241, 250, .92); } .hero .nota { color: rgba(236, 241, 250, .8); }
+.hero-img .ecra.vidro { padding: 14px 14px 0; border-radius: 28px 28px 0 0; overflow: visible; }
+.hero-img .ecra.vidro img { border-radius: 15px 15px 0 0; display: block; }
+.feed.vidro { --tinta: rgba(8, 15, 33, .58); border-radius: 22px; }
+.feed li { background: rgba(255, 255, 255, .07); }
+.creditos { flex-basis: 100%; } .creditos a { text-decoration: underline; }
+
+.hero-txt { text-align: center; display: grid; justify-items: center; }
+.hero h1 { max-width: 19ch; margin-top: 0; font-size: clamp(38px, 5.7vw, 76px); }
+.hero .lead { max-width: 54ch; }
+.hero .ctas { justify-content: center; }
+.hero-img .ecra { transform-origin: 50% 100%; will-change: transform; }
+@media (max-width: 620px) { #pano { opacity: .42; } .hero { padding-top: 116px; } .paisagem { height: 1060px; } .paisagem::after { background: linear-gradient(180deg, rgba(6, 10, 20, .3), rgba(6, 10, 20, .6) 14%, rgba(6, 10, 20, .6) 62%, rgba(6, 10, 20, .2)); }
+  .nav.vidro { top: 8px; left: 8px; right: 8px; border-radius: 18px; } .nav.vidro .wrap { height: 56px; padding: 0 8px 0 12px; } em.vidro { border-radius: 18px; } .hero-img .ecra.vidro { padding: 8px 8px 0; border-radius: 20px 20px 0 0; } }
+
+.nav .links { position: relative; }
+.nav .links a.on { color: var(--ink); }
+.nav .traco { position: absolute; left: 0; bottom: -6px; height: 2px; width: 0; opacity: 0; background: linear-gradient(90deg, var(--brand), var(--brand-2)); transition: transform .5s var(--suave), width .5s var(--suave), opacity .3s; }
+
+/* As plataformas */
+.plataformas { display: block; padding: clamp(64px, 8vw, 104px) 0; border-bottom: 0; }
+.plataformas .wrap { display: block; }
+.plataformas .cab p { max-width: 60ch; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.6; color: var(--mute); }
+.plataformas ul.calha { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.plataformas .calha li { position: relative; overflow: hidden; border-radius: 22px; border: 1px solid var(--line); background: var(--panel); font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--ink); }
+.calha button { display: grid; place-items: center; width: 100%; height: 104px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pl-ic { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 17px; font-weight: 700; font-size: 21px; letter-spacing: -.05em; color: #fff; background: linear-gradient(150deg, #1B6FEF, #0747AE); transition: transform .5s var(--suave), filter .4s, background .4s; }
+.pl-ic svg { width: 30px; height: 30px; }
+.pl-txt { padding: 0 22px 22px; }
+.pl-txt h3 { font-size: 24px; letter-spacing: -.025em; }
+.pl-txt .est { display: inline-block; margin-top: 8px; font-size: 13.5px; font-weight: 600; color: var(--brand-2); }
+.pl-txt .est.teste { color: #F7B955; } .pl-txt .est.ficheiro { color: var(--mute); }
+.pl-txt p { margin-top: 8px; font-size: 15.5px; line-height: 1.55; color: var(--mute); max-width: none; }
+.pl-txt a { display: inline-block; margin-top: 12px; padding: 6px 0; font-weight: 600; font-size: 15px; text-decoration-color: var(--brand-2); }
+@media (min-width: 861px) {
+  .plataformas ul.calha.viva { display: flex; height: 300px; gap: 10px; align-items: stretch; }
+  .calha.viva li { flex: 1 1 0; min-width: 0; transition: flex-grow .7s var(--suave), background .4s, border-color .4s; }
+  .calha.viva li.on { flex-grow: 5.4; background: linear-gradient(150deg, rgba(10, 98, 228, .34), var(--panel) 62%); border-color: rgba(1, 215, 249, .42); }
+  .calha.viva li::after { content: ""; position: absolute; right: -30px; bottom: -30px; width: 190px; height: 190px; border-radius: 50%; background: rgba(1, 215, 249, .22); opacity: 0; transition: opacity .6s;
+    -webkit-mask: var(--padrao) 0 0 / 40px 40px repeat; mask: var(--padrao) 0 0 / 40px 40px repeat; pointer-events: none; }
+  .calha.viva li.on::after { opacity: 1; }
+  .calha.viva button { position: absolute; inset: 0; height: 100%; z-index: 1; }
+  .calha.viva button::after { content: attr(data-nome); position: absolute; left: 4px; right: 4px; bottom: 26px; font-size: 13px; font-weight: 600; color: var(--mute); transition: opacity .2s; }
+  .calha.viva li.on button::after { opacity: 0; }
+  .calha.viva li.on button { place-items: start; padding: 24px; pointer-events: none; }
+  .calha.viva li:not(.on) .pl-ic { filter: grayscale(1) brightness(.62); transform: scale(.88); }
+  .calha.viva .pl-txt { position: absolute; left: 24px; bottom: 22px; width: 350px; padding: 0; opacity: 0; filter: blur(10px); transform: translateY(14px); transition: opacity .2s, filter .2s, transform .2s; }
+  .calha.viva li.on .pl-txt { opacity: 1; filter: blur(0); transform: none; z-index: 2; transition: opacity .5s .22s, filter .6s .22s, transform .6s var(--suave) .22s; }
+}
+@media (max-width: 860px) {
+  .plataformas ul.calha { grid-template-columns: 1fr; }
+  .calha.viva button { align-content: center; place-items: center start; height: 76px; padding: 0 16px; grid-template-columns: auto 1fr auto; gap: 14px; }
+  .calha .pl-ic, .calha button::before, .calha button::after { grid-row: 1; }
+  .calha button::after { content: "+"; font-size: 24px; color: var(--brand-2); grid-column: 3; }
+  .calha button::before { content: attr(data-nome); grid-column: 2; font-weight: 600; font-size: 18px; text-align: left; justify-self: start; }
+  .calha .pl-ic { width: 44px; height: 44px; font-size: 16px; border-radius: 13px; } .calha .pl-ic svg { width: 22px; height: 22px; }
+  .calha.viva li.on button::after { content: "−"; }
+  .calha.viva li .pl-txt { display: none; }
+  .calha.viva li.on .pl-txt { display: block; animation: desfoca .5s var(--suave); }
+  .calha.viva .pl-txt h3 { display: none; } .calha.viva .pl-txt .est { margin-top: 0; }
+}
+@keyframes desfoca { from { opacity: 0; filter: blur(8px); transform: translateY(8px); } }
+
+/* A cena que se desenha ao rolar */
+.dor .curva { display: block; width: 100%; height: auto; margin-bottom: 26px; overflow: visible; }
+.curva text { font-family: var(--sans); font-size: 17px; font-weight: 600; fill: var(--ink); }
+.curva .t-mute { fill: rgba(226, 232, 245, .72); font-weight: 500; }
+.c-real { fill: none; stroke: var(--brand-2); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.c-lembra { fill: none; stroke: rgba(226, 232, 245, .6); stroke-width: 2.5; stroke-dasharray: 3 9; stroke-linecap: round; }
+.c-mesa { stroke: var(--loss); stroke-width: 2; stroke-dasharray: 9 7; }
+.c-ponta { display: none; }
+.cena { height: 340vh; padding: 0; }
+.cena > .wrap { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 2.5vh, 30px); padding-top: 68px; }
+.cena .cab { margin: 0 auto; text-align: center; max-width: 900px; } .cena .cab h2 { margin: 0; font-size: clamp(26px, 3.4vw, 44px); }
+.cena .curva { flex: 0 1 auto; min-height: 0; max-height: 46vh; margin: 0; }
+.cena .c-ponta { display: block; }
+.cena [data-x] { opacity: 0; transition: opacity .5s; } .cena [data-x].on { opacity: 1; }
+.cena .c-bate { transform-box: fill-box; transform-origin: center; animation: bate 1.8s ease-out infinite; }
+@keyframes bate { from { transform: scale(.5); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+.dor.cena .grelha { display: grid; grid-template-columns: 1fr; border: 0; min-height: 150px; }
+.dor.cena article { grid-area: 1 / 1; display: block; text-align: center; max-width: 720px; margin: 0 auto; padding: 0; border: 0; opacity: 0; filter: blur(12px); transform: translateY(26px);
+  transition: opacity .4s var(--suave), filter .5s var(--suave), transform .6s var(--suave); }
+.dor.cena article.on { opacity: 1; filter: blur(0); transform: none; transition-delay: .12s; }
+.dor.cena article.foi { transform: translateY(-26px); }
+.dor.cena article b { font-size: clamp(22px, 2.6vw, 34px); margin-bottom: 10px; }
+
+/* A janela do terminal, com as seis partes à volta */
+.janela { position: relative; display: grid; grid-template-columns: 178px minmax(0, 1fr) 178px; gap: 0 54px; align-items: center; }
+.j-abas { display: contents; }
+.j-lado { display: grid; gap: 34px; grid-row: 1; } .j-lado.d { grid-column: 3; }
+.j-aba { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel);
+  color: var(--mute); font: 600 15px var(--sans); text-align: left; cursor: pointer; transition: color .25s, border-color .25s, background .25s, transform .4s var(--suave); }
+.j-aba svg { width: 19px; height: 19px; flex: none; } .j-aba:hover { color: var(--ink); border-color: rgba(255, 255, 255, .25); }
+.j-aba[aria-selected="true"] { color: #fff; background: linear-gradient(120deg, #0954C8, var(--brand)); border-color: transparent; }
+.j-lado.e .j-aba[aria-selected="true"] { transform: translateX(6px); } .j-lado.d .j-aba[aria-selected="true"] { transform: translateX(-6px); }
+.j-aba.conta::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--brand-2); transform-origin: left; animation: enche 6s linear both; }
+@keyframes enche { from { transform: scaleX(0); } }
+.j-fios { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.j-fios path { fill: none; stroke: rgba(226, 232, 245, .2); stroke-width: 1.5; } .j-fios rect { fill: #2B3A5C; transition: fill .3s; }
+.j-fios path.on { stroke: var(--brand-2); stroke-dasharray: 1; animation: traca .7s var(--suave); } .j-fios path.on + rect { fill: var(--brand-2); }
+@keyframes traca { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.j-palco { grid-column: 2; grid-row: 1; position: relative; }
+.j-palco figure { margin-bottom: 40px; }
+.j-palco img { width: 100%; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 40px 100px -40px rgba(0, 0, 0, .95), 0 0 90px -40px rgba(10, 98, 228, .9); }
+.j-palco figcaption { position: relative; width: min(560px, 94%); margin: -64px auto 0; padding: 22px 26px; border-radius: 18px; border: 1px solid rgba(1, 215, 249, .28); background: #0C1426; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .9); }
+.j-palco figcaption h3 { font-size: 22px; }
+.j-palco figcaption p { color: var(--mute); font-size: 15.5px; line-height: 1.55; margin-top: 6px; }
+.j-palco figcaption ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 14px; font-weight: 600; }
+.j-palco figcaption li { display: inline-flex; align-items: center; gap: 8px; } .j-palco figcaption li::before { content: ""; width: 7px; height: 7px; rotate: 45deg; background: var(--brand-2); }
+.viva .j-palco { display: grid; }
+.viva .j-palco figure { grid-area: 1 / 1; margin: 0; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+.viva .j-palco figure.on { opacity: 1; visibility: visible; transition: opacity .3s; z-index: 1; }
+.viva .j-palco figure.on img { animation: foca .8s var(--suave); } .viva .j-palco figure.on figcaption { animation: desfoca .7s var(--suave) .1s backwards; }
+@keyframes foca { from { filter: blur(16px) brightness(.5); transform: scale(1.015); } }
+@media (max-width: 980px) {
+  .janela { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .j-abas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px; position: relative; } .j-abas::-webkit-scrollbar { display: none; }
+  .j-lado { display: flex; gap: 8px; } .j-lado.d { grid-column: auto; } .j-aba { white-space: nowrap; } .j-lado .j-aba[aria-selected="true"] { transform: none !important; }
+  .j-palco { grid-column: 1; grid-row: 2; } .j-palco figcaption { margin-top: -22px; padding: 18px 20px; }
+  .j-palco img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 60% 0; }
+}
+
+/* O nome em grande, no fundo da página */
+.gigante { overflow: hidden; pointer-events: none; padding-top: 10px; }
+.gigante svg { display: block; width: 100%; height: auto; transform: translateY(var(--sobe, 0)); }
+footer { border-top: 0; position: relative; }
+.guias-liga { display: flex; flex-wrap: wrap; gap: 8px 22px; width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 </style>
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
 
-<header class="nav">
+<header class="nav vidro">
   <div class="wrap">
     <a class="marca" href="./"><img src="img/logo.png" alt=""><span>Kunanga Terminal<small>Kunanga Academy</small></span></a>
     <nav class="links" aria-label="Secções">
+      <a href="#plataformas">Plataformas</a>
       <a href="#funcionalidades">Funcionalidades</a>
-      <a href="#para-quem">Para quem</a>
       <a href="#pacotes">Pacotes</a>
       <a href="#planos" data-gratis="Preço">Planos</a>
       <a href="#perguntas">Perguntas</a>
@@ -404,97 +565,122 @@ a { text-underline-offset: .2em; }
 </header>
 
 <main>
-  <section class="hero padrao" style="padding-bottom:0">
-    <svg class="motivo j1" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-      <defs><linearGradient id="mcor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#01D7F9"/><stop offset="1" stop-color="#0A62E4"/></linearGradient></defs>
-      <g fill="none" stroke="url(#mcor)" stroke-width="2" stroke-linejoin="round">
-        <path d="M200 12 388 200 200 388 12 200Z"/>
-        <path d="M200 58 342 200 200 342 58 200Z" stroke-dasharray="2 9" stroke-linecap="round" stroke-width="3"/>
-        <path d="M200 96 304 200 200 304 96 200Z"/><path d="M200 132 268 200 200 268 132 200Z"/>
-      </g>
-      <path d="M200 166 234 200 200 234 166 200Z" fill="url(#mcor)"/>
-      <g fill="url(#mcor)"><circle cx="200" cy="36" r="4"/><circle cx="364" cy="200" r="4"/><circle cx="200" cy="364" r="4"/><circle cx="36" cy="200" r="4"/>
-        <circle cx="200" cy="114" r="3"/><circle cx="286" cy="200" r="3"/><circle cx="200" cy="286" r="3"/><circle cx="114" cy="200" r="3"/></g>
-    </svg>
+  <section class="hero" style="padding-bottom:0">
+    <div class="paisagem" aria-hidden="true">
+      <picture class="on"><source media="(max-width: 620px)" srcset="img/paisagens/kalandula-tel.webp"><img src="img/paisagens/kalandula.webp" alt="" fetchpriority="high" width="1920" height="1239"></picture>
+      <picture class=""><source media="(max-width: 620px)" data-srcset="img/paisagens/miradouro-tel.webp"><img data-src="img/paisagens/miradouro.webp" alt="" width="1920" height="1239"></picture>
+      <picture class=""><source media="(max-width: 620px)" data-srcset="img/paisagens/tundavala-tel.webp"><img data-src="img/paisagens/tundavala.webp" alt="" width="1920" height="1239"></picture>
+    </div>
     <div class="wrap">
-      <h1 class="a-hero">O teu journal, a tua conta e a tua análise <em class="serif">no mesmo sítio.</em></h1>
-      <p class="lead a-hero">O Kunanga Terminal é um trading journal em português. Regista cada operação, liga a conta MT5, MT4, cTrader ou NinjaTrader e vê nos teus próprios números onde ganhas e onde perdes.
+      <div class="hero-txt">
+      <h1>O teu journal, a tua conta e a tua análise <em class="serif vidro" data-frases="em português.|no telemóvel.">no mesmo sítio.</em></h1>
+      <p class="lead">O Kunanga Terminal é um trading journal em português. Regista cada operação, liga a conta MT5, MT4, cTrader ou NinjaTrader e vê nos teus próprios números onde ganhas e onde perdes.
         Se estás numa avaliação de uma mesa proprietária, sabes a cada dia quanto falta para passar e para o próximo saque.</p>
-      <div class="ctas a-hero">
+      <div class="ctas">
         <a class="btn pri" href="../#registo" data-registo><span data-gratis="Criar conta grátis">Experimentar <span data-dias>14</span> dias grátis</span></a>
-        <a class="btn sec" href="#funcionalidades">Ver como funciona</a>
+        <a class="btn sec vidro" href="#funcionalidades">Ver como funciona</a>
       </div>
-      <p class="nota a-hero" data-gratis="Crias a conta, confirmas o email e entras. Sem cartão e sem mensalidade.">Crias a conta, confirmas o email e entras. Sem cartão: no fim do teste, os teus registos continuam guardados.</p>
+      <p class="nota" data-gratis="Crias a conta, confirmas o email e entras. Sem cartão e sem mensalidade.">Crias a conta, confirmas o email e entras. Sem cartão: no fim do teste, os teus registos continuam guardados.</p>
+      <div class="lugar vidro"><span data-lugar>Quedas de Kalandula, Malanje</span><button type="button" data-paisagem="0" data-nome="Quedas de Kalandula, Malanje" aria-label="Ver a paisagem: Quedas de Kalandula, Malanje" aria-pressed="true"></button><button type="button" data-paisagem="1" data-nome="Miradouro da Lua, a sul de Luanda" aria-label="Ver a paisagem: Miradouro da Lua, a sul de Luanda" aria-pressed="false"></button><button type="button" data-paisagem="2" data-nome="Tundavala, Huíla" aria-label="Ver a paisagem: Tundavala, Huíla" aria-pressed="false"></button></div>
+      </div>
       <div class="hero-img">
-        <div class="ecra a-col"><img src="img/analise.webp" alt="A Análise do Kunanga Terminal: nota de processo, expectativa, fator de lucro, drawdown e curva de resultados" width="2040" height="1290" fetchpriority="high"></div>
-        <div class="feed" aria-label="Exemplo: operações da conta MT5 a entrar no journal">
+        <div class="ecra vidro"><img src="img/painel.webp" alt="O Painel do Kunanga Terminal: resultado acumulado, taxa de acerto, ganho e perda médios e dias de prática" width="2040" height="1290" fetchpriority="high"></div>
+        <div class="feed vidro" aria-label="Exemplo: operações da conta MT5 a entrar no journal">
           <header><span class="pulso" aria-hidden="true"></span>Conta MT5 ligada<small>exemplo</small></header>
           <ul id="feed-lista"></ul>
         </div>
-        <div class="tel j2"><img src="img/telemovel.webp" alt="O terminal no telemóvel" width="780" height="1688" loading="lazy"></div>
+        <div class="tel"><img src="img/telemovel.webp" alt="O terminal no telemóvel" width="780" height="1688" loading="lazy"></div>
       </div>
     </div>
   </section>
   <div class="orla" aria-hidden="true"></div>
-  <section class="plataformas">
+  <section class="plataformas" id="plataformas">
     <div class="wrap">
-      <p>As tuas operações entram de onde já operas.</p>
-      <ul>
-        <li>MetaTrader 5 <small>automático</small></li>
-        <li>MetaTrader 4 <small>automático</small></li>
-        <li>cTrader <small>automático</small></li>
-        <li>NinjaTrader 8 <small>automático, em teste</small></li>
-        <li>Tradovate <small>CSV</small></li>
-        <li>TradingView</li>
-        <li>CSV <small>de qualquer corretora</small></li>
+      <div class="cab">
+        <h2>As operações entram de onde já operas.</h2>
+        <p>Ligas a conta uma vez e cada posição fechada aparece no journal. Nas outras plataformas, importas o ficheiro. Nunca pedimos a senha da conta.</p>
+      </div>
+      <ul class="calha">
+        <li><button type="button" aria-label="MetaTrader 5" data-nome="MetaTrader 5"><span class="pl-ic" aria-hidden="true">5</span></button>
+          <div class="pl-txt"><h3>MetaTrader 5</h3><span class="est">Automático</span><p>Um robô que só lê o histórico envia cada posição que fechas.</p><a href="../guias/mt5/">Como ligar o MT5</a></div></li>
+        <li><button type="button" aria-label="MetaTrader 4" data-nome="MetaTrader 4"><span class="pl-ic" aria-hidden="true">4</span></button>
+          <div class="pl-txt"><h3>MetaTrader 4</h3><span class="est">Automático</span><p>O mesmo robô, para quem ainda opera no MT4.</p><a href="../guias/mt4/">Como ligar o MT4</a></div></li>
+        <li><button type="button" aria-label="cTrader" data-nome="cTrader"><span class="pl-ic" aria-hidden="true">c</span></button>
+          <div class="pl-txt"><h3>cTrader</h3><span class="est">Automático</span><p>Um cBot que só lê o histórico envia as posições fechadas.</p><a href="../guias/ctrader/">Como ligar o cTrader</a></div></li>
+        <li><button type="button" aria-label="NinjaTrader 8" data-nome="NinjaTrader 8"><span class="pl-ic" aria-hidden="true">N</span></button>
+          <div class="pl-txt"><h3>NinjaTrader 8</h3><span class="est teste">Automático, em teste</span><p>Um AddOn envia as operações fechadas. O histórico antigo importa-se por ficheiro.</p><a href="../guias/ninjatrader/">Como ligar o NinjaTrader</a></div></li>
+        <li><button type="button" aria-label="Tradovate" data-nome="Tradovate"><span class="pl-ic" aria-hidden="true">T</span></button>
+          <div class="pl-txt"><h3>Tradovate</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Exportas o relatório Performance ou Orders e importas no journal.</p><a href="../guias/importar-historico/#tradovate">Como importar</a></div></li>
+        <li><button type="button" aria-label="TradingView" data-nome="TradingView"><span class="pl-ic" aria-hidden="true">TV</span></button>
+          <div class="pl-txt"><h3>TradingView</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Exportas o histórico do painel de negociação e importas no journal.</p><a href="../guias/importar-historico/#tradingview">Como importar</a></div></li>
+        <li><button type="button" aria-label="Outra corretora" data-nome="Outra corretora"><span class="pl-ic" aria-hidden="true">%%IC_DOWNLOAD%%</span></button>
+          <div class="pl-txt"><h3>Outra corretora</h3><span class="est ficheiro">Por ficheiro CSV</span><p>Qualquer CSV com data, ativo e direção serve. O mesmo ficheiro duas vezes não duplica.</p><a href="../guias/importar-historico/#csv">Como importar</a></div></li>
       </ul>
     </div>
   </section>
 
   <section class="dor">
     <div class="wrap">
-      <div class="cab surge">
+      <div class="cab">
         <h2>Quase todos os traders sabem quanto ganharam. Poucos sabem <em class="serif">porquê.</em></h2>
       </div>
+      <svg class="curva" viewBox="0 0 1200 420" role="img" aria-label="Desenho de exemplo: a curva de uma conta, com a operação lembrada em 2R que na conta foi 1,4R, três entradas de impulso e o limite de perda de uma mesa">
+        <path class="c-lembra" d="M90 300C190 296 250 150 400 92"/>
+        <path class="c-real" d="M0 322C40 318 60 302 90 300C180 294 240 190 400 168C440 163 452 128 486 126C512 126 516 196 546 198C568 199 578 170 602 172C628 175 634 256 664 258C688 259 700 226 724 230C748 235 752 300 784 300C820 300 832 252 868 254C904 257 918 324 956 322C984 320 996 292 1022 298C1052 306 1066 372 1104 372"/>
+        <g data-x="330"><text x="414" y="88">2R, como te lembras</text></g>
+        <g data-x="400"><text x="414" y="192" class="t-mute">1,4R, na conta</text></g>
+        <g data-x="546"><rect x="539" y="191" width="14" height="14" transform="rotate(45 546 198)" fill="#F2416B"/></g>
+        <g data-x="664"><rect x="657" y="251" width="14" height="14" transform="rotate(45 664 258)" fill="#F2416B"/></g>
+        <g data-x="784"><rect x="777" y="293" width="14" height="14" transform="rotate(45 784 300)" fill="#F2416B"/></g>
+        <g data-x="600"><text x="632" y="140">três entradas logo a seguir a uma perda</text></g>
+        <g data-x="806"><line class="c-mesa" x1="640" y1="372" x2="1200" y2="372"/><text x="812" y="402" class="t-mute">limite de perda da mesa</text></g>
+        <g data-x="1096"><circle class="c-bate" cx="1104" cy="372" r="14" fill="none" stroke="#F2416B" stroke-width="3"/><circle cx="1104" cy="372" r="8" fill="#F2416B"/><text x="1200" y="342" text-anchor="end">conta fechada</text></g>
+        <g class="c-ponta"><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="#fff"/></g>
+      </svg>
       <div class="grelha">
-        <article class="surge"><b>A memória arredonda a teu favor</b><p>O ganho de ontem lembra-se em 2R; na conta foi 1,4R. Sem registo, as decisões assentam na versão de que gostas.</p></article>
-        <article class="surge"><b>As operações de impulso desaparecem</b><p>A entrada a seguir a uma perda raramente vai para o caderno. E costuma ser essa que vira o mês.</p></article>
-        <article class="surge"><b>A mesa fecha a conta por uma regra</b><p>Um dia com perda acima do limite, ou o saldo abaixo da linha móvel, chega para perder uma avaliação paga.</p></article>
+        <article><b>A memória arredonda a teu favor</b><p>O ganho de ontem lembra-se em 2R; na conta foi 1,4R. Sem registo, as decisões assentam na versão de que gostas.</p></article>
+        <article><b>As operações de impulso desaparecem</b><p>A entrada a seguir a uma perda raramente vai para o caderno. E costuma ser essa que vira o mês.</p></article>
+        <article><b>A mesa fecha a conta por uma regra</b><p>Um dia com perda acima do limite, ou o saldo abaixo da linha móvel, chega para perder uma avaliação paga.</p></article>
       </div>
     </div>
   </section>
 
   <section id="funcionalidades">
     <div class="wrap">
-      <div class="cab surge">
+      <div class="cab surge" style="text-align:center;margin-inline:auto">
         <h2>O terminal por dentro.</h2>
-        <p class="lead">Do registo de cada entrada à leitura do teu ano inteiro, em português e a funcionar no telemóvel.</p>
+        <p class="lead">Do registo de cada entrada à leitura do teu ano inteiro. As capturas são da conta de demonstração.</p>
       </div>
-      <div class="vitrine surge" data-vitrine>
-        <div class="v-abas" role="tablist" aria-label="Partes do terminal">
-          <button class="v-aba" role="tab" aria-selected="true" aria-controls="vp-0" id="va-0">
-            <span class="ic">%%IC_PAINEL%%</span><b>Painel</b>
-            <span class="d">O teu dia num olhar: dias seguidos de prática, resultado em R, horas e a meta da semana.</span><i class="prog"></i></button>
-          <button class="v-aba" role="tab" aria-selected="false" aria-controls="vp-1" id="va-1" tabindex="-1">
-            <span class="ic">%%IC_LIGAR%%</span><b>Journal e conta ligada</b>
-            <span class="d">Cada operação com plano, checklist e emoção, conferida com o que a corretora executou.</span><i class="prog"></i></button>
-          <button class="v-aba" role="tab" aria-selected="false" aria-controls="vp-2" id="va-2" tabindex="-1">
-            <span class="ic">%%IC_ANALISE%%</span><b>Análise</b>
-            <span class="d">Nota de processo, expectativa, fator de lucro, drawdown, SQN e o que corrigir primeiro.</span><i class="prog"></i></button>
-          <button class="v-aba" role="tab" aria-selected="false" aria-controls="vp-3" id="va-3" tabindex="-1">
-            <span class="ic">%%IC_COFRE%%</span><b>Avaliações e saques</b>
-            <span class="d">As regras da tua mesa, o que falta para a próxima fase e a data do próximo saque.</span><i class="prog"></i></button>
+      <div class="janela" data-janela>
+        <svg class="j-fios" aria-hidden="true" focusable="false"></svg>
+        <div class="j-abas" role="tablist" aria-label="Partes do terminal">
+          <div class="j-lado e" role="presentation">
+            <button class="j-aba" role="tab" id="ja-0" aria-controls="jp-0" aria-selected="true">%%IC_PAINEL%%Painel</button>
+            <button class="j-aba" role="tab" id="ja-1" aria-controls="jp-1" aria-selected="false">%%IC_JOURNAL%%Journal</button>
+            <button class="j-aba" role="tab" id="ja-2" aria-controls="jp-2" aria-selected="false">%%IC_ANALISE%%Análise</button>
+          </div>
+          <div class="j-lado d" role="presentation">
+            <button class="j-aba" role="tab" id="ja-3" aria-controls="jp-3" aria-selected="false">%%IC_COFRE%%Contas</button>
+            <button class="j-aba" role="tab" id="ja-4" aria-controls="jp-4" aria-selected="false">%%IC_BACKTEST%%Backtesting</button>
+            <button class="j-aba" role="tab" id="ja-5" aria-controls="jp-5" aria-selected="false">%%IC_MODELOS%%Modelos</button>
+          </div>
         </div>
-        <div class="v-palco">
-          <figure class="on" id="vp-0" role="tabpanel" aria-labelledby="va-0"><img src="img/painel.webp" alt="O Painel: dias de prática, resultado acumulado e meta semanal" width="2040" height="1290" loading="lazy"></figure>
-          <figure id="vp-1" role="tabpanel" aria-labelledby="va-1"><img src="img/journal-conta.webp" alt="O Trading Journal comparado com a conta MT5" width="2040" height="1290" loading="lazy"></figure>
-          <figure id="vp-2" role="tabpanel" aria-labelledby="va-2"><img src="img/analise.webp" alt="A Análise com a nota de processo e os indicadores" width="2040" height="1290" loading="lazy"></figure>
-          <figure id="vp-3" role="tabpanel" aria-labelledby="va-3"><img src="img/contas.webp" alt="Uma avaliação: fases, objetivo e perda máxima" width="2040" height="1290" loading="lazy"></figure>
+        <div class="j-palco">
+          <figure id="jp-0" role="tabpanel" aria-labelledby="ja-0"><img src="img/painel.webp" alt="O Painel: resultado acumulado, taxa de acerto, ganho e perda médios e dias de prática" width="2040" height="1290" loading="lazy">
+            <figcaption><h3>O resultado primeiro.</h3><p>O total em R, a taxa de acerto e o ganho e a perda médios. Por baixo, a curva, a meta da semana e o calendário de prática.</p><ul><li>Resultado em R</li><li>Meta da semana</li><li>Calendário</li></ul></figcaption></figure>
+          <figure id="jp-1" role="tabpanel" aria-labelledby="ja-1"><img src="img/journal.webp" alt="O Trading Journal com a lista de operações" width="2040" height="1290" loading="lazy">
+            <figcaption><h3>Cada operação, com o motivo.</h3><p>Plano, checklist, emoção e imagens ao lado do resultado. Com a conta ligada, vês o que difere do que escreveste.</p><ul><li>Checklist</li><li>Imagens</li><li>Conferido com a conta</li></ul></figcaption></figure>
+          <figure id="jp-2" role="tabpanel" aria-labelledby="ja-2"><img src="img/analise.webp" alt="A Análise com a nota de processo, os indicadores e a curva em R" width="2040" height="1290" loading="lazy">
+            <figcaption><h3>Diz-te o que corrigir primeiro.</h3><p>Nota de processo, expectativa, fator de lucro, drawdown e risco de ruína, calculados com as tuas operações.</p><ul><li>Nota de processo</li><li>Drawdown</li><li>Risco de ruína</li></ul></figcaption></figure>
+          <figure id="jp-3" role="tabpanel" aria-labelledby="ja-3"><img src="img/contas.webp" alt="Uma avaliação: fases, objetivo e margem até à perda máxima" width="2040" height="1290" loading="lazy">
+            <figcaption><h3>Sabes quanto falta para passar.</h3><p>As regras da tua mesa, a margem até à perda diária e máxima, e a data do próximo saque.</p><ul><li>Fases</li><li>Perda diária e máxima</li><li>Saques</li></ul></figcaption></figure>
+          <figure id="jp-4" role="tabpanel" aria-labelledby="ja-4"><img src="img/backtesting.webp" alt="O Backtesting com as sessões e o desempenho por estratégia" width="2040" height="1290" loading="lazy">
+            <figcaption><h3>Testa antes de arriscar.</h3><p>Registas cada sessão e comparas as estratégias pela média em R e pela taxa de acerto.</p><ul><li>Por estratégia</li><li>Por janela horária</li></ul></figcaption></figure>
+          <figure id="jp-5" role="tabpanel" aria-labelledby="ja-5"><img src="img/modelos.webp" alt="Os modelos operacionais com operações, acerto e resultado por operação" width="2040" height="1290" loading="lazy">
+            <figcaption><h3>As tuas regras, por escrito.</h3><p>Cada modelo tem as condições de entrada e os resultados que deu. Sabes qual podes usar e qual ainda está em teste.</p><ul><li>Condições de entrada</li><li>Validado ou em teste</li></ul></figcaption></figure>
         </div>
       </div>
       <p class="tambem surge"><b>Também incluído:</b>
-        <span>%%IC_BACKTEST_P%% Backtesting por estratégia</span>
-        <span>%%IC_MODELOS_P%% Modelos escritos</span>
         <span>%%IC_TURMA_P%% Feedback do mentor</span>
         <span>%%IC_DOWNLOAD_P%% Importação de histórico</span>
         <span>%%IC_TEL_P%% Aplicação no telemóvel</span>
@@ -647,6 +833,7 @@ a { text-underline-offset: .2em; }
   </section>
 
   <section class="final padrao">
+    <canvas id="pano" aria-hidden="true"></canvas>
     <div class="wrap">
       <h2 class="surge">Opera com os teus números à frente.</h2>
       <p class="lead surge" data-gratis="Cria a conta e usa o terminal completo, sem pagar.">Cria a conta agora e tens <span data-dias>14</span> dias com o terminal completo.</p>
@@ -657,6 +844,12 @@ a { text-underline-offset: .2em; }
 </main>
 
 <footer>
+  <div class="gigante" aria-hidden="true"><svg viewBox="0 0 1200 214" focusable="false">
+    <defs><pattern id="pmarca" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#0A2F78"/>
+      <path d="M15 1 29 15 15 29 1 15Z M15 7 23 15 15 23 7 15Z" fill="none" stroke="#01D7F9" stroke-width="1.1"/><path d="M15 12 18 15 15 18 12 15Z" fill="#01D7F9"/></pattern>
+      <linearGradient id="fmarca" x1="0" y1="0" x2="0" y2="1"><stop offset=".15" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+      <mask id="mmarca"><rect width="1200" height="214" fill="url(#fmarca)"/></mask></defs>
+    <text x="600" y="206" text-anchor="middle" textLength="1180" lengthAdjust="spacingAndGlyphs" font-family="Instrument Sans, Segoe UI, sans-serif" font-size="272" font-weight="700" fill="url(#pmarca)" mask="url(#mmarca)">KUNANGA</text></svg></div>
   <div class="wrap">
     <a class="marca" href="./"><img src="img/logo.png" alt="" style="width:26px;height:26px"><span>Kunanga Terminal</span></a>
     <span>Uma ferramenta da Kunanga Academy</span>
@@ -664,11 +857,14 @@ a { text-underline-offset: .2em; }
     <a href="../">Entrar no terminal</a>
   </div>
   <div class="wrap legal">
+    <span class="creditos">Fotografias: <a href="https://commons.wikimedia.org/wiki/File:Kalandula_waterfalls_of_the_Lucala-River_in_Malange,_Angola.JPG" rel="noopener">Quedas de Kalandula</a> e <a href="https://commons.wikimedia.org/wiki/File:Miradouro_da_Lua_(Angola).jpg" rel="noopener">Miradouro da Lua</a>, de Paulo César Santos (domínio público); <a href="https://commons.wikimedia.org/wiki/File:Tundavala_Gap_sunset.jpg" rel="noopener">Tundavala</a>, de tim kubacki (<a href="https://creativecommons.org/licenses/by/2.0/deed.pt" rel="noopener">CC BY 2.0</a>). Recortámos as fotografias e mudámos a cor.</span>
+    <span class="guias-liga"><a href="../guias/">Guias</a><a href="../guias/mt5/">Ligar o MT5</a><a href="../guias/mt4/">Ligar o MT4</a><a href="../guias/ctrader/">Ligar o cTrader</a><a href="../guias/ninjatrader/">Ligar o NinjaTrader</a><a href="../guias/importar-historico/">Importar histórico</a></span>
     <a href="../termos/">Termos de Uso</a><a href="../privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
     <p class="risco">Fazer trading envolve risco de perder dinheiro. O terminal é uma ferramenta de registo e análise, e nada aqui é aconselhamento financeiro.</p>
   </div>
 </footer>
 
+<script src="movimento.js?%%V_MOV%%"></script>
 <script>
 (function () {
   'use strict';
@@ -706,42 +902,7 @@ a { text-underline-offset: .2em; }
     }).join('');
   document.querySelectorAll('[data-sociais]').forEach(function (el) { if (htmlRedes) el.innerHTML = htmlRedes; else el.remove(); });
 
-  // A vitrine: muda de separador sozinha até a pessoa escolher um.
-  var abas = [].slice.call(document.querySelectorAll('.v-aba'));
-  var figuras = [].slice.call(document.querySelectorAll('.v-palco figure'));
-  var atual = 0, automatico = true, relogio = null;
-  var calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function mostrar(i, foco) {
-    atual = i;
-    abas.forEach(function (a, j) {
-      var on = j === i;
-      a.setAttribute('aria-selected', on ? 'true' : 'false');
-      a.tabIndex = on ? 0 : -1;
-      var pr = a.querySelector('.prog');
-      pr.style.transition = 'none'; pr.style.transform = 'scaleX(0)';
-      if (on && automatico && !calmo) { void pr.offsetWidth; pr.style.transition = 'transform 6s linear'; pr.style.transform = 'scaleX(1)'; }
-    });
-    figuras.forEach(function (f, j) { f.classList.toggle('on', j === i); });
-    if (foco) abas[i].focus();
-  }
-  function seguinte() { mostrar((atual + 1) % abas.length); }
-  function parar() { automatico = false; clearInterval(relogio); }
-  abas.forEach(function (a, i) {
-    a.addEventListener('click', function () { parar(); mostrar(i); });
-    a.addEventListener('keydown', function (e) {
-      var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-      if (!d) return;
-      e.preventDefault(); parar(); mostrar((i + d + abas.length) % abas.length, true);
-    });
-  });
-  if (abas.length && !calmo && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        clearInterval(relogio);
-        if (e.isIntersecting && automatico) { mostrar(atual); relogio = setInterval(seguinte, 6000); }
-      });
-    }, { threshold: .4 }).observe(document.querySelector('[data-vitrine]'));
-  }
+  var calmo = window.KTMov ? KTMov.calmo : true;
 
   // Operações de exemplo a entrar no journal, como chegam da conta MT5.
   var OPS = [
@@ -764,7 +925,7 @@ a { text-underline-offset: .2em; }
   function entra() {
     var li = linhaOp(OPS[k % OPS.length]); k++;
     lista.insertBefore(li, lista.firstChild);
-    if (window.gsap && !calmo) gsap.from(li, { y: -14, opacity: 0, duration: .55, ease: 'power3.out' });
+    if (!calmo) KTMov.entrar(li, 0, -14);
     var ponto = document.querySelector('.pulso');
     if (ponto && !calmo) { ponto.classList.remove('bate'); void ponto.offsetWidth; ponto.classList.add('bate'); }
     while (lista.children.length > 4) lista.removeChild(lista.lastChild);
@@ -842,76 +1003,21 @@ a { text-underline-offset: .2em; }
     }).join('') + (dia ? cartaoGratis : '');
     lista.classList.toggle('poucos', !!dia);
     /* Os cartões entram um a um, as barras enchem e o preço conta até ao valor. */
-    var parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (window.gsap && window.ScrollTrigger && !parado) {
-      var cartoes = lista.querySelectorAll('.plano');
-      gsap.set(cartoes, { y: 40, opacity: 0 });
-      ScrollTrigger.create({ trigger: lista, start: 'top 82%', once: true, onEnter: function () {
-        gsap.to(cartoes, { y: 0, opacity: 1, duration: .8, ease: 'power3.out', stagger: .12 });
-        gsap.from(lista.querySelectorAll('.barra u'), { scaleX: 0, duration: 1.2, ease: 'power3.out', stagger: .12, delay: .3 });
-        lista.querySelectorAll('.preco[data-valor]').forEach(function (el, i) {
-          var o = { v: 0 }, alvo = Number(el.dataset.valor);
-          gsap.to(o, { v: alvo, duration: 1.1, delay: .15 + i * .12, ease: 'power2.out', onUpdate: function () {
-            el.textContent = fmt(Math.round(o.v / 100) * 100, moeda);
-          }, onComplete: function () { el.textContent = fmt(alvo, moeda); } });
-        });
-      } });
-      ScrollTrigger.refresh();
-    }
+    if (!calmo) KTMov.aoChegar(lista, function () {
+      lista.querySelectorAll('.plano').forEach(function (c, i) { KTMov.entrar(c, i * 110, 40); });
+      lista.querySelectorAll('.barra u').forEach(function (b, i) {
+        b.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 1200, delay: 300 + i * 120, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' });
+      });
+      lista.querySelectorAll('.preco[data-valor]').forEach(function (el, i) {
+        KTMov.contar(el, Number(el.dataset.valor), function (v) { return fmt(v, moeda); }, 150 + i * 120);
+      });
+    });
     nota.textContent = dia ? 'Quem já tem conta não precisa de fazer nada: a ' + dia + ' continua com a mesma conta e os mesmos registos.'
       : 'O plano escolhe-se no fim do teste, dentro do terminal.';
   }).catch(function () {
     document.getElementById('planos-nota').textContent = 'Os preços estão no terminal, na página Planos.';
   });
 })();
-</script>
-<script>
-  // Animações: o GSAP vem do cdnjs, por isso só carrega se a pessoa aceitar no banner de cookies.
-  // Quem recusa vê a página toda, sem movimento.
-  KTConsentimento.comAutorizacao(function () {
-    KTConsentimento.script('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js', null,
-      'sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==');
-    KTConsentimento.script('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js', animarPagina,
-      'sha512-onMTRKJBKz8M1TnqqDuGBlowlH0ohFzMXYRNebz+yOcc5TQr/zAKsthzhuv0hiyUKEiQEQXEynnXCvNTOk50dg==');
-  });
-  function animarPagina() {
-  if (!(window.gsap && window.ScrollTrigger)) return;
-  {
-    gsap.registerPlugin(ScrollTrigger);
-    var mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', function () {
-      // O topo nunca fica invisível: só desliza, para a página não aparecer vazia se a animação atrasar.
-      gsap.from('.a-hero', { y: 28, duration: .9, ease: 'power3.out', stagger: .1 });
-      gsap.from('.a-col', { y: 60, duration: 1.1, ease: 'power3.out', delay: .25 });
-      gsap.from('.motivo', { rotate: -12, scale: .92, duration: 1.6, ease: 'power3.out' });
-
-      // Parallax: o losango e o telemóvel sobem a ritmos diferentes.
-      gsap.to('.j1', { y: -60, rotate: 8, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1 } });
-      gsap.to('.j2', { y: -90, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1 } });
-
-      // Nunca esconde: o conteúdo fica visível e só desliza ao entrar.
-      gsap.set('.surge', { y: 36 });
-      ScrollTrigger.batch('.surge', {
-        start: 'top 88%', once: true,
-        onEnter: function (els) { gsap.to(els, { y: 0, duration: .8, ease: 'power3.out', stagger: .1, overwrite: true }); }
-      });
-
-      // As capturas aproximam-se devagar enquanto passam.
-      document.querySelectorAll('.moldura img').forEach(function (img) {
-        gsap.fromTo(img, { scale: 1.08 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: img, start: 'top bottom', end: 'bottom top', scrub: 1 } });
-      });
-
-      // A linha que liga os três passos desenha-se.
-      gsap.from('.proc-linha i', { scaleX: 0, duration: 1, ease: 'power3.out', stagger: .2, scrollTrigger: { trigger: '.janela-proc', start: 'top 80%', once: true } });
-
-      // As orlas em ziguezague correm um pouco ao rolar, como um pano a passar.
-      gsap.to('.orla', { backgroundPosition: '0 0', maskPosition: '96px 0', webkitMaskPosition: '96px 0', ease: 'none',
-        scrollTrigger: { trigger: '.orla', start: 'top bottom', end: 'bottom top', scrub: 1 } });
-    });
-    if (document.readyState === 'complete') ScrollTrigger.refresh();
-    else window.addEventListener('load', function () { ScrollTrigger.refresh(); });
-  }
-  }
 </script>
 </body>
 </html>

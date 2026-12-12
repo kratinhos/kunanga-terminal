@@ -168,7 +168,7 @@
       const s = aberta();
       if (!s) return `${st.db.sessoes.length} sessões registadas`;
       const e = st.estatSessao(s);
-      return `${e.n} repetição${e.n === 1 ? '' : 'ões'} · ${u.R(e.r)}`;
+      return `${u.plural(e.n, 'repetição', 'repetições')} · ${u.R(e.r)}`;
     },
     acoes: () => aberta() ? '' :
       `<button class="btn pri" data-acao="nova">${u.icon('plus')}Nova sessão</button>`,

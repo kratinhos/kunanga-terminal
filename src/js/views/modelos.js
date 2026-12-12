@@ -44,7 +44,7 @@
         const nr = (m.regras || []).length, nv = (m.vetos || []).length;
         const imgs = [(m.imagens || {}).exemplo, (m.imagens || {}).contra].filter(Boolean).length;
         const partes = [];
-        if (nr) partes.push(`<span class="tag g">${nr} condição${nr === 1 ? '' : 'ões'} de entrada</span>`);
+        if (nr) partes.push(`<span class="tag g">${u.plural(nr, 'condição', 'condições')} de entrada</span>`);
         if (nv) partes.push(`<span class="tag w">${nv} veto${nv === 1 ? '' : 's'}</span>`);
         if (m.rr) partes.push(`<span class="tag">mínimo ${u.esc(m.rr)}</span>`);
         if (imgs) partes.push(`<span class="tag b">${u.icon('image', 12)} ${imgs}</span>`);

@@ -266,72 +266,49 @@
      */
     registar() {
       const academia = KA.nuvem.academiaId() || (KA.sessao.NUVEM.academia || {}).id;
-      u.$('#gateForm').outerHTML = `
-        <form class="gate-form" id="gateForm" autocomplete="on" novalidate>
-          <div class="seg gate-abas mb-4" role="tablist">
-            <button type="button" role="tab" aria-selected="false" data-entrar>Entrar</button>
-            <button type="button" class="on" role="tab" aria-selected="true">Criar conta</button>
-          </div>
-          <div class="gate-cab"><h2>Criar conta</h2>
-            <button type="button" class="btn ghost tema-btn" data-tema-toggle></button></div>
-          <p class="small" id="rIntro">Para traders. Tens o terminal completo durante o período de teste, sem cartão.
-            No fim escolhes um plano, e tudo o que registaste continua lá.</p>
-          <div class="fgroup mt-4"><label for="rNome">Nome</label>
-            <input id="rNome" class="inp" autocomplete="name" placeholder="Nome e apelido" required></div>
-          <div class="fgroup"><label for="rEmail">Email</label>
-            <input id="rEmail" type="email" class="inp" autocomplete="email" autocapitalize="none" spellcheck="false" required></div>
-          <div class="fgroup"><label for="rSenha">Senha <span class="small">(mínimo 8 caracteres)</span></label>
-            <input id="rSenha" type="password" class="inp" autocomplete="new-password" minlength="8" required></div>
-          <div class="gate-isco" aria-hidden="true"><label for="rSite">Website</label><input id="rSite" tabindex="-1" autocomplete="off"></div>
-          <label class="gate-aceito" for="rTermos"><input type="checkbox" id="rTermos" required>
-            <span>Li e aceito os <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a>
-              e a <a href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
-          <button class="btn pri" type="submit" style="width:100%;justify-content:center">Criar conta e começar</button>
-          <div class="msg mt-3" id="gErro" aria-live="polite"></div>
-          <p class="small mt-3">És estudante da academia? A tua conta é criada pelo teu mentor, que te envia o utilizador e a senha.</p>
-          ${LEGAL_HTML}
-        </form>`;
-      KA.tema.pintarBotoes();
-      /* A academia pode já ser gratuita, ou ter data para isso: o texto acompanha. */
-      KA.pagamentos.publico(academia).then((d) => {
-        const p = u.$('#rIntro');
-        if (!p || !d) return;
-        const breve = KA.pagamentos.gratuitoEmBreve(d.gratuito_desde || null);
-        if (d.gratuito) p.textContent = 'Para traders. O terminal é gratuito: sem cartão e sem mensalidade.';
-        else if (breve) p.textContent = `Para traders. Tens ${d.teste_dias} dias com o terminal completo, sem cartão. A ${u.dataLonga(breve)} passa a ser gratuito.`;
-      }).catch(() => {});
-      u.$('[data-entrar]').addEventListener('click', () => this.mostrar());
-      u.$('#rNome').focus();
-      u.$('#gateForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const nome = u.$('#rNome').value.trim(), email = u.$('#rEmail').value.trim(), senha = u.$('#rSenha').value;
-        if (nome.length < 2) { this.aviso('Escreve o teu nome.', 'erro'); u.$('#rNome').focus(); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { this.aviso('Esse email não parece válido.', 'erro'); u.$('#rEmail').focus(); return; }
-        if (senha.length < 8) { this.aviso('A senha tem de ter pelo menos 8 caracteres.', 'erro'); u.$('#rSenha').focus(); return; }
-        if (!u.$('#rTermos').checked) { this.aviso('Para criar a conta, aceita os Termos de Uso e a Política de Privacidade.', 'erro'); u.$('#rTermos').focus(); return; }
-        if (!academia) { this.aviso('Este terminal não está ligado a nenhuma academia.', 'erro'); return; }
-        const botao = u.$('#gateForm button[type=submit]');
-        botao.disabled = true;
-        this.aviso('A criar a tua conta…');
-        let r, corpo = {};
-        try {
-          r = await fetch(`${KA.sessao.NUVEM.url}/functions/v1/registo`, {
-            method: 'POST',
-            headers: { apikey: KA.sessao.NUVEM.chave, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ academia_id: academia, nome, email, senha, website: u.$('#rSite').value, termos: KA.LEGAL.versao })
-          });
-          corpo = await r.json().catch(() => ({}));
-        } catch (err) {
-          botao.disabled = false;
-          this.aviso('Sem ligação à internet.', 'erro'); return;
-        }
-        if (!r.ok) { botao.disabled = false; this.aviso(corpo.erro || `Erro ${r.status}`, 'erro'); return; }
-        if (!KA.nuvem.ligada()) KA.nuvem.guardarConfig({ academiaId: academia, academiaNome: KA.marca.nome() });
-        if (corpo.confirmar) { this.confirmarEmail(email, corpo.teste_ate, corpo.gratuito); return; }
-        this.aviso('Conta criada. A entrar…', 'ok');
-        await this.tentar(email, senha);
-        if (KA.Auth.papel()) u.toast(corpo.teste_ate ? `Bem-vindo. O teu período de teste vai até ${u.dataCurta(corpo.teste_ate)}.` : 'Bem-vindo ao Kunanga Terminal.');
+      KA.ficha.abrir({
+        legal: LEGAL_HTML,
+        entrar: () => this.mostrar(),
+        enviar: (nome, email, senha) => this.criarConta(academia, nome, email, senha),
+        /* A academia pode já ser gratuita, ou ter data para isso: o texto acompanha. */
+        aviso: () => KA.pagamentos.publico(academia).then((d) => {
+          const p = u.$('#rIntro');
+          if (!p || !d) return;
+          const breve = KA.pagamentos.gratuitoEmBreve(d.gratuito_desde || null);
+          if (d.gratuito) p.textContent = 'O terminal é gratuito: sem cartão e sem mensalidade.';
+          else if (breve) p.textContent = `Tens ${d.teste_dias} dias com o terminal completo, sem cartão. A ${u.dataLonga(breve)} passa a ser gratuito.`;
+        }).catch(() => {})
       });
+    },
+
+    /** O último passo da ficha: valida e cria a conta no servidor. */
+    async criarConta(academia, nome, email, senha) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { this.aviso('Esse email não parece válido.', 'erro'); u.$('#rEmail').focus(); return; }
+      if (senha.length < 8) { this.aviso('A senha tem de ter pelo menos 8 caracteres.', 'erro'); u.$('#rSenha').focus(); return; }
+      if (!u.$('#rTermos').checked) { this.aviso('Para criar a conta, aceita os Termos de Uso e a Política de Privacidade.', 'erro'); u.$('#rTermos').focus(); return; }
+      if (!academia) { this.aviso('Este terminal não está ligado a nenhuma academia.', 'erro'); return; }
+      const botao = u.$('#gateForm button[type=submit]');
+      botao.disabled = true;
+      this.aviso('A criar a tua conta…');
+      let r, corpo = {};
+      try {
+        r = await fetch(`${KA.sessao.NUVEM.url}/functions/v1/registo`, {
+          method: 'POST',
+          headers: { apikey: KA.sessao.NUVEM.chave, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ academia_id: academia, nome, email, senha, website: u.$('#rSite').value, termos: KA.LEGAL.versao })
+        });
+        corpo = await r.json().catch(() => ({}));
+      } catch (err) {
+        botao.disabled = false;
+        this.aviso('Sem ligação à internet.', 'erro'); return;
+      }
+      if (!r.ok) { botao.disabled = false; this.aviso(corpo.erro || `Erro ${r.status}`, 'erro'); return; }
+      if (!KA.nuvem.ligada()) KA.nuvem.guardarConfig({ academiaId: academia, academiaNome: KA.marca.nome() });
+      KA.ficha.guardar();
+      if (corpo.confirmar) { this.confirmarEmail(email, corpo.teste_ate, corpo.gratuito); return; }
+      this.aviso('Conta criada. A entrar…', 'ok');
+      await this.tentar(email, senha);
+      if (KA.Auth.papel()) u.toast(corpo.teste_ate ? `Bem-vindo. O teu período de teste vai até ${u.dataCurta(corpo.teste_ate)}.` : 'Bem-vindo ao Kunanga Terminal.');
     },
 
     /** Enquanto o link de confirmação é lido: o ecrã de entrada, sem formulário. */

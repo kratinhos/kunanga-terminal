@@ -247,6 +247,8 @@
   }
 
   KA.views.ligar = {
+    /** Os passos, também usados nas páginas públicas (guias/gerar.mjs). */
+    plataformas: PLATAFORMAS,
     titulo: 'Ligar conta',
     sub: () => 'Passo a passo para MT5, MT4, cTrader e NinjaTrader',
 

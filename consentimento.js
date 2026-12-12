@@ -6,10 +6,10 @@
    preferências), e isso não precisa de autorização.
 
    O que precisa: os pedidos a serviços de terceiros, que ficam a saber o
-   endereço IP de quem visita. São dois, e só carregam depois de "Aceitar":
-     · os tipos de letra do Google Fonts (terminal e páginas públicas);
-     · as animações GSAP, do cdnjs (página de apresentação).
-   Quem recusa vê tudo na mesma, com a letra do sistema e sem animações.
+   endereço IP de quem visita. É só um, e carrega depois de "Aceitar": os
+   tipos de letra do Google Fonts (terminal e páginas públicas).
+   Quem recusa vê tudo na mesma, com a letra do sistema. As animações são
+   código deste site e não dependem desta escolha.
 
    Usado em três sítios: o terminal (embutido pelo build.mjs), a página de
    apresentação (embutido pelo conhecer/gerar.mjs) e as páginas legais.
@@ -80,7 +80,7 @@ border:1px solid var(--edge,var(--line,rgba(255,255,255,.18)));background:transp
     b.setAttribute('aria-labelledby', 'kt-c-tit');
     b.innerHTML = '<b id="kt-c-tit">Cookies e privacidade</b>'
       + '<p>Guardamos no teu navegador só o necessário para o terminal funcionar: a sessão e as preferências. '
-      + 'Se aceitares, carregamos também os tipos de letra do Google Fonts e as animações do cdnjs. Esses serviços ficam a saber o teu endereço IP. '
+      + 'Se aceitares, carregamos também os tipos de letra do Google Fonts, e a Google fica a saber o teu endereço IP. '
       + '<a href="' + PRIVACIDADE + '">Política de Privacidade</a></p>'
       + '<div class="kt-c-botoes"><button type="button" data-kt-c="recusado">Recusar</button>'
       + '<button type="button" data-kt-c="aceite">Aceitar</button></div>';

@@ -46,7 +46,7 @@ O terminal é uma página estática (HTML e JavaScript sem framework) que fala d
 - B1. Permissões a mais na API: o papel `anon` tinha todas as permissões nas tabelas (o RLS travava, mas não há razão para as ter) e o `authenticated` tinha TRUNCATE, que o RLS não trava. **Corrigido.**
 - B2. Qualquer pessoa com sessão criava academias sem limite. **Corrigido:** máximo de 3 por pessoa.
 - B3. As Edge Functions usavam `supabase-js` 2.49.4, com um aviso de gravidade baixa no `auth-js`. **Corrigido:** 2.120.0.
-- B4. O GSAP da landing vinha do CDN sem verificação de integridade. **Corrigido:** SRI.
+- B4. O GSAP da landing vinha do CDN sem verificação de integridade. **Corrigido:** primeiro com SRI. Desde dezembro de 2026 não há GSAP: as animações são código do próprio site (`conhecer/movimento.js`) e a CSP já não autoriza o cdnjs.
 - B5. A tabela `kunanga_docs_backup_20261104` guarda uma cópia antiga de todos os dados (fechada à API, sem permissões). Fica até decidires apagá-la.
 - B6. A proteção contra senhas expostas (HaveIBeenPwned) está desligada no Auth. Só existe a partir do plano Pro da Supabase; o projeto está no plano gratuito.
 
@@ -95,7 +95,7 @@ Contra a Supabase de produção, só de leitura:
 - Simulando um utilizador com sessão mas sem academia: zero linhas em todas as tabelas e zero ficheiros privados.
 
 No browser, servido pelo `wrangler dev` com os cabeçalhos de produção:
-- O terminal (demonstração de mentor e de aluno), a landing (GSAP com SRI) e as páginas legais abrem sem nenhuma violação de CSP e sem erros na consola.
+- O terminal (demonstração de mentor e de aluno), a landing e as páginas legais abrem sem nenhuma violação de CSP e sem erros na consola.
 - As fontes do Google carregam depois de aceitar os cookies.
 - Os ecrãs "Recuperar a senha" e "Código de segurança" aparecem.
 

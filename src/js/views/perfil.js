@@ -131,6 +131,13 @@
         ${hero}
         <div class="mt-4">${objetivo}</div>
 
+        ${st.eTrader(st.db) ? `<div class="mt-4">${ui.panel({
+          titulo: 'A tua ficha',
+          acoes: '<button class="btn sm ghost" data-acao="ficha">Mudar</button>',
+          corpo: KA.ficha.resumo(p.ficha) ? `<div class="dl">${KA.ficha.resumo(p.ficha)}</div>`
+            : '<p class="small">Diz como operas e em que plataforma, para o terminal te mostrar por onde começar.</p>'
+        })}</div>` : ''}
+
         <div class="grid g-2 mt-4">
           ${st.eTrader(st.db) ? '' : (() => {
             const pr = KA.programa.progresso(st.db);
@@ -262,6 +269,7 @@
         if (c) KA.certificado.abrir(c, st.db);
         return;
       }
+      if (nome === 'ficha')    return KA.ficha.editar();
       if (nome === 'senha')    return this.mudarSenha();
       if (nome === 'editar')   return this.editar();
       if (nome === 'exportar') return this.exportar();
