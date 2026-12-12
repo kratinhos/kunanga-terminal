@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kunanga Terminal · O journal, a conta e a análise do trader</title>
-<meta name="description" content="Regista cada operação, liga a conta MT5, MT4 ou cTrader e vê nos teus próprios números onde ganhas e onde perdes. Acompanha avaliações e contas financiadas. 14 dias grátis, sem cartão.">
+<meta name="description" content="Regista cada operação, liga a conta MT5, MT4 ou cTrader e vê nos teus próprios números onde ganhas e onde perdes. Acompanha avaliações e contas financiadas. Grátis para traders angolanos a partir de 4 de janeiro de 2027.">
 <meta name="theme-color" content="#060A14">
 <meta property="og:title" content="Kunanga Terminal">
-<meta property="og:description" content="O journal, a conta e a análise do trader, no mesmo sítio. 14 dias grátis.">
+<meta property="og:description" content="O journal, a conta e a análise do trader, no mesmo sítio. Grátis para traders angolanos a partir de 4 de janeiro de 2027.">
 <meta property="og:image" content="https://terminal.kunangacourse.com/conhecer/img/partilha.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -287,6 +287,8 @@ section { padding: clamp(72px, 10vw, 128px) 0; }
 .plano.melhor .barra u { background: var(--brand-2); }
 .plano.melhor:hover { transform: translateY(-6px); }
 .plano .fita { position: absolute; top: 16px; right: 16px; padding: 5px 12px; border-radius: 99px; background: var(--brand-2); color: #04121F; font-size: 12.5px; font-weight: 700; letter-spacing: .01em; }
+/* Com um ou dois cartões (terminal gratuito, ou a caminho disso), a grelha fecha-se ao centro. */
+.planos.poucos { grid-template-columns: repeat(auto-fit, minmax(270px, 360px)); justify-content: center; }
 .planos-nota { margin-top: 22px; color: var(--faint); font-size: 15px; }
 .inclui { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 26px; color: var(--mute); font-size: 15.5px; }
 .inclui span::before { content: "✓ "; color: var(--win); font-weight: 700; }
@@ -468,12 +470,12 @@ a { text-underline-offset: .2em; }
       <a href="#funcionalidades">Funcionalidades</a>
       <a href="#para-quem">Para quem</a>
       <a href="#pacotes">Pacotes</a>
-      <a href="#planos">Planos</a>
+      <a href="#planos" data-gratis="Preço">Planos</a>
       <a href="#perguntas">Perguntas</a>
     </nav>
     <div class="acoes">
       <a class="btn sec" href="../">Entrar</a>
-      <a class="btn pri" href="../#registo" data-registo>Experimentar grátis</a>
+      <a class="btn pri" href="../#registo" data-registo data-gratis="Criar conta grátis">Experimentar grátis</a>
     </div>
   </div>
 </header>
@@ -496,10 +498,10 @@ a { text-underline-offset: .2em; }
       <p class="lead a-hero">Regista cada operação, liga a conta MT5, MT4 ou cTrader e vê nos teus próprios números onde ganhas e onde perdes.
         Se estás numa avaliação de uma mesa proprietária, sabes a cada dia quanto falta para passar e para o próximo saque.</p>
       <div class="ctas a-hero">
-        <a class="btn pri" href="../#registo" data-registo><span>Experimentar <span data-dias>14</span> dias grátis</span></a>
+        <a class="btn pri" href="../#registo" data-registo><span data-gratis="Criar conta grátis">Experimentar <span data-dias>14</span> dias grátis</span></a>
         <a class="btn sec" href="#funcionalidades">Ver como funciona</a>
       </div>
-      <p class="nota a-hero">Crias a conta, confirmas o email e entras. Sem cartão: no fim do teste, os teus registos continuam guardados.</p>
+      <p class="nota a-hero" data-gratis="Crias a conta, confirmas o email e entras. Sem cartão e sem mensalidade.">Crias a conta, confirmas o email e entras. Sem cartão: no fim do teste, os teus registos continuam guardados.</p>
       <div class="hero-img">
         <div class="ecra a-col"><img src="img/analise.webp" alt="A Análise do Kunanga Terminal: nota de processo, expectativa, fator de lucro, drawdown e curva de resultados" width="2040" height="1290"></div>
         <div class="feed" aria-label="Exemplo: operações da conta MT5 a entrar no journal">
@@ -613,7 +615,7 @@ a { text-underline-offset: .2em; }
         <article class="trader surge">
           <span class="tag">Trader</span>
           <h3>Para quem já opera a sua conta</h3>
-          <p>Crias a conta tu mesmo e usas o terminal completo durante o período de teste. No fim escolhes um plano e continuas no mesmo sítio.</p>
+          <p data-gratis="Crias a conta tu mesmo e usas o terminal completo, sem pagar.">Crias a conta tu mesmo e usas o terminal completo durante o período de teste. No fim escolhes um plano e continuas no mesmo sítio.</p>
           <ul>
             <li>Trading Journal, Contas, Backtesting, Análise e Modelos</li>
             <li>Ligação ao MT5, MT4 ou cTrader e comparação com a conta</li>
@@ -669,8 +671,8 @@ a { text-underline-offset: .2em; }
   <section id="planos" class="padrao suave">
     <div class="wrap">
       <div class="cab surge">
-        <h2>Começa grátis. Escolhe o plano depois.</h2>
-        <p class="lead">Os <span data-dias>14</span> dias de teste têm tudo incluído. Pagas por transferência ou Multicaixa Express, sem cartão.</p>
+        <h2 id="planos-titulo">Começa grátis. Escolhe o plano depois.</h2>
+        <p class="lead" id="planos-lead">Os <span data-dias>14</span> dias de teste têm tudo incluído. Pagas por transferência ou Multicaixa Express, sem cartão.</p>
       </div>
       <div class="planos" id="planos-lista">
         <article class="plano"><h3>Mensal</h3><div class="preco">—</div><p class="mes">por mês</p></article>
@@ -690,7 +692,7 @@ a { text-underline-offset: .2em; }
       <div class="cab surge"><h2>Três passos, cinco minutos.</h2></div>
       <div class="passos janela-proc">
         <div class="proc-linha" aria-hidden="true"><i></i><i></i></div>
-        <article class="surge"><h3>Cria a conta</h3><p>Nome, email e senha. Entras logo, com o período de teste a contar.</p></article>
+        <article class="surge"><h3>Cria a conta</h3><p data-gratis="Nome, email e senha. Confirmas o email e entras.">Nome, email e senha. Entras logo, com o período de teste a contar.</p></article>
         <article class="surge"><h3>Regista ou liga a conta</h3><p>Escreve as operações, importa o histórico do MetaTrader, cTrader ou TradingView, ou liga a conta MT5, MT4 ou cTrader.</p></article>
         <article class="surge"><h3>Lê os teus números</h3><p>A Análise diz o que corrigir primeiro e dá-te um plano de três ações para a semana.</p></article>
       </div>
@@ -700,11 +702,13 @@ a { text-underline-offset: .2em; }
   <section id="perguntas" style="padding-top:0">
     <div class="wrap faq">
       <div class="cab surge"><h2>O que costumam perguntar.</h2></div>
-      <details><summary>Preciso de cartão para experimentar?</summary>
+      <details><summary>O terminal é mesmo grátis?</summary>
+        <p>Sim, a partir de 4 de janeiro de 2027. Nesse dia acabam os planos e o período de teste, e quem já tem conta continua com a mesma conta e os mesmos registos. Os cursos da academia têm preço próprio.</p></details>
+      <details data-so-pago><summary>Preciso de cartão para experimentar?</summary>
         <p>Não. Crias a conta com o email e uma senha, confirmas o email pelo link que recebes e usas tudo durante o período de teste. Só pagas se escolheres um plano.</p></details>
-      <details><summary>O que acontece no fim do período de teste?</summary>
+      <details data-so-pago><summary>O que acontece no fim do período de teste?</summary>
         <p>O acesso fica em pausa e vês a página de planos. O teu journal, as análises e a ligação da conta ficam guardados: quando o pagamento é confirmado, voltas exatamente onde ficaste.</p></details>
-      <details><summary>Como pago?</summary>
+      <details data-so-pago><summary>Como pago?</summary>
         <p>Por transferência bancária ou Multicaixa Express, com a referência que recebes ao escolher o plano. Envias o comprovativo no terminal e a academia confirma.</p></details>
       <details><summary>Tenho de usar o MetaTrader 5?</summary>
         <p>Não. Podes registar as operações à mão ou importar o histórico do MetaTrader 4 e 5, do cTrader e do TradingView. A ligação automática funciona com o MT5, o MT4 e o cTrader. Nunca pedimos a senha da conta.</p></details>
@@ -720,8 +724,8 @@ a { text-underline-offset: .2em; }
   <section class="final padrao">
     <div class="wrap">
       <h2 class="surge">Opera com os teus números à frente.</h2>
-      <p class="lead surge">Cria a conta agora e tens <span data-dias>14</span> dias com o terminal completo.</p>
-      <a class="btn pri surge" href="../#registo" data-registo>Experimentar grátis</a>
+      <p class="lead surge" data-gratis="Cria a conta e usa o terminal completo, sem pagar.">Cria a conta agora e tens <span data-dias>14</span> dias com o terminal completo.</p>
+      <a class="btn pri surge" href="../#registo" data-registo data-gratis="Criar conta grátis">Experimentar grátis</a>
       <nav class="sociais" data-sociais aria-label="Redes sociais da Kunanga Academy"></nav>
     </div>
   </section>
@@ -862,6 +866,28 @@ a { text-underline-offset: .2em; }
     if (!d) { nota.textContent = 'Os preços estão no terminal, na página Planos.'; return; }
     document.querySelectorAll('[data-dias]').forEach(function (el) { el.textContent = d.teste_dias || 14; });
     var P = d.planos || {}, moeda = d.moeda || 'AOA';
+    /* Terminal gratuito: já é, ou tem data marcada (academias.pagamento.gratuito_desde). */
+    var dia = d.gratuito_desde ? new Date(d.gratuito_desde + 'T12:00:00')
+      .toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var cartaoGratis = '<article class="plano melhor"><span class="fita">Para todos</span><h3>Grátis</h3>' +
+      '<p class="para">O terminal completo para todos os traders angolanos.</p><p class="antes">' +
+      (Number(P.mensal) ? 'Em vez de <s>' + fmt(Number(P.mensal), moeda) + '</s> por mês' : '&nbsp;') + '</p>' +
+      '<div class="preco">0 Kz</div><p class="mes">' + (d.gratuito ? 'sem cartão e sem mensalidade' : 'a partir de ' + dia) + '</p>' +
+      '<a class="btn pri" href="../#registo">' + (d.gratuito ? 'Criar conta grátis' : 'Começar com ' + (d.teste_dias || 14) + ' dias de teste') + '</a></article>';
+    var grelha = document.getElementById('planos-lista');
+    if (d.gratuito) {
+      document.querySelectorAll('[data-gratis]').forEach(function (el) { el.textContent = el.dataset.gratis; });
+      document.querySelectorAll('[data-so-pago]').forEach(function (el) { el.remove(); });
+      document.getElementById('planos-titulo').textContent = 'Grátis para todos os traders angolanos.';
+      document.getElementById('planos-lead').textContent = 'Tens tudo incluído, sem planos, sem cartão e sem mensalidade.';
+      grelha.classList.add('poucos'); grelha.innerHTML = cartaoGratis; nota.textContent = '';
+      return;
+    }
+    if (dia) {
+      document.getElementById('planos-titulo').textContent = 'Grátis a partir de ' + dia + '.';
+      document.getElementById('planos-lead').textContent = 'Até lá tens ' + (d.teste_dias || 14) + ' dias de teste com tudo incluído. Se precisares de mais tempo antes dessa data, há o plano mensal.';
+      P = { mensal: P.mensal };
+    }
     var planos = [['mensal', 'Mensal', 1], ['trimestral', 'Trimestral', 3], ['anual', 'Anual', 12]]
       .map(function (p) { var v = Number(P[p[0]]) || 0; return { id: p[0], nome: p[1], meses: p[2], valor: v, porMes: v ? v / p[2] : 0 }; })
       .filter(function (p) { return p.valor > 0; });
@@ -884,10 +910,11 @@ a { text-underline-offset: .2em; }
         '<p class="antes">' + (poupa > 0 ? 'Em vez de <s>' + fmt(mensal * p.meses, moeda) + '</s>' : '&nbsp;') + '</p>' +
         '<div class="preco" data-valor="' + p.valor + '">' + fmt(p.valor, moeda) + '</div>' +
         '<p class="mes">' + (p.meses === 1 ? 'por mês' : 'por ' + p.meses + ' meses') + '</p>' +
-        (mensal ? '<div class="barra"><span>Cada mês sai a <b>' + fmt(p.porMes, moeda) + '</b></span><i><u style="width:' + largura + '%"></u></i></div>' : '') +
+        (mensal && !dia ? '<div class="barra"><span>Cada mês sai a <b>' + fmt(p.porMes, moeda) + '</b></span><i><u style="width:' + largura + '%"></u></i></div>' : '') +
         (poupa > 0 ? '<span class="poupa">Poupas ' + poupa + '% face ao mensal</span>' : '') +
         '<a class="btn ' + (destaque ? 'pri' : 'sec') + '" href="../#registo">Começar com ' + (d.teste_dias || 14) + ' dias grátis</a></article>';
-    }).join('');
+    }).join('') + (dia ? cartaoGratis : '');
+    lista.classList.toggle('poucos', !!dia);
     /* Os cartões entram um a um, as barras enchem e o preço conta até ao valor. */
     var parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (window.gsap && window.ScrollTrigger && !parado) {
@@ -905,7 +932,8 @@ a { text-underline-offset: .2em; }
       } });
       ScrollTrigger.refresh();
     }
-    nota.textContent = 'O plano escolhe-se no fim do teste, dentro do terminal.';
+    nota.textContent = dia ? 'Quem já tem conta não precisa de fazer nada: a ' + dia + ' continua com a mesma conta e os mesmos registos.'
+      : 'O plano escolhe-se no fim do teste, dentro do terminal.';
   }).catch(function () {
     document.getElementById('planos-nota').textContent = 'Os preços estão no terminal, na página Planos.';
   });

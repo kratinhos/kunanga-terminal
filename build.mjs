@@ -19,7 +19,7 @@ const RAIZ = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(RAIZ, 'src');
 const SAIDA = path.join(RAIZ, 'index.html');
 
-const ler = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
+const ler = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 
 let html = ler('index.html')
   .replace(/<link rel="stylesheet" href="([^"]+)">/g,
@@ -50,7 +50,8 @@ const SUPABASE = 'https://dbvkbhdsfqelgreuvnbg.supabase.co';
 function hashesScripts(doc) {
   const out = [];
   for (const m of doc.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
-    out.push(`'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+    // O browser lê CRLF como LF antes de calcular o hash: aqui tem de ser igual, senão o script é bloqueado.
+    out.push(`'sha256-${crypto.createHash('sha256').update(m[1].replace(/\r\n/g, '\n'), 'utf8').digest('base64')}'`);
   }
   return [...new Set(out)].join(' ');
 }
@@ -69,7 +70,7 @@ function csp(doc, extra = {}) {
 }
 
 function cabecalhos(app) {
-  const ler2 = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
+  const ler2 = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8').replace(/\r\n/g, '\n');
   const landing = ler2('conhecer/index.html');
   const legal = csp(ler2('privacidade/index.html') + ler2('termos/index.html'));
   const bloco = (rota, linhas) => `${rota}\n${linhas.map((l) => '  ' + l).join('\n')}\n`;

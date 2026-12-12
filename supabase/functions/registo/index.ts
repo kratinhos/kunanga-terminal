@@ -19,7 +19,10 @@
 // tarde: uma conta nunca fica confirmada sem o dono do email a confirmar.
 //
 // POST { academia_id, nome, email, senha, website?, captcha? }
-//   → { ok, teste_ate, confirmar: true | false }
+//   → { ok, teste_ate, gratuito, confirmar: true | false }
+//
+// Com o terminal gratuito (academias.pagamento.gratuito_desde já passou), a
+// conta nasce sem período de teste nem data de fim.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const admin = createClient(
@@ -121,6 +124,8 @@ Deno.serve(async (req) => {
   const pag = (acad.pagamento || {}) as Record<string, unknown>;
   if (pag.registo_aberto !== true) return erro('O registo de novos traders está fechado nesta academia. Fala com a academia.', 403);
   const dias = Math.min(90, Math.max(1, Number(pag.teste_dias) || 14));
+  const { data: publico } = await admin.rpc('kd_planos_publicos', { p_academia: academiaId });
+  const gratuito = !!publico?.gratuito;
 
   // Limite de registos por hora, para um robô não encher a academia.
   const umaHora = new Date(Date.now() - 3600_000).toISOString();
@@ -149,7 +154,7 @@ Deno.serve(async (req) => {
   }
 
   const hoje = new Date();
-  const fim = new Date(hoje.getTime() + dias * 86400_000).toISOString().slice(0, 10);
+  const fim = gratuito ? null : new Date(hoje.getTime() + dias * 86400_000).toISOString().slice(0, 10);
   const desfazer = async () => { await admin.auth.admin.deleteUser(criado.user.id); };
 
   const { error: eMembro } = await admin.from('membros').insert({
@@ -167,7 +172,7 @@ Deno.serve(async (req) => {
       termos: { versao: termos, aceitesEm: hoje.toISOString() },
       notas: [], matricula: {}, certificados: [], materiais: [], tarefas: [],
       notificacoes: [{ id: idAleatorio(8), data: hoje.toISOString().slice(0, 10), tipo: 'ok', lida: false,
-        texto: `Bem-vindo ao Kunanga Terminal. Tens ${dias} dias com tudo incluído. Começa por registar a tua primeira operação no Trading Journal.` }],
+        texto: `Bem-vindo ao Kunanga Terminal. ${gratuito ? 'É gratuito e tens tudo incluído.' : `Tens ${dias} dias com tudo incluído.`} Começa por registar a tua primeira operação no Trading Journal.` }],
     },
   }, { onConflict: 'academia,chave' });
   if (eDoc) {
@@ -187,5 +192,5 @@ Deno.serve(async (req) => {
     await desfazer();
     return erro('Não conseguimos enviar o email de confirmação agora. Tenta daqui a alguns minutos.', 503);
   }
-  return resposta({ ok: true, teste_ate: fim, username, confirmar: true });
+  return resposta({ ok: true, teste_ate: fim, gratuito, username, confirmar: true });
 });

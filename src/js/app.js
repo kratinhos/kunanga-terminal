@@ -164,7 +164,10 @@
     menu() {
       const s = st.root.sessao;
       // As secções que vivem na nuvem não existem na demonstração.
-      const comNuvem = (l) => l.filter((m) => !m.nuvem || KA.nuvem.ativa());
+      // Com o terminal gratuito não há planos, e só quem paga um curso vê pagamentos.
+      const gratuito = KA.pagamentos.eGratuito();
+      const comNuvem = (l) => l.filter((m) => (!m.nuvem || KA.nuvem.ativa())
+        && !(gratuito && (m.id === 'planos' || (m.id === 'pagamentos' && !s.mensalidade && st.eTrader(st.alunoAtivo())))));
       /* Um aluno com o acesso suspenso por falta de pagamento só vê os
          pagamentos: é por lá que volta a ter acesso. */
       if (s.papel === 'aluno' && s.bloqueado) {
@@ -332,7 +335,9 @@
         faixa.className = 'faixa on';
       } else if (s.papel === 'aluno' && s.bloqueado && s.teste) {
         faixa.innerHTML = `<span><b>O teu período de teste terminou.</b>
-          O teu journal, as análises e a ligação MT5 estão guardados. Escolhe um plano para voltares a ter acesso.</span>
+          O teu journal, as análises e a ligação MT5 estão guardados. ${KA.pagamentos.gratuitoEmBreve()
+            ? `A ${u.dataLonga(KA.pagamentos.gratuitoEmBreve())} o terminal passa a ser gratuito e voltas a entrar sem pagar.`
+            : 'Escolhe um plano para voltares a ter acesso.'}</span>
           <button class="btn sm pri push" data-ir="planos">Ver planos</button>`;
         faixa.className = 'faixa on risco';
       } else if (s.papel === 'aluno' && s.bloqueado) {

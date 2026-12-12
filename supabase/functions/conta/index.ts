@@ -24,6 +24,12 @@ async function sha256(texto: string) {
   return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+/** O terminal já é gratuito nesta academia? (a mesma regra de privado.kd_gratuito) */
+async function gratuito(academiaId: string) {
+  const { data: d } = await admin.rpc('kd_planos_publicos', { p_academia: academiaId });
+  return !!d?.gratuito;
+}
+
 const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : null);
 const txt = (v: unknown, max = 60) => (typeof v === 'string' ? v.slice(0, max) : null);
 const data = (v: unknown) => {
@@ -43,11 +49,12 @@ Deno.serve(async (req) => {
     .select('academia_id, user_id, aluno_id').eq('token_hash', await sha256(token)).maybeSingle();
   if (!lig) return erro('Código de ligação desconhecido ou substituído. Gera um novo no terminal.', 401);
 
-  const { data: membro } = await admin.from('membros').select('ativo, acesso_ate')
+  const { data: membro } = await admin.from('membros').select('ativo, acesso_ate, cobranca_mensal')
     .eq('academia_id', lig.academia_id).eq('user_id', lig.user_id).eq('papel', 'aluno').maybeSingle();
   if (!membro || !membro.ativo) return erro('Esta conta do terminal está suspensa.', 403);
   // O mesmo corte do terminal: sem acesso em dia, o robô deixa de enviar.
-  if (membro.acesso_ate && membro.acesso_ate < new Date().toISOString().slice(0, 10)) {
+  if (membro.acesso_ate && membro.acesso_ate < new Date().toISOString().slice(0, 10)
+    && !(membro.cobranca_mensal == null && await gratuito(lig.academia_id))) {
     return erro('O acesso ao terminal expirou. Renova o plano para voltar a receber as operações.', 403);
   }
   // No máximo 240 envios por hora por ligação. O robô envia de 5 em 5 minutos e quando fecha uma

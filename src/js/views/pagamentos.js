@@ -182,8 +182,8 @@
               : m.cobranca_mensal != null
               ? `${doEste && ['pendente', 'rejeitada'].includes(doEste.estado) ? `<button class="btn sm" data-confirmar="${doEste.id}" title="Pagou fora do terminal">Marcar paga</button>` : ''}
                  <button class="btn sm ghost" data-cobranca="${m.aluno_id}">Alterar</button>`
-              : `<button class="btn sm" data-ativar-plano="${m.aluno_id}">Atribuir plano</button>
-                 <button class="btn sm ghost" data-teste="${m.aluno_id}">Pôr em teste</button>
+              : `${pg.eGratuito() ? '' : `<button class="btn sm" data-ativar-plano="${m.aluno_id}">Atribuir plano</button>
+                 <button class="btn sm ghost" data-teste="${m.aluno_id}">Pôr em teste</button>`}
                  <button class="btn sm ghost" data-cobranca="${m.aluno_id}">Mensalidade</button>`}
           </div></td></tr>`;
       }).join('');

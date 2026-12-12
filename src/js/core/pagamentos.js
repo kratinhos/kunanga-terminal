@@ -26,6 +26,35 @@
     ],
     nomePlano(id) { const p = this.PLANOS.find((x) => x.id === id); return p ? p.nome : ''; },
 
+    /* --- Terminal gratuito ------------------------------------------------
+       academias.pagamento.gratuito_desde marca o dia em que deixa de haver
+       planos e período de teste. O servidor decide o acesso pela mesma data
+       (privado.kd_gratuito); aqui só se acerta o que o ecrã mostra. A
+       mensalidade de um curso (cobranca_mensal) não entra nisto. */
+    gratuitoDesde() { return ((KA.nuvem && KA.nuvem.cfg) || {}).gratuitoDesde || null; },
+    eGratuito(desde, hoje) {
+      const d = desde === undefined ? this.gratuitoDesde() : desde;
+      return !!d && d <= (hoje || u.hoje());
+    },
+    /** A data em que vai ser gratuito, se ainda não é (senão null). */
+    gratuitoEmBreve(desde, hoje) {
+      const d = desde === undefined ? this.gratuitoDesde() : desde;
+      return d && d > (hoje || u.hoje()) ? d : null;
+    },
+    /** Um membro como o terminal o deve tratar: sem teste, plano nem prazo quando é gratuito. */
+    normalizar(m, desde, hoje) {
+      if (!m || m.cobranca_mensal != null || !this.eGratuito(desde, hoje)) return m;
+      return Object.assign({}, m, { teste_ate: null, plano: null, acesso_ate: null });
+    },
+    /** O que a academia mostra a quem ainda não entrou: preços, dias de teste e se já é gratuito. */
+    async publico(academiaId) {
+      const r = await fetch(`${KA.sessao.NUVEM.url}/rest/v1/rpc/kd_planos_publicos`, {
+        method: 'POST', headers: { apikey: KA.sessao.NUVEM.chave, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_academia: academiaId })
+      });
+      return r.ok ? r.json() : null;
+    },
+
     /** Dias que faltam de um período de teste (0 no último dia, negativo se já acabou). */
     diasDeTeste(testeAte, hoje) {
       if (!testeAte) return null;
@@ -102,12 +131,16 @@
     },
     /** Cobrança e acesso de cada aluno (só o mentor recebe a turma). */
     async membros() {
-      return (await KA.nuvem.pedir(
+      await this.dadosPagamento().catch(() => {});   // acerta a data do terminal gratuito
+      const lista = (await KA.nuvem.pedir(
         `membros?academia_id=eq.${acad()}&papel=eq.aluno&select=aluno_id,username,ativo,acesso_ate,cobranca_mensal,teste_ate,plano`)) || [];
+      return lista.map((m) => this.normalizar(m));
     },
     async dadosPagamento() {
       const r = await KA.nuvem.pedir(`academias?id=eq.${acad()}&select=pagamento`);
-      return ((r || [])[0] || {}).pagamento || {};
+      const pag = ((r || [])[0] || {}).pagamento || {};
+      KA.nuvem.guardarConfig({ gratuitoDesde: pag.gratuito_desde || null });
+      return pag;
     },
 
     /* --- Ações ------------------------------------------------------------ */

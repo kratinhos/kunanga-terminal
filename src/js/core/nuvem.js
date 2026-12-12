@@ -121,8 +121,12 @@
     async minhasAcademias() {
       const eu = KA.sessao.utilizador();
       if (!eu) return [];
-      return (await this.pedir(
-        `membros?user_id=eq.${eu.id}&select=academia_id,papel,aluno_id,username,ativo,acesso_ate,cobranca_mensal,teste_ate,plano,academias(nome)`)) || [];
+      const lista = (await this.pedir(
+        `membros?user_id=eq.${eu.id}&select=academia_id,papel,aluno_id,username,ativo,acesso_ate,cobranca_mensal,teste_ate,plano,academias(nome,pagamento)`)) || [];
+      return lista.map((m) => {
+        const desde = ((m.academias || {}).pagamento || {}).gratuito_desde || null;
+        return Object.assign({}, KA.pagamentos ? KA.pagamentos.normalizar(m, desde) : m, { gratuitoDesde: desde });
+      });
     },
 
     /** Quem da turma já tem conta na nuvem (só o mentor recebe a lista inteira). */

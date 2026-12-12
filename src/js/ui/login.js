@@ -273,7 +273,7 @@
           </div>
           <div class="gate-cab"><h2>Criar conta</h2>
             <button type="button" class="btn ghost tema-btn" data-tema-toggle></button></div>
-          <p class="small">Para traders. Tens o terminal completo durante o período de teste, sem cartão.
+          <p class="small" id="rIntro">Para traders. Tens o terminal completo durante o período de teste, sem cartão.
             No fim escolhes um plano, e tudo o que registaste continua lá.</p>
           <div class="fgroup mt-4"><label for="rNome">Nome</label>
             <input id="rNome" class="inp" autocomplete="name" placeholder="Nome e apelido" required></div>
@@ -291,6 +291,14 @@
           ${LEGAL_HTML}
         </form>`;
       KA.tema.pintarBotoes();
+      /* A academia pode já ser gratuita, ou ter data para isso: o texto acompanha. */
+      KA.pagamentos.publico(academia).then((d) => {
+        const p = u.$('#rIntro');
+        if (!p || !d) return;
+        const breve = KA.pagamentos.gratuitoEmBreve(d.gratuito_desde || null);
+        if (d.gratuito) p.textContent = 'Para traders. O terminal é gratuito: sem cartão e sem mensalidade.';
+        else if (breve) p.textContent = `Para traders. Tens ${d.teste_dias} dias com o terminal completo, sem cartão. A ${u.dataLonga(breve)} passa a ser gratuito.`;
+      }).catch(() => {});
       u.$('[data-entrar]').addEventListener('click', () => this.mostrar());
       u.$('#rNome').focus();
       u.$('#gateForm').addEventListener('submit', async (e) => {
@@ -318,10 +326,10 @@
         }
         if (!r.ok) { botao.disabled = false; this.aviso(corpo.erro || `Erro ${r.status}`, 'erro'); return; }
         if (!KA.nuvem.ligada()) KA.nuvem.guardarConfig({ academiaId: academia, academiaNome: KA.marca.nome() });
-        if (corpo.confirmar) { this.confirmarEmail(email, corpo.teste_ate); return; }
+        if (corpo.confirmar) { this.confirmarEmail(email, corpo.teste_ate, corpo.gratuito); return; }
         this.aviso('Conta criada. A entrar…', 'ok');
         await this.tentar(email, senha);
-        if (KA.Auth.papel()) u.toast(`Bem-vindo. O teu período de teste vai até ${u.dataCurta(corpo.teste_ate)}.`);
+        if (KA.Auth.papel()) u.toast(corpo.teste_ate ? `Bem-vindo. O teu período de teste vai até ${u.dataCurta(corpo.teste_ate)}.` : 'Bem-vindo ao Kunanga Terminal.');
       });
     },
 
@@ -355,13 +363,13 @@
     },
 
     /** Depois do registo: falta abrir o link que chegou ao email. */
-    confirmarEmail(email, testeAte) {
+    confirmarEmail(email, testeAte, gratuito) {
       u.$('#gateForm').outerHTML = `
         <form class="gate-form" id="gateForm">
           <div class="gate-cab"><h2>Confirma o teu email</h2>
             <button type="button" class="btn ghost tema-btn" data-tema-toggle></button></div>
           <p>Enviámos um link para <b>${u.esc(email)}</b>. Abre-o e entras logo no terminal, com tudo incluído
-            ${testeAte ? `até ${u.dataLonga(testeAte)}` : 'durante o período de teste'}.</p>
+            ${gratuito ? 'e sem pagar' : testeAte ? `até ${u.dataLonga(testeAte)}` : 'durante o período de teste'}.</p>
           <p class="small mt-3">Não chegou? Vê a pasta de spam ou de promoções. Pode demorar um minuto.</p>
           <div class="row mt-4" style="gap:10px;flex-wrap:wrap">
             <button type="button" class="btn" data-reenviar>Enviar outra vez</button>

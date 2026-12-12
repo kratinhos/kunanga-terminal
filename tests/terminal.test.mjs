@@ -431,3 +431,29 @@ test('segurança: o site publicado só leva o que é público, com CSP sem scrip
     assert.ok(script.includes(h), 'falta o hash de um script embutido');
   }
 });
+
+test('terminal gratuito: a data acaba com o teste e os planos, mas não com a mensalidade de um curso', async () => {
+  const { NUCLEO } = await import('./carregar.mjs');
+  const KA = carregar(NUCLEO.concat(['js/core/pagamentos.js']));
+  const pg = KA.pagamentos, DESDE = '2027-01-04';
+  const expirado = { aluno_id: 'a', teste_ate: '2026-12-07', acesso_ate: '2026-12-07', plano: null, cobranca_mensal: null };
+
+  // Na véspera nada muda; no dia, quem estava em pausa volta a entrar.
+  assert.equal(pg.eGratuito(DESDE, '2027-01-03'), false);
+  assert.equal(pg.gratuitoEmBreve(DESDE, '2027-01-03'), DESDE);
+  assert.equal(pg.normalizar(expirado, DESDE, '2027-01-03').acesso_ate, '2026-12-07');
+  assert.equal(pg.eGratuito(DESDE, DESDE), true);
+  assert.equal(pg.gratuitoEmBreve(DESDE, DESDE), null);
+  const livre = pg.normalizar(expirado, DESDE, DESDE);
+  assert.equal(livre.acesso_ate, null);
+  assert.equal(pg.estadoDe([], livre, DESDE), null, 'sem cobrança nem aviso');
+  assert.equal(expirado.acesso_ate, '2026-12-07', 'não mexe no original');
+
+  // Um curso com mensalidade continua a depender do pagamento.
+  const curso = { aluno_id: 'b', acesso_ate: '2026-12-01', cobranca_mensal: 15000 };
+  assert.equal(pg.estadoDe([], pg.normalizar(curso, DESDE, '2027-02-01'), '2027-02-01'), 'suspenso');
+
+  // Uma academia sem data marcada fica como estava.
+  assert.equal(pg.eGratuito(null, '2030-01-01'), false);
+  assert.equal(pg.normalizar(expirado, null, '2030-01-01').teste_ate, '2026-12-07');
+});

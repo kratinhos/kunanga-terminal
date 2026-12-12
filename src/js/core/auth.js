@@ -66,7 +66,7 @@
         return { erro: 'Esta conta está suspensa. Fala com o teu mentor.' };
       }
       const m = ativas.find((x) => x.academia_id === KA.nuvem.academiaId()) || ativas[0];
-      KA.nuvem.guardarConfig({ academiaId: m.academia_id, academiaNome: (m.academias || {}).nome || '' });
+      KA.nuvem.guardarConfig({ academiaId: m.academia_id, academiaNome: (m.academias || {}).nome || '', gratuitoDesde: m.gratuitoDesde || null });
 
       KA.state.carregar(`db:${m.academia_id}:${KA.sessao.utilizador().id}`);
       const raiz = KA.state.root;
@@ -81,7 +81,8 @@
           raiz.alunos.push(a);
         }
         raiz.sessao = { papel: 'aluno', alunoId: a.id, bloqueado: !!(m.acesso_ate && m.acesso_ate < u.hoje()),
-          teste: m.teste_ate || null, plano: m.plano || null, acessoAte: m.acesso_ate || null };
+          teste: m.teste_ate || null, plano: m.plano || null, acessoAte: m.acesso_ate || null,
+          mensalidade: m.cobranca_mensal != null };
       }
       KA.state.guardarJa();
 
@@ -112,11 +113,17 @@
      * que o terminal mostra (o menu reduzido e a faixa de aviso).
      */
     async verificarAcesso() {
-      if (!KA.nuvem.ativa() || this.papel() !== 'aluno') return;
+      if (!KA.nuvem.ativa()) return;
+      if (this.papel() === 'mentor') { KA.pagamentos.dadosPagamento().catch(() => {}); return; }
+      if (this.papel() !== 'aluno') return;
       try {
         const m = (await KA.nuvem.minhasAcademias()).find((x) => x.academia_id === KA.nuvem.academiaId());
         if (!m) return;
         const s = KA.state.root.sessao;
+        const eraGratuito = KA.pagamentos.eGratuito();
+        KA.nuvem.guardarConfig({ gratuitoDesde: m.gratuitoDesde || null });
+        const emBreve = KA.pagamentos.gratuitoEmBreve();
+        s.mensalidade = m.cobranca_mensal != null;
         const bloqueado = !!(m.acesso_ate && m.acesso_ate < u.hoje());
         s.teste = m.teste_ate || null; s.plano = m.plano || null; s.acessoAte = m.acesso_ate || null;
         this.aviso = null;
@@ -124,17 +131,19 @@
         if (m.teste_ate && !bloqueado) {
           const dias = KA.pagamentos.diasDeTeste(m.teste_ate);
           this.aviso = {
-            planos: true, urgente: dias <= 3,
+            planos: true, urgente: dias <= 3 && !emBreve,
             titulo: dias <= 0 ? 'O teu período de teste termina hoje.'
               : `Período de teste: ${dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}.`,
-            texto: `Escolhe um plano antes de ${u.dataCurta(m.teste_ate)} para continuares com o journal, a análise e a ligação MT5 sem interrupção.`
+            texto: emBreve ? `A ${u.dataLonga(emBreve)} o terminal passa a ser gratuito.${m.teste_ate >= emBreve ? ' Não precisas de escolher um plano.' : ''}`
+              : `Escolhe um plano antes de ${u.dataCurta(m.teste_ate)} para continuares com o journal, a análise e a ligação MT5 sem interrupção.`
           };
         } else if (m.plano && m.cobranca_mensal == null && !bloqueado && m.acesso_ate) {
           const dias = KA.pagamentos.diasDeTeste(m.acesso_ate);
           if (dias <= 7) this.aviso = {
             planos: true, urgente: dias <= 2,
             titulo: `O teu plano ${KA.pagamentos.nomePlano(m.plano).toLowerCase()} termina a ${u.dataCurta(m.acesso_ate)}.`,
-            texto: 'Renova para não perderes o acesso. Os teus registos ficam guardados na mesma.'
+            texto: emBreve ? `A ${u.dataLonga(emBreve)} o terminal passa a ser gratuito.`
+              : 'Renova para não perderes o acesso. Os teus registos ficam guardados na mesma.'
           };
         }
         if (m.cobranca_mensal != null && !bloqueado) {
@@ -155,7 +164,10 @@
           KA.app.pintarMenu();
           KA.app.ir(bloqueado ? KA.app.vistaBloqueado() : 'dashboard');
           if (!bloqueado) KA.nuvem.sincronizar().then(() => KA.app.render(true)).catch(() => {});
-        } else KA.app.render(true);
+        } else {
+          if (eraGratuito !== KA.pagamentos.eGratuito()) KA.app.pintarMenu();
+          KA.app.render(true);
+        }
       } catch (e) { /* sem rede: fica o que se sabia */ }
     },
 

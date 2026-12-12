@@ -16,7 +16,7 @@
    ========================================================================== */
 (function (KA) {
   /** Os documentos legais em vigor. Mudar a versão quando os textos mudarem. */
-  KA.LEGAL = { versao: '2026-11-07', termos: '/termos/', privacidade: '/privacidade/' };
+  KA.LEGAL = { versao: '2026-12-12', termos: '/termos/', privacidade: '/privacidade/' };
 
   'use strict';
 

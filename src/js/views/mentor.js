@@ -1184,7 +1184,7 @@
             <input id="tNome" class="inp" placeholder="Nome completo"></div>
           <div class="fgroup" style="margin-bottom:0"><label for="tObjetivo">O que quer melhorar</label>
             <textarea id="tObjetivo" class="inp" placeholder="O que este trader quer corrigir nas próximas quatro semanas."></textarea></div>
-          ${KA.nuvem.ativa() ? `<label class="row mt-3" style="gap:10px;align-items:flex-start;cursor:pointer">
+          ${KA.nuvem.ativa() && !KA.pagamentos.eGratuito() ? `<label class="row mt-3" style="gap:10px;align-items:flex-start;cursor:pointer">
             <input type="checkbox" id="tTeste" checked style="margin-top:3px">
             <span><b>Começar em período de teste</b><br><span class="small">A conta é real, com utilizador e senha.
               No fim do teste, sem plano pago, o acesso fica em pausa e ele vê os planos. Os dados nunca se perdem.</span></span>

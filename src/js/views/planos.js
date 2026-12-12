@@ -40,7 +40,11 @@
       const s = st.root.sessao;
       const moeda = dados.moeda || 'AOA';
       const fmt = (v) => pg.valor({ valor: Math.round(v), moeda });
-      const precos = pg.precos(dados.planos);
+      if (pg.eGratuito(dados.gratuito_desde)) return ui.vazio({ titulo: 'O terminal é gratuito',
+        texto: 'Não há planos nem período de teste. Tens tudo incluído.' });
+      // Antes da data só se vende o mensal: ninguém paga três meses do que vai ser grátis.
+      const emBreve = pg.gratuitoEmBreve(dados.gratuito_desde);
+      const precos = pg.precos(emBreve ? { mensal: (dados.planos || {}).mensal } : dados.planos);
       const definidos = precos.filter((p) => p.valor);
       const aberta = (faturas || []).find((f) => f.plano && ['pendente', 'rejeitada', 'em_analise'].includes(f.estado));
       const melhor = definidos.length ? definidos.reduce((a, b) => (b.porMes < a.porMes ? b : a)) : null;
@@ -120,7 +124,12 @@
           <li>O mentor confirma e o plano fica ativo na mesma conta.</li></ol>`
       });
 
-      return `${topo}${faturaHtml}${cartoes}
+      const avisoGratis = emBreve ? `<div class="planos-estado mb-3"><span class="eyebrow">Vai ser gratuito</span>
+          <h3>Grátis a partir de ${u.dataLonga(emBreve)}</h3>
+          <p>Nesse dia acabam os planos e o período de teste, e entras com a mesma conta e os mesmos registos.
+            Se puderes esperar, não precisas de pagar nada. Se queres usar o terminal até lá, há o plano mensal.</p></div>` : '';
+
+      return `${avisoGratis}${topo}${faturaHtml}${cartoes}
         <div class="grid g-main mt-4"><div>${inclui}</div><div>${como}</div></div>`;
     },
 

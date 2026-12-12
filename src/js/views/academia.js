@@ -108,6 +108,9 @@
                 <select id="plPromo" class="inp">${[['', 'Nenhum'], ['mensal', 'Mensal'], ['trimestral', 'Trimestral'], ['anual', 'Anual']]
                   .map(([v, n]) => `<option value="${v}"${(p.promo || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select>
                 <span class="small">Aparece com a etiqueta "Promoção" na página de apresentação e nos Planos do trader.</span></div>
+              ${campo('plGratuito', 'Gratuito a partir de', p.gratuito_desde, 'type="date"')}
+              <p class="small">Nesse dia acabam os planos e o período de teste, e quem tinha o acesso em pausa volta a entrar.
+                Antes disso só se vende o plano mensal. Deixa vazio para continuares com planos. A mensalidade de um curso não muda.</p>
               <p class="small">Valores na moeda indicada acima. Um plano sem preço não aparece ao trader.
                 O terminal mostra quanto se poupa no trimestral e no anual face ao mensal.</p>
               <label class="row mt-4" style="gap:10px;align-items:flex-start;cursor:pointer">
@@ -242,7 +245,8 @@
           planos: { mensal: Number(v('plMensal')) || null, trimestral: Number(v('plTrimestral')) || null, anual: Number(v('plAnual')) || null },
           teste_dias: Math.max(1, Math.min(90, parseInt(v('plTeste'), 10) || 14)),
           registo_aberto: !!u.$('#plRegisto', el).checked,
-          promo: v('plPromo') || null
+          promo: v('plPromo') || null,
+          gratuito_desde: /^\d{4}-\d{2}-\d{2}$/.test(v('plGratuito')) ? v('plGratuito') : null
         };
         this.estado('A guardar…', 'info');
         try {

@@ -3068,7 +3068,7 @@ input, textarea { caret-color: var(--brand-lt); }
         return { erro: 'Esta conta está suspensa. Fala com o teu mentor.' };
       }
       const m = ativas.find((x) => x.academia_id === KA.nuvem.academiaId()) || ativas[0];
-      KA.nuvem.guardarConfig({ academiaId: m.academia_id, academiaNome: (m.academias || {}).nome || '' });
+      KA.nuvem.guardarConfig({ academiaId: m.academia_id, academiaNome: (m.academias || {}).nome || '', gratuitoDesde: m.gratuitoDesde || null });
 
       KA.state.carregar(`db:${m.academia_id}:${KA.sessao.utilizador().id}`);
       const raiz = KA.state.root;
@@ -3083,7 +3083,8 @@ input, textarea { caret-color: var(--brand-lt); }
           raiz.alunos.push(a);
         }
         raiz.sessao = { papel: 'aluno', alunoId: a.id, bloqueado: !!(m.acesso_ate && m.acesso_ate < u.hoje()),
-          teste: m.teste_ate || null, plano: m.plano || null, acessoAte: m.acesso_ate || null };
+          teste: m.teste_ate || null, plano: m.plano || null, acessoAte: m.acesso_ate || null,
+          mensalidade: m.cobranca_mensal != null };
       }
       KA.state.guardarJa();
 
@@ -3114,11 +3115,17 @@ input, textarea { caret-color: var(--brand-lt); }
      * que o terminal mostra (o menu reduzido e a faixa de aviso).
      */
     async verificarAcesso() {
-      if (!KA.nuvem.ativa() || this.papel() !== 'aluno') return;
+      if (!KA.nuvem.ativa()) return;
+      if (this.papel() === 'mentor') { KA.pagamentos.dadosPagamento().catch(() => {}); return; }
+      if (this.papel() !== 'aluno') return;
       try {
         const m = (await KA.nuvem.minhasAcademias()).find((x) => x.academia_id === KA.nuvem.academiaId());
         if (!m) return;
         const s = KA.state.root.sessao;
+        const eraGratuito = KA.pagamentos.eGratuito();
+        KA.nuvem.guardarConfig({ gratuitoDesde: m.gratuitoDesde || null });
+        const emBreve = KA.pagamentos.gratuitoEmBreve();
+        s.mensalidade = m.cobranca_mensal != null;
         const bloqueado = !!(m.acesso_ate && m.acesso_ate < u.hoje());
         s.teste = m.teste_ate || null; s.plano = m.plano || null; s.acessoAte = m.acesso_ate || null;
         this.aviso = null;
@@ -3126,17 +3133,19 @@ input, textarea { caret-color: var(--brand-lt); }
         if (m.teste_ate && !bloqueado) {
           const dias = KA.pagamentos.diasDeTeste(m.teste_ate);
           this.aviso = {
-            planos: true, urgente: dias <= 3,
+            planos: true, urgente: dias <= 3 && !emBreve,
             titulo: dias <= 0 ? 'O teu período de teste termina hoje.'
               : `Período de teste: ${dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}.`,
-            texto: `Escolhe um plano antes de ${u.dataCurta(m.teste_ate)} para continuares com o journal, a análise e a ligação MT5 sem interrupção.`
+            texto: emBreve ? `A ${u.dataLonga(emBreve)} o terminal passa a ser gratuito.${m.teste_ate >= emBreve ? ' Não precisas de escolher um plano.' : ''}`
+              : `Escolhe um plano antes de ${u.dataCurta(m.teste_ate)} para continuares com o journal, a análise e a ligação MT5 sem interrupção.`
           };
         } else if (m.plano && m.cobranca_mensal == null && !bloqueado && m.acesso_ate) {
           const dias = KA.pagamentos.diasDeTeste(m.acesso_ate);
           if (dias <= 7) this.aviso = {
             planos: true, urgente: dias <= 2,
             titulo: `O teu plano ${KA.pagamentos.nomePlano(m.plano).toLowerCase()} termina a ${u.dataCurta(m.acesso_ate)}.`,
-            texto: 'Renova para não perderes o acesso. Os teus registos ficam guardados na mesma.'
+            texto: emBreve ? `A ${u.dataLonga(emBreve)} o terminal passa a ser gratuito.`
+              : 'Renova para não perderes o acesso. Os teus registos ficam guardados na mesma.'
           };
         }
         if (m.cobranca_mensal != null && !bloqueado) {
@@ -3157,7 +3166,10 @@ input, textarea { caret-color: var(--brand-lt); }
           KA.app.pintarMenu();
           KA.app.ir(bloqueado ? KA.app.vistaBloqueado() : 'dashboard');
           if (!bloqueado) KA.nuvem.sincronizar().then(() => KA.app.render(true)).catch(() => {});
-        } else KA.app.render(true);
+        } else {
+          if (eraGratuito !== KA.pagamentos.eGratuito()) KA.app.pintarMenu();
+          KA.app.render(true);
+        }
       } catch (e) { /* sem rede: fica o que se sabia */ }
     },
 
@@ -6885,7 +6897,7 @@ input, textarea { caret-color: var(--brand-lt); }
    ========================================================================== */
 (function (KA) {
   /** Os documentos legais em vigor. Mudar a versão quando os textos mudarem. */
-  KA.LEGAL = { versao: '2026-11-07', termos: '/termos/', privacidade: '/privacidade/' };
+  KA.LEGAL = { versao: '2026-12-12', termos: '/termos/', privacidade: '/privacidade/' };
 
   'use strict';
 
@@ -7196,8 +7208,12 @@ input, textarea { caret-color: var(--brand-lt); }
     async minhasAcademias() {
       const eu = KA.sessao.utilizador();
       if (!eu) return [];
-      return (await this.pedir(
-        `membros?user_id=eq.${eu.id}&select=academia_id,papel,aluno_id,username,ativo,acesso_ate,cobranca_mensal,teste_ate,plano,academias(nome)`)) || [];
+      const lista = (await this.pedir(
+        `membros?user_id=eq.${eu.id}&select=academia_id,papel,aluno_id,username,ativo,acesso_ate,cobranca_mensal,teste_ate,plano,academias(nome,pagamento)`)) || [];
+      return lista.map((m) => {
+        const desde = ((m.academias || {}).pagamento || {}).gratuito_desde || null;
+        return Object.assign({}, KA.pagamentos ? KA.pagamentos.normalizar(m, desde) : m, { gratuitoDesde: desde });
+      });
     },
 
     /** Quem da turma já tem conta na nuvem (só o mentor recebe a lista inteira). */
@@ -7507,6 +7523,35 @@ input, textarea { caret-color: var(--brand-lt); }
     ],
     nomePlano(id) { const p = this.PLANOS.find((x) => x.id === id); return p ? p.nome : ''; },
 
+    /* --- Terminal gratuito ------------------------------------------------
+       academias.pagamento.gratuito_desde marca o dia em que deixa de haver
+       planos e período de teste. O servidor decide o acesso pela mesma data
+       (privado.kd_gratuito); aqui só se acerta o que o ecrã mostra. A
+       mensalidade de um curso (cobranca_mensal) não entra nisto. */
+    gratuitoDesde() { return ((KA.nuvem && KA.nuvem.cfg) || {}).gratuitoDesde || null; },
+    eGratuito(desde, hoje) {
+      const d = desde === undefined ? this.gratuitoDesde() : desde;
+      return !!d && d <= (hoje || u.hoje());
+    },
+    /** A data em que vai ser gratuito, se ainda não é (senão null). */
+    gratuitoEmBreve(desde, hoje) {
+      const d = desde === undefined ? this.gratuitoDesde() : desde;
+      return d && d > (hoje || u.hoje()) ? d : null;
+    },
+    /** Um membro como o terminal o deve tratar: sem teste, plano nem prazo quando é gratuito. */
+    normalizar(m, desde, hoje) {
+      if (!m || m.cobranca_mensal != null || !this.eGratuito(desde, hoje)) return m;
+      return Object.assign({}, m, { teste_ate: null, plano: null, acesso_ate: null });
+    },
+    /** O que a academia mostra a quem ainda não entrou: preços, dias de teste e se já é gratuito. */
+    async publico(academiaId) {
+      const r = await fetch(`${KA.sessao.NUVEM.url}/rest/v1/rpc/kd_planos_publicos`, {
+        method: 'POST', headers: { apikey: KA.sessao.NUVEM.chave, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_academia: academiaId })
+      });
+      return r.ok ? r.json() : null;
+    },
+
     /** Dias que faltam de um período de teste (0 no último dia, negativo se já acabou). */
     diasDeTeste(testeAte, hoje) {
       if (!testeAte) return null;
@@ -7583,12 +7628,16 @@ input, textarea { caret-color: var(--brand-lt); }
     },
     /** Cobrança e acesso de cada aluno (só o mentor recebe a turma). */
     async membros() {
-      return (await KA.nuvem.pedir(
+      await this.dadosPagamento().catch(() => {});   // acerta a data do terminal gratuito
+      const lista = (await KA.nuvem.pedir(
         `membros?academia_id=eq.${acad()}&papel=eq.aluno&select=aluno_id,username,ativo,acesso_ate,cobranca_mensal,teste_ate,plano`)) || [];
+      return lista.map((m) => this.normalizar(m));
     },
     async dadosPagamento() {
       const r = await KA.nuvem.pedir(`academias?id=eq.${acad()}&select=pagamento`);
-      return ((r || [])[0] || {}).pagamento || {};
+      const pag = ((r || [])[0] || {}).pagamento || {};
+      KA.nuvem.guardarConfig({ gratuitoDesde: pag.gratuito_desde || null });
+      return pag;
     },
 
     /* --- Ações ------------------------------------------------------------ */
@@ -14223,7 +14272,7 @@ var qrcode = function() {
           </div>
           <div class="gate-cab"><h2>Criar conta</h2>
             <button type="button" class="btn ghost tema-btn" data-tema-toggle></button></div>
-          <p class="small">Para traders. Tens o terminal completo durante o período de teste, sem cartão.
+          <p class="small" id="rIntro">Para traders. Tens o terminal completo durante o período de teste, sem cartão.
             No fim escolhes um plano, e tudo o que registaste continua lá.</p>
           <div class="fgroup mt-4"><label for="rNome">Nome</label>
             <input id="rNome" class="inp" autocomplete="name" placeholder="Nome e apelido" required></div>
@@ -14241,6 +14290,14 @@ var qrcode = function() {
           ${LEGAL_HTML}
         </form>`;
       KA.tema.pintarBotoes();
+      /* A academia pode já ser gratuita, ou ter data para isso: o texto acompanha. */
+      KA.pagamentos.publico(academia).then((d) => {
+        const p = u.$('#rIntro');
+        if (!p || !d) return;
+        const breve = KA.pagamentos.gratuitoEmBreve(d.gratuito_desde || null);
+        if (d.gratuito) p.textContent = 'Para traders. O terminal é gratuito: sem cartão e sem mensalidade.';
+        else if (breve) p.textContent = `Para traders. Tens ${d.teste_dias} dias com o terminal completo, sem cartão. A ${u.dataLonga(breve)} passa a ser gratuito.`;
+      }).catch(() => {});
       u.$('[data-entrar]').addEventListener('click', () => this.mostrar());
       u.$('#rNome').focus();
       u.$('#gateForm').addEventListener('submit', async (e) => {
@@ -14268,10 +14325,10 @@ var qrcode = function() {
         }
         if (!r.ok) { botao.disabled = false; this.aviso(corpo.erro || `Erro ${r.status}`, 'erro'); return; }
         if (!KA.nuvem.ligada()) KA.nuvem.guardarConfig({ academiaId: academia, academiaNome: KA.marca.nome() });
-        if (corpo.confirmar) { this.confirmarEmail(email, corpo.teste_ate); return; }
+        if (corpo.confirmar) { this.confirmarEmail(email, corpo.teste_ate, corpo.gratuito); return; }
         this.aviso('Conta criada. A entrar…', 'ok');
         await this.tentar(email, senha);
-        if (KA.Auth.papel()) u.toast(`Bem-vindo. O teu período de teste vai até ${u.dataCurta(corpo.teste_ate)}.`);
+        if (KA.Auth.papel()) u.toast(corpo.teste_ate ? `Bem-vindo. O teu período de teste vai até ${u.dataCurta(corpo.teste_ate)}.` : 'Bem-vindo ao Kunanga Terminal.');
       });
     },
 
@@ -14305,13 +14362,13 @@ var qrcode = function() {
     },
 
     /** Depois do registo: falta abrir o link que chegou ao email. */
-    confirmarEmail(email, testeAte) {
+    confirmarEmail(email, testeAte, gratuito) {
       u.$('#gateForm').outerHTML = `
         <form class="gate-form" id="gateForm">
           <div class="gate-cab"><h2>Confirma o teu email</h2>
             <button type="button" class="btn ghost tema-btn" data-tema-toggle></button></div>
           <p>Enviámos um link para <b>${u.esc(email)}</b>. Abre-o e entras logo no terminal, com tudo incluído
-            ${testeAte ? `até ${u.dataLonga(testeAte)}` : 'durante o período de teste'}.</p>
+            ${gratuito ? 'e sem pagar' : testeAte ? `até ${u.dataLonga(testeAte)}` : 'durante o período de teste'}.</p>
           <p class="small mt-3">Não chegou? Vê a pasta de spam ou de promoções. Pode demorar um minuto.</p>
           <div class="row mt-4" style="gap:10px;flex-wrap:wrap">
             <button type="button" class="btn" data-reenviar>Enviar outra vez</button>
@@ -16361,7 +16418,7 @@ var qrcode = function() {
             <input id="tNome" class="inp" placeholder="Nome completo"></div>
           <div class="fgroup" style="margin-bottom:0"><label for="tObjetivo">O que quer melhorar</label>
             <textarea id="tObjetivo" class="inp" placeholder="O que este trader quer corrigir nas próximas quatro semanas."></textarea></div>
-          ${KA.nuvem.ativa() ? `<label class="row mt-3" style="gap:10px;align-items:flex-start;cursor:pointer">
+          ${KA.nuvem.ativa() && !KA.pagamentos.eGratuito() ? `<label class="row mt-3" style="gap:10px;align-items:flex-start;cursor:pointer">
             <input type="checkbox" id="tTeste" checked style="margin-top:3px">
             <span><b>Começar em período de teste</b><br><span class="small">A conta é real, com utilizador e senha.
               No fim do teste, sem plano pago, o acesso fica em pausa e ele vê os planos. Os dados nunca se perdem.</span></span>
@@ -20888,6 +20945,9 @@ var qrcode = function() {
                 <select id="plPromo" class="inp">${[['', 'Nenhum'], ['mensal', 'Mensal'], ['trimestral', 'Trimestral'], ['anual', 'Anual']]
                   .map(([v, n]) => `<option value="${v}"${(p.promo || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select>
                 <span class="small">Aparece com a etiqueta "Promoção" na página de apresentação e nos Planos do trader.</span></div>
+              ${campo('plGratuito', 'Gratuito a partir de', p.gratuito_desde, 'type="date"')}
+              <p class="small">Nesse dia acabam os planos e o período de teste, e quem tinha o acesso em pausa volta a entrar.
+                Antes disso só se vende o plano mensal. Deixa vazio para continuares com planos. A mensalidade de um curso não muda.</p>
               <p class="small">Valores na moeda indicada acima. Um plano sem preço não aparece ao trader.
                 O terminal mostra quanto se poupa no trimestral e no anual face ao mensal.</p>
               <label class="row mt-4" style="gap:10px;align-items:flex-start;cursor:pointer">
@@ -21022,7 +21082,8 @@ var qrcode = function() {
           planos: { mensal: Number(v('plMensal')) || null, trimestral: Number(v('plTrimestral')) || null, anual: Number(v('plAnual')) || null },
           teste_dias: Math.max(1, Math.min(90, parseInt(v('plTeste'), 10) || 14)),
           registo_aberto: !!u.$('#plRegisto', el).checked,
-          promo: v('plPromo') || null
+          promo: v('plPromo') || null,
+          gratuito_desde: /^\d{4}-\d{2}-\d{2}$/.test(v('plGratuito')) ? v('plGratuito') : null
         };
         this.estado('A guardar…', 'info');
         try {
@@ -21249,8 +21310,8 @@ var qrcode = function() {
               : m.cobranca_mensal != null
               ? `${doEste && ['pendente', 'rejeitada'].includes(doEste.estado) ? `<button class="btn sm" data-confirmar="${doEste.id}" title="Pagou fora do terminal">Marcar paga</button>` : ''}
                  <button class="btn sm ghost" data-cobranca="${m.aluno_id}">Alterar</button>`
-              : `<button class="btn sm" data-ativar-plano="${m.aluno_id}">Atribuir plano</button>
-                 <button class="btn sm ghost" data-teste="${m.aluno_id}">Pôr em teste</button>
+              : `${pg.eGratuito() ? '' : `<button class="btn sm" data-ativar-plano="${m.aluno_id}">Atribuir plano</button>
+                 <button class="btn sm ghost" data-teste="${m.aluno_id}">Pôr em teste</button>`}
                  <button class="btn sm ghost" data-cobranca="${m.aluno_id}">Mensalidade</button>`}
           </div></td></tr>`;
       }).join('');
@@ -21483,7 +21544,11 @@ var qrcode = function() {
       const s = st.root.sessao;
       const moeda = dados.moeda || 'AOA';
       const fmt = (v) => pg.valor({ valor: Math.round(v), moeda });
-      const precos = pg.precos(dados.planos);
+      if (pg.eGratuito(dados.gratuito_desde)) return ui.vazio({ titulo: 'O terminal é gratuito',
+        texto: 'Não há planos nem período de teste. Tens tudo incluído.' });
+      // Antes da data só se vende o mensal: ninguém paga três meses do que vai ser grátis.
+      const emBreve = pg.gratuitoEmBreve(dados.gratuito_desde);
+      const precos = pg.precos(emBreve ? { mensal: (dados.planos || {}).mensal } : dados.planos);
       const definidos = precos.filter((p) => p.valor);
       const aberta = (faturas || []).find((f) => f.plano && ['pendente', 'rejeitada', 'em_analise'].includes(f.estado));
       const melhor = definidos.length ? definidos.reduce((a, b) => (b.porMes < a.porMes ? b : a)) : null;
@@ -21563,7 +21628,12 @@ var qrcode = function() {
           <li>O mentor confirma e o plano fica ativo na mesma conta.</li></ol>`
       });
 
-      return `${topo}${faturaHtml}${cartoes}
+      const avisoGratis = emBreve ? `<div class="planos-estado mb-3"><span class="eyebrow">Vai ser gratuito</span>
+          <h3>Grátis a partir de ${u.dataLonga(emBreve)}</h3>
+          <p>Nesse dia acabam os planos e o período de teste, e entras com a mesma conta e os mesmos registos.
+            Se puderes esperar, não precisas de pagar nada. Se queres usar o terminal até lá, há o plano mensal.</p></div>` : '';
+
+      return `${avisoGratis}${topo}${faturaHtml}${cartoes}
         <div class="grid g-main mt-4"><div>${inclui}</div><div>${como}</div></div>`;
     },
 
@@ -22521,7 +22591,10 @@ var qrcode = function() {
     menu() {
       const s = st.root.sessao;
       // As secções que vivem na nuvem não existem na demonstração.
-      const comNuvem = (l) => l.filter((m) => !m.nuvem || KA.nuvem.ativa());
+      // Com o terminal gratuito não há planos, e só quem paga um curso vê pagamentos.
+      const gratuito = KA.pagamentos.eGratuito();
+      const comNuvem = (l) => l.filter((m) => (!m.nuvem || KA.nuvem.ativa())
+        && !(gratuito && (m.id === 'planos' || (m.id === 'pagamentos' && !s.mensalidade && st.eTrader(st.alunoAtivo())))));
       /* Um aluno com o acesso suspenso por falta de pagamento só vê os
          pagamentos: é por lá que volta a ter acesso. */
       if (s.papel === 'aluno' && s.bloqueado) {
@@ -22689,7 +22762,9 @@ var qrcode = function() {
         faixa.className = 'faixa on';
       } else if (s.papel === 'aluno' && s.bloqueado && s.teste) {
         faixa.innerHTML = `<span><b>O teu período de teste terminou.</b>
-          O teu journal, as análises e a ligação MT5 estão guardados. Escolhe um plano para voltares a ter acesso.</span>
+          O teu journal, as análises e a ligação MT5 estão guardados. ${KA.pagamentos.gratuitoEmBreve()
+            ? `A ${u.dataLonga(KA.pagamentos.gratuitoEmBreve())} o terminal passa a ser gratuito e voltas a entrar sem pagar.`
+            : 'Escolhe um plano para voltares a ter acesso.'}</span>
           <button class="btn sm pri push" data-ir="planos">Ver planos</button>`;
         faixa.className = 'faixa on risco';
       } else if (s.papel === 'aluno' && s.bloqueado) {
