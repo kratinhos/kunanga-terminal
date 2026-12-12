@@ -7,6 +7,8 @@
      ctrader      CSV do histórico do cTrader
      tradingview  CSV do histórico de saldo do TradingView (Paper Trading / corretora),
                   onde cada linha "Close long position…" é uma operação fechada
+     tradovate    CSV da Tradovate: Performance (uma linha por par compra/venda), Orders ou Fills
+     ninjatrader  CSV do NinjaTrader 8: Trades ou Executions, do Trade Performance
      csv          qualquer outro CSV com cabeçalho: as colunas são reconhecidas
                   pelo nome (data, ativo, direção, lote, entrada, saída, stop, lucro)
 
@@ -48,24 +50,42 @@
   }
 
   /**
-   * "2026.10.03 14:22:05" · "2026-10-03T14:22" · "03/10/2026 14:22" → { data, hora }.
-   * Datas com barras leem-se dia/mês (como em Angola e em Portugal), a não
-   * ser que o "dia" passe de 12 — então era mês/dia.
+   * "2026.10.03 14:22:05" · "2026-10-03T14:22" · "03/10/2026 14:22" · "10/3/2026 2:22:05 PM"
+   * → { data, hora, seg }. Datas com barras leem-se dia/mês (como em Angola e em
+   * Portugal), a não ser que o "dia" passe de 12 ou que `ordem` seja 'mdy'.
    */
-  function dataHora(v) {
+  function momento(v, ordem) {
     const s = String(v || '').trim();
-    let m = /(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(s);
+    const H = '(?:[ T,]+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:[.\\d]*)\\s*([AP]M)?)?';
+    let m = new RegExp('(\\d{4})[.\\-/](\\d{1,2})[.\\-/](\\d{1,2})' + H, 'i').exec(s);
     let a, me, d;
     if (m) { [, a, me, d] = m; }
     else {
-      m = /(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})(?:[ T,]+(\d{1,2}):(\d{2}))?/.exec(s);
+      m = new RegExp('(\\d{1,2})[.\\-/](\\d{1,2})[.\\-/](\\d{4})' + H, 'i').exec(s);
       if (!m) return null;
       [, d, me, a] = m;
+      if (ordem === 'mdy') [d, me] = [me, d];
       if (+me > 12 && +d <= 12) [d, me] = [me, d];
     }
     const p2 = (x) => String(x).padStart(2, '0');
     if (+me < 1 || +me > 12 || +d < 1 || +d > 31) return null;
-    return { data: `${a}-${p2(me)}-${p2(d)}`, hora: m[4] ? `${p2(m[4])}:${m[5]}` : '' };
+    let h = m[4];
+    if (h && m[7]) h = (+h % 12) + (/p/i.test(m[7]) ? 12 : 0);
+    return { data: `${a}-${p2(me)}-${p2(d)}`, hora: h != null ? `${p2(h)}:${m[5]}` : '', seg: m[6] || '00' };
+  }
+  function dataHora(v, ordem) {
+    const m = momento(v, ordem);
+    return m && { data: m.data, hora: m.hora };
+  }
+
+  /** A ordem das datas de um ficheiro inteiro: basta uma com mais de 12 para se saber. */
+  function ordemDatas(valores, padrao) {
+    for (const v of valores) {
+      const m = /^\s*(\d{1,2})[.\-/](\d{1,2})[.\-/]\d{4}/.exec(v || '');
+      if (m && +m[1] > 12) return 'dmy';
+      if (m && +m[2] > 12) return 'mdy';
+    }
+    return valores.some((v) => /\d\s*[AP]M\b/i.test(v || '')) ? 'mdy' : padrao;
   }
 
   /** buy / long / compra / b → 'Compra'; sell / short / venda / s → 'Venda'. */
@@ -265,9 +285,166 @@
     return ops;
   }
 
+  /* --- Futuros: Tradovate e NinjaTrader -----------------------------------
+     Estas plataformas contam execuções ou pares de execuções, e uma operação
+     com saídas parciais vem em várias linhas. No journal, uma operação vai de
+     zero a zero: as linhas juntam-se, como no robô do NinjaTrader. */
+
+  /** Quanto vale um ponto, por contrato, em dólares. Sem o ativo aqui, não se calcula dinheiro. */
+  const PONTO = {
+    NQ: 20, MNQ: 2, ES: 50, MES: 5, YM: 5, MYM: 0.5, RTY: 50, M2K: 5, NKD: 5,
+    GC: 100, MGC: 10, SI: 5000, SIL: 1000, HG: 25000, MHG: 2500, PL: 50, PA: 100,
+    CL: 1000, MCL: 100, QM: 500, NG: 10000, QG: 2500, RB: 42000, HO: 42000,
+    '6E': 125000, M6E: 12500, '6B': 62500, M6B: 6250, '6A': 100000, M6A: 10000,
+    '6C': 100000, '6S': 125000, '6N': 100000, '6J': 12500000,
+    ZB: 1000, UB: 1000, ZN: 1000, TN: 1000, ZF: 1000, ZT: 2000,
+    ZC: 50, ZW: 50, ZS: 50, ZL: 600, ZM: 100, BTC: 5, MBT: 0.1, ETH: 50, MET: 0.1
+  };
+
+  /** "MNQZ6" · "MNQ 12-26" · "MNQZ2026" → "MNQ". */
+  const raizFuturo = (s) => String(s || '').toUpperCase().trim().split(/\s+/)[0].replace(/(.)[FGHJKMNQUVXZ]\d{1,4}$/, '$1');
+
+  /** Um preço. As obrigações vêm em 32 avos ("110'16"), que não são um número decimal. */
+  const preco = (v) => (/['´’]/.test(v || '') ? null : numero(v));
+  /** A primeira coluna pela ordem dos apelidos, e não pela ordem do ficheiro. */
+  const melhor = (cab, apelidos) => { for (const a of apelidos) { const i = coluna(cab, [a]); if (i >= 0) return i; } return -1; };
+  const ms = (m) => Date.parse(`${m.data}T${m.hora || '00:00'}:${m.seg}Z`);
+  const cent = (v) => Math.round(v * 100) / 100;
+  const lista = (v) => [...new Set(v.filter(Boolean))];
+  const media = (ls, k) => (ls.some((l) => l[k] == null) ? null
+    : Math.round(ls.reduce((a, l) => a + l[k] * l.qtd, 0) / ls.reduce((a, l) => a + l.qtd, 0) * 1e8) / 1e8);
+
+  /** Pares entrada/saída → operações: os pares do mesmo lado que se sobrepõem são a mesma posição. */
+  function juntarPares(pares) {
+    const grupos = [], ultimo = new Map();
+    pares.sort((a, b) => ms(a.abre) - ms(b.abre) || ms(a.fecha) - ms(b.fecha)).forEach((p) => {
+      const k = `${p.conta}|${p.contrato}`, g = ultimo.get(k);
+      const ids = [p.idEntra, p.idSai].filter(Boolean);
+      if (g && g.dir === p.dir && (ms(p.abre) < g.fim || ids.some((i) => g.ids.has(i)))) {
+        g.pares.push(p); ids.forEach((i) => g.ids.add(i)); g.fim = Math.max(g.fim, ms(p.fecha));
+      } else {
+        const novo = { dir: p.dir, pares: [p], ids: new Set(ids), fim: ms(p.fecha) };
+        grupos.push(novo); ultimo.set(k, novo);
+      }
+    });
+    return grupos.map((g) => {
+      const a = g.pares[0], z = g.pares.reduce((x, p) => (ms(p.fecha) > ms(x.fecha) ? p : x));
+      return {
+        ticket: a.idEntra || `${a.abre.data} ${a.abre.hora}:${a.abre.seg} ${a.contrato} ${a.dir} ${a.conta}`.trim(),
+        data: a.abre.data, hora: a.abre.hora, ativo: raizFuturo(a.contrato), direcao: g.dir,
+        contratos: g.pares.reduce((n, p) => n + p.qtd, 0),
+        precoEntrada: media(g.pares, 'entra'), precoSaida: media(g.pares, 'sai'), precoStop: null,
+        usd: g.pares.some((p) => p.usd == null) ? null : cent(g.pares.reduce((n, p) => n + p.usd, 0)),
+        fecho: { data: z.fecha.data, hora: z.fecha.hora }
+      };
+    });
+  }
+
+  /** Tradovate · Performance: cada linha tem a compra e a venda; o que veio primeiro diz a direção. */
+  function tradovatePares(linhas) {
+    const cab = linhas[0], c = (...n) => melhor(cab, n);
+    const i = { ativo: c('symbol', 'contract'), qtd: c('qty', 'quantity'), cp: c('buyprice'), vp: c('sellprice'), lucro: c('pnl', 'p&l'),
+      ct: c('boughttimestamp'), vt: c('soldtimestamp'), cid: c('buyfillid'), vid: c('sellfillid'), conta: c('account') };
+    const ordem = ordemDatas(linhas.slice(1).flatMap((l) => [l[i.ct], l[i.vt]]), 'mdy');
+    const pares = [];
+    linhas.slice(1).forEach((l) => {
+      const compra = momento(l[i.ct], ordem), venda = momento(l[i.vt], ordem), qtd = numero(l[i.qtd]);
+      if (!compra || !venda || !qtd || !l[i.ativo]) return;
+      const longa = ms(compra) === ms(venda) ? Number(l[i.cid]) <= Number(l[i.vid]) : ms(compra) < ms(venda);
+      const cp = preco(l[i.cp]), vp = preco(l[i.vp]), cid = l[i.cid] || '', vid = l[i.vid] || '';
+      pares.push({ conta: l[i.conta] || '', contrato: l[i.ativo], dir: longa ? 'Compra' : 'Venda', qtd,
+        entra: longa ? cp : vp, sai: longa ? vp : cp, abre: longa ? compra : venda, fecha: longa ? venda : compra,
+        idEntra: longa ? cid : vid, idSai: longa ? vid : cid, usd: numero(l[i.lucro]) });
+    });
+    return { ops: juntarPares(pares), contas: lista(pares.map((p) => p.conta)) };
+  }
+
+  /** As colunas de taxas (comissão, clearing, exchange…) somadas, sempre positivas. */
+  const taxas = (cab) => {
+    const cols = cab.map((n, i) => (/^commission$|fee$/.test(norm(n)) ? i : -1)).filter((i) => i >= 0);
+    return (l) => cols.reduce((n, i) => n + Math.abs(numero(l[i]) || 0), 0);
+  };
+
+  /** NinjaTrader · Trades: cada linha é um par entrada/saída. */
+  function ninjaPares(linhas) {
+    const cab = linhas[0], c = (...n) => melhor(cab, n), custo = taxas(cab);
+    const i = { ativo: c('instrument'), conta: c('account'), lado: c('marketpos', 'marketposition'), qtd: c('qty', 'quantity'),
+      ep: c('entryprice'), sp: c('exitprice'), et: c('entrytime'), st: c('exittime'), lucro: c('profit') };
+    const ordem = ordemDatas(linhas.slice(1).flatMap((l) => [l[i.et], l[i.st]]), 'dmy');
+    const pares = [];
+    linhas.slice(1).forEach((l) => {
+      const abre = momento(l[i.et], ordem), fecha = momento(l[i.st], ordem), dir = direcao(l[i.lado]), qtd = numero(l[i.qtd]);
+      if (!abre || !fecha || !dir || !qtd) return;
+      const entra = preco(l[i.ep]), sai = preco(l[i.sp]), ponto = PONTO[raizFuturo(l[i.ativo])];
+      let usd = i.lucro >= 0 ? numero(l[i.lucro]) : null;
+      // O lucro pode vir com ou sem comissão. Se é igual à conta dos preços, ainda falta descontá-la.
+      if (usd != null && ponto && entra != null && sai != null
+        && Math.abs(usd - (sai - entra) * qtd * ponto * (dir === 'Compra' ? 1 : -1)) < 0.006) usd -= custo(l);
+      pares.push({ conta: l[i.conta] || '', contrato: l[i.ativo], dir, qtd, entra, sai, abre, fecha, usd });
+    });
+    return { ops: juntarPares(pares), contas: lista(pares.map((p) => p.conta)) };
+  }
+
+  /** Execuções soltas (NinjaTrader Executions, Tradovate Orders e Fills): somam-se até a posição voltar a zero. */
+  function execucoes(linhas, padrao) {
+    const cab = linhas[0], c = (...n) => melhor(cab, n), custo = taxas(cab);
+    const i = { ativo: c('instrument', 'contract', 'symbol'), conta: c('account'), lado: c('b/s', 'action', 'side'),
+      cheia: c('filledqty'), qtd: c('filledqty', 'qty', 'quantity'), preco: c('avgfillprice', 'avgprice', 'price'),
+      quando: c('filltime', 'time', 'timestamp'), id: c('id', 'fillid', 'orderid'), estado: c('status'), posicao: c('position') };
+    let corpo = linhas.slice(1);
+    const ordem = ordemDatas(corpo.map((l) => l[i.quando]), padrao);
+    let xs = corpo.map((l) => {
+      const t = momento(l[i.quando], ordem), p = preco(l[i.preco]), qtd = numero(l[i.qtd]);
+      const lado = /^b/i.test(l[i.lado] || '') ? 1 : /^s/i.test(l[i.lado] || '') ? -1 : 0;
+      if (!t || !p || !(qtd > 0) || !lado) return null;
+      if (i.cheia < 0 && i.estado >= 0 && !/fill/i.test(l[i.estado])) return null;
+      const m = /^(\d+)\s*([LS])/i.exec(l[i.posicao] || '');
+      return { t, p, qtd, lado, conta: l[i.conta] || '', contrato: l[i.ativo], id: l[i.id] || '', custo: custo(l),
+        depois: i.posicao < 0 ? null : m ? +m[1] * (/l/i.test(m[2]) ? 1 : -1) : 0 };
+    }).filter(Boolean);
+    if (xs.length > 1 && ms(xs[0].t) > ms(xs[xs.length - 1].t)) xs.reverse();       // o mais recente vinha primeiro
+    xs = xs.map((x, n) => [x, n]).sort((a, b) => ms(a[0].t) - ms(b[0].t) || a[1] - b[1]).map((x) => x[0]);
+
+    const livros = new Map(), ops = [];
+    xs.forEach((x) => {
+      const k = `${x.conta}|${x.contrato}`;
+      // O ficheiro pode começar a meio de uma posição: essa não se consegue ler inteira.
+      if (!livros.has(k)) livros.set(k, { net: x.depois == null ? 0 : x.depois - x.lado * x.qtd, pernas: [], meio: x.depois != null && x.depois !== x.lado * x.qtd });
+      const b = livros.get(k);
+      const contra = b.net && Math.sign(b.net) !== x.lado;
+      const partes = contra && x.qtd > Math.abs(b.net) ? [Math.abs(b.net), x.qtd - Math.abs(b.net)] : [x.qtd];
+      partes.forEach((qtd) => {
+        b.pernas.push({ lado: x.lado, qtd, preco: x.p, t: x.t, id: x.id, custo: x.custo * qtd / x.qtd });
+        b.net += x.lado * qtd;
+        if (b.net) return;
+        if (!b.meio) ops.push(fecharLivro(b.pernas, x));
+        b.pernas = []; b.meio = false;
+      });
+    });
+    return { ops, contas: lista(xs.map((x) => x.conta)) };
+  }
+
+  function fecharLivro(pernas, x) {
+    const a = pernas[0], z = pernas[pernas.length - 1], lado = a.lado;
+    const entradas = pernas.filter((p) => p.lado === lado), saidas = pernas.filter((p) => p.lado !== lado);
+    const soma = (ls) => ls.reduce((n, p) => n + p.preco * p.qtd, 0);
+    const ativo = raizFuturo(x.contrato), ponto = PONTO[ativo];
+    return {
+      ticket: a.id || `${a.t.data} ${a.t.hora}:${a.t.seg} ${x.contrato} ${lado} ${x.conta}`.trim(),
+      data: a.t.data, hora: a.t.hora, ativo, direcao: lado > 0 ? 'Compra' : 'Venda',
+      contratos: entradas.reduce((n, p) => n + p.qtd, 0),
+      precoEntrada: media(entradas, 'preco'), precoSaida: media(saidas, 'preco'), precoStop: null,
+      usd: ponto ? cent((soma(saidas) - soma(entradas)) * lado * ponto - pernas.reduce((n, p) => n + p.custo, 0)) : null,
+      fecho: { data: z.t.data, hora: z.t.hora }
+    };
+  }
+
+  const tradovate = (linhas) => (coluna(linhas[0], ['buyprice']) >= 0 ? tradovatePares(linhas) : execucoes(linhas, 'mdy'));
+  const ninjatrader = (linhas) => (coluna(linhas[0], ['entryprice']) >= 0 ? ninjaPares(linhas) : execucoes(linhas, 'dmy'));
+
   /* --- Interface ---------------------------------------------------------- */
 
-  const NOMES = { mt5: 'MetaTrader 5', mt4: 'MetaTrader 4', ctrader: 'cTrader', tradingview: 'TradingView', csv: 'CSV' };
+  const NOMES = { mt5: 'MetaTrader 5', mt4: 'MetaTrader 4', ctrader: 'cTrader', tradingview: 'TradingView', tradovate: 'Tradovate', ninjatrader: 'NinjaTrader', csv: 'CSV' };
 
   /** Que formato é este ficheiro? */
   function detetar(texto) {
@@ -280,6 +457,9 @@
     }
     const cab = (linhasCsv(t.split(/\r?\n/).slice(0, 2).join('\n'))[0] || []).map(norm);
     if (cab.includes('action') && cab.some((c) => c.startsWith('realizedp&l'))) return 'tradingview';
+    const tem = (...n) => n.every((x) => cab.includes(x));
+    if (tem('buyprice', 'sellprice', 'boughttimestamp') || tem('b/s', 'contract')) return 'tradovate';
+    if (tem('marketpos', 'entryprice', 'exitprice') || tem('instrument', 'action', 'e/x')) return 'ninjatrader';
     if (cab.includes('openingdirection') || cab.includes('netusd') || cab.includes('closingquantity')) return 'ctrader';
     return cab.length > 2 ? 'csv' : null;
   }
@@ -304,12 +484,15 @@
    * Lê um ficheiro e devolve as operações prontas para o journal.
    * @param {string} texto   o conteúdo do ficheiro
    * @param {object[]} existentes  as operações que o aluno já tem (para não duplicar)
-   * @returns {{ plataforma, nome, novas: object[], repetidas: number }}
+   * @returns {{ plataforma, nome, novas: object[], repetidas: number, contas: string[] }}
+   *          contas: as contas que o ficheiro traz, quando a plataforma as escreve
    */
   function ler(texto, existentes) {
     const plataforma = detetar(texto);
     if (!plataforma) throw new Error('Não reconheci este ficheiro. Exporta o histórico em HTML (MetaTrader) ou CSV.');
-    const brutas = plataforma === 'mt5' ? mt5(texto)
+    const futuros = plataforma === 'tradovate' ? tradovate(linhasCsv(texto)) : plataforma === 'ninjatrader' ? ninjatrader(linhasCsv(texto)) : null;
+    const brutas = futuros ? futuros.ops
+      : plataforma === 'mt5' ? mt5(texto)
       : plataforma === 'mt4' ? mt4(texto)
       : plataforma === 'tradingview' ? tradingview(linhasCsv(texto))
       : porColunas(linhasCsv(texto));
@@ -333,7 +516,7 @@
         plano: '', licao: '', importada: { plataforma, ticket: k.slice(plataforma.length + 1) }
       });
     });
-    return { plataforma, nome: NOMES[plataforma], novas, repetidas };
+    return { plataforma, nome: NOMES[plataforma], novas, repetidas, contas: futuros ? futuros.contas : [] };
   }
 
   KA.importar = { ler, detetar, numero, dataHora, direcao, linhasCsv, linhasHtml, NOMES };

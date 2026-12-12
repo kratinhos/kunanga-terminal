@@ -773,7 +773,8 @@
 @media (max-width: 820px) { .dsf-custos { grid-template-columns: 1fr; } }
 
 /* --- Ligar conta: o guia com imagens -------------------------------------- */
-.guia-plats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.guia-plats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.guia-outras { margin-bottom: 18px; }
 .guia-plat { text-align: left; background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 16px 18px; color: var(--ink); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast); }
 .guia-plat b { display: block; font-size: 20px; letter-spacing: -.02em; }
 .guia-plat span { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; }
@@ -823,7 +824,7 @@
 .ilu-veu { fill: var(--scrim); }
 @media (max-width: 760px) {
   .guia-passo { grid-template-columns: minmax(0, 1fr); padding: 18px; }
-  .guia-plats { gap: 8px; }
+  .guia-plats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .guia-plat { padding: 12px; }
   .guia-plat b { font-size: 17px; }
   .guia-plat span { font-size: 12px; }

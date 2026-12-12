@@ -1,0 +1,6 @@
+Instrument,Action,Quantity,Price,Time,ID,E/X,Position,Order ID,Name,Commission,Rate,Account,Connection,
+MNQ 12-26,Sell,1,21030,12/3/2026 3:05:00 PM,ex7,Exit,-,o7,Close,$0.50,1,Sim101,Sim,
+MNQ 12-26,Buy,1,21020,12/3/2026 2:59:00 PM,ex6,Entry,1 L,o6,Entry,$0.50,1,Sim101,Sim,
+MNQ 12-26,Buy to cover,2,20990,12/3/2026 9:45:00 AM,ex5,Exit,-,o5,Target1,$1.00,1,Sim101,Sim,
+MNQ 12-26,Sell short,2,21000,12/3/2026 9:40:00 AM,ex4,Entry,2 S,o4,Entry,$1.00,1,Sim101,Sim,
+MNQ 12-26,Sell,1,21010,12/3/2026 9:31:00 AM,ex3,Exit,-,o3,Close,$0.50,1,Sim101,Sim,

@@ -146,6 +146,10 @@
   /** A ligação desta conta: recebe posições, ou ainda não. */
   function ligacao(c) {
     if (!KA.nuvem.ativa() || c.plataforma === 'Outra') return '';
+    if (c.plataforma && !ct.COM_LIGACAO.includes(c.plataforma)) {
+      return `<p class="small mt-3">A ${u.esc(c.plataforma)} não tem ligação automática. Exporta o CSV e junta-o em
+        <a href="#/journal">Trading Journal</a> → Importar histórico, escolhendo esta conta.</p>`;
+    }
     const num = String(c.numero || '').replace(/\s/g, '');
     const ops = num && KA.conta.ops ? KA.conta.ops().filter((o) => o.conta === num) : [];
     if (ops.length) {
@@ -256,12 +260,12 @@
             <div class="fgroup"><label for="ecPlataforma">Plataforma</label><select id="ecPlataforma" class="inp">${ui.opcoes(ct.PLATAFORMAS, c && c.plataforma ? c.plataforma : 'MT5')}</select></div>
             <div class="fgroup"><label for="ecCorretora">Corretora ou mesa</label><input id="ecCorretora" class="inp" value="${val('corretora')}" placeholder="FTMO, XM, IC Markets…"></div></div>
           <div class="two">
-            <div class="fgroup"><label for="ecNumero">Número da conta (login)</label><input id="ecNumero" class="inp num" value="${val('numero')}" inputmode="numeric" placeholder="12345678"></div>
+            <div class="fgroup"><label for="ecNumero">Número da conta (login)</label><input id="ecNumero" class="inp num" value="${val('numero')}" placeholder="12345678"></div>
             <div class="fgroup"><label for="ecServidor">Servidor</label><input id="ecServidor" class="inp" value="${val('servidor')}" placeholder="FTMO-Demo, XMGlobal-Real 5…"></div></div>
           <div class="two">
             <div class="fgroup"><label for="ecSaldo">Saldo inicial</label><input id="ecSaldo" class="inp num" type="number" min="0" step="any" value="${val('saldoInicial')}" placeholder="10000"></div>
             <div class="fgroup"><label for="ecMoeda">Moeda</label><input id="ecMoeda" class="inp" value="${val('moeda', 'USD')}" maxlength="3"></div></div>
-          <p class="small">Nunca pedimos a senha da conta. O número liga as operações à conta certa: com a ligação ao MT5, MT4 ou cTrader, elas entram aqui sozinhas.</p>
+          <p class="small">Nunca pedimos a senha da conta. O número liga as operações à conta certa: com a ligação ao MT5, MT4, cTrader ou NinjaTrader, elas entram aqui sozinhas.</p>
           <p class="msg" id="ecErro" data-tom="erro"></p>`,
         rodape: `<button class="btn pri" data-sim>${c ? 'Guardar' : 'Criar conta'}</button><button class="btn ghost" data-fechar>Cancelar</button>`,
         aoMontar: (m) => m.querySelector('[data-sim]').addEventListener('click', () => {
@@ -276,8 +280,8 @@
               const nova = ct.nova({ nome: v('ecNome'), tipo: v('ecTipo'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'),
                 servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda'), saldoInicial: v('ecSaldo') });
               if (COM_REGRAS.includes(nova.tipo)) { st.guardar(); ui.fechar(); KA.app.render(true); return this.configurar(nova); }
-              /* Uma conta de MT5, MT4 ou cTrader: segue logo para o guia da ligação. */
-              if (nova.plataforma && nova.plataforma !== 'Outra') {
+              /* Uma conta de uma plataforma com ligação: segue logo para o guia da ligação. */
+              if (ct.COM_LIGACAO.includes(nova.plataforma)) {
                 st.guardar(); ui.fechar();
                 u.toast(`Conta "${nova.nome}" criada. Agora liga-a ao terminal.`);
                 return KA.views.ligar.abrir(nova.plataforma);

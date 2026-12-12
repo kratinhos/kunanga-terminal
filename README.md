@@ -105,7 +105,7 @@ mostra só o que vem impresso. O QR é desenhado por qrcode-generator 1.4.4 (MIT
 em `src/js/vendor`.
 
 **Importar trades.** No Journal, "Importar histórico" lê relatórios HTML do
-MetaTrader 5 e 4, CSV do cTrader e do TradingView, e qualquer CSV com colunas
+MetaTrader 5 e 4, CSV do cTrader, NinjaTrader 8, Tradovate e TradingView, e qualquer CSV com colunas
 reconhecíveis (`src/js/core/importar.js`, testado com `tests/amostras`).
 
 **App instalável.** `manifest.json` e `sw.js` na raiz. O `sw.js` é gerado pelo
@@ -132,6 +132,7 @@ Peças:
 | Peça | O que faz |
 |---|---|
 | `mt5/KunangaTerminal.mq5` | Expert Advisor gratuito. Só lê o histórico e envia cada posição fechada. O aluno compila-o no MetaEditor e autoriza o WebRequest para o URL do Supabase. |
+| `ninjatrader/KunangaTerminal.cs` | Add-On gratuito para o NinjaTrader 8. Junta as execuções em posições de zero a zero e envia as fechadas. Testa-se com `tests/ninjatrader/correr.ps1`, num computador com o NinjaTrader 8 instalado. |
 | `supabase/functions/conta` | Edge Function publicada com `verify_jwt = false`. Confere o código de ligação (só se guarda o sha256) e grava as posições. |
 | `supabase/migrations/20261106120000_ligacao_mt5.sql` | Tabelas `contas_ligadas` e `conta_operacoes`, com as RPC `kd_ligar_conta`, `kd_desligar_conta` e `kd_estado_conta`. O aluno lê as suas posições e o mentor lê as da turma. Só a função escreve. |
 

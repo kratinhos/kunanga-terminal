@@ -2294,7 +2294,8 @@ tbody tr { transition: background-color .18s var(--ease); }
 @media (max-width: 820px) { .dsf-custos { grid-template-columns: 1fr; } }
 
 /* --- Ligar conta: o guia com imagens -------------------------------------- */
-.guia-plats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.guia-plats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.guia-outras { margin-bottom: 18px; }
 .guia-plat { text-align: left; background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r); padding: 16px 18px; color: var(--ink); cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast); }
 .guia-plat b { display: block; font-size: 20px; letter-spacing: -.02em; }
 .guia-plat span { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; }
@@ -2344,7 +2345,7 @@ tbody tr { transition: background-color .18s var(--ease); }
 .ilu-veu { fill: var(--scrim); }
 @media (max-width: 760px) {
   .guia-passo { grid-template-columns: minmax(0, 1fr); padding: 18px; }
-  .guia-plats { gap: 8px; }
+  .guia-plats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .guia-plat { padding: 12px; }
   .guia-plat b { font-size: 17px; }
   .guia-plat span { font-size: 12px; }
@@ -8569,6 +8570,8 @@ input, textarea { caret-color: var(--brand-lt); }
      ctrader      CSV do histórico do cTrader
      tradingview  CSV do histórico de saldo do TradingView (Paper Trading / corretora),
                   onde cada linha "Close long position…" é uma operação fechada
+     tradovate    CSV da Tradovate: Performance (uma linha por par compra/venda), Orders ou Fills
+     ninjatrader  CSV do NinjaTrader 8: Trades ou Executions, do Trade Performance
      csv          qualquer outro CSV com cabeçalho: as colunas são reconhecidas
                   pelo nome (data, ativo, direção, lote, entrada, saída, stop, lucro)
 
@@ -8610,24 +8613,42 @@ input, textarea { caret-color: var(--brand-lt); }
   }
 
   /**
-   * "2026.10.03 14:22:05" · "2026-10-03T14:22" · "03/10/2026 14:22" → { data, hora }.
-   * Datas com barras leem-se dia/mês (como em Angola e em Portugal), a não
-   * ser que o "dia" passe de 12 — então era mês/dia.
+   * "2026.10.03 14:22:05" · "2026-10-03T14:22" · "03/10/2026 14:22" · "10/3/2026 2:22:05 PM"
+   * → { data, hora, seg }. Datas com barras leem-se dia/mês (como em Angola e em
+   * Portugal), a não ser que o "dia" passe de 12 ou que `ordem` seja 'mdy'.
    */
-  function dataHora(v) {
+  function momento(v, ordem) {
     const s = String(v || '').trim();
-    let m = /(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(s);
+    const H = '(?:[ T,]+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:[.\\d]*)\\s*([AP]M)?)?';
+    let m = new RegExp('(\\d{4})[.\\-/](\\d{1,2})[.\\-/](\\d{1,2})' + H, 'i').exec(s);
     let a, me, d;
     if (m) { [, a, me, d] = m; }
     else {
-      m = /(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})(?:[ T,]+(\d{1,2}):(\d{2}))?/.exec(s);
+      m = new RegExp('(\\d{1,2})[.\\-/](\\d{1,2})[.\\-/](\\d{4})' + H, 'i').exec(s);
       if (!m) return null;
       [, d, me, a] = m;
+      if (ordem === 'mdy') [d, me] = [me, d];
       if (+me > 12 && +d <= 12) [d, me] = [me, d];
     }
     const p2 = (x) => String(x).padStart(2, '0');
     if (+me < 1 || +me > 12 || +d < 1 || +d > 31) return null;
-    return { data: `${a}-${p2(me)}-${p2(d)}`, hora: m[4] ? `${p2(m[4])}:${m[5]}` : '' };
+    let h = m[4];
+    if (h && m[7]) h = (+h % 12) + (/p/i.test(m[7]) ? 12 : 0);
+    return { data: `${a}-${p2(me)}-${p2(d)}`, hora: h != null ? `${p2(h)}:${m[5]}` : '', seg: m[6] || '00' };
+  }
+  function dataHora(v, ordem) {
+    const m = momento(v, ordem);
+    return m && { data: m.data, hora: m.hora };
+  }
+
+  /** A ordem das datas de um ficheiro inteiro: basta uma com mais de 12 para se saber. */
+  function ordemDatas(valores, padrao) {
+    for (const v of valores) {
+      const m = /^\s*(\d{1,2})[.\-/](\d{1,2})[.\-/]\d{4}/.exec(v || '');
+      if (m && +m[1] > 12) return 'dmy';
+      if (m && +m[2] > 12) return 'mdy';
+    }
+    return valores.some((v) => /\d\s*[AP]M\b/i.test(v || '')) ? 'mdy' : padrao;
   }
 
   /** buy / long / compra / b → 'Compra'; sell / short / venda / s → 'Venda'. */
@@ -8827,9 +8848,166 @@ input, textarea { caret-color: var(--brand-lt); }
     return ops;
   }
 
+  /* --- Futuros: Tradovate e NinjaTrader -----------------------------------
+     Estas plataformas contam execuções ou pares de execuções, e uma operação
+     com saídas parciais vem em várias linhas. No journal, uma operação vai de
+     zero a zero: as linhas juntam-se, como no robô do NinjaTrader. */
+
+  /** Quanto vale um ponto, por contrato, em dólares. Sem o ativo aqui, não se calcula dinheiro. */
+  const PONTO = {
+    NQ: 20, MNQ: 2, ES: 50, MES: 5, YM: 5, MYM: 0.5, RTY: 50, M2K: 5, NKD: 5,
+    GC: 100, MGC: 10, SI: 5000, SIL: 1000, HG: 25000, MHG: 2500, PL: 50, PA: 100,
+    CL: 1000, MCL: 100, QM: 500, NG: 10000, QG: 2500, RB: 42000, HO: 42000,
+    '6E': 125000, M6E: 12500, '6B': 62500, M6B: 6250, '6A': 100000, M6A: 10000,
+    '6C': 100000, '6S': 125000, '6N': 100000, '6J': 12500000,
+    ZB: 1000, UB: 1000, ZN: 1000, TN: 1000, ZF: 1000, ZT: 2000,
+    ZC: 50, ZW: 50, ZS: 50, ZL: 600, ZM: 100, BTC: 5, MBT: 0.1, ETH: 50, MET: 0.1
+  };
+
+  /** "MNQZ6" · "MNQ 12-26" · "MNQZ2026" → "MNQ". */
+  const raizFuturo = (s) => String(s || '').toUpperCase().trim().split(/\s+/)[0].replace(/(.)[FGHJKMNQUVXZ]\d{1,4}$/, '$1');
+
+  /** Um preço. As obrigações vêm em 32 avos ("110'16"), que não são um número decimal. */
+  const preco = (v) => (/['´’]/.test(v || '') ? null : numero(v));
+  /** A primeira coluna pela ordem dos apelidos, e não pela ordem do ficheiro. */
+  const melhor = (cab, apelidos) => { for (const a of apelidos) { const i = coluna(cab, [a]); if (i >= 0) return i; } return -1; };
+  const ms = (m) => Date.parse(`${m.data}T${m.hora || '00:00'}:${m.seg}Z`);
+  const cent = (v) => Math.round(v * 100) / 100;
+  const lista = (v) => [...new Set(v.filter(Boolean))];
+  const media = (ls, k) => (ls.some((l) => l[k] == null) ? null
+    : Math.round(ls.reduce((a, l) => a + l[k] * l.qtd, 0) / ls.reduce((a, l) => a + l.qtd, 0) * 1e8) / 1e8);
+
+  /** Pares entrada/saída → operações: os pares do mesmo lado que se sobrepõem são a mesma posição. */
+  function juntarPares(pares) {
+    const grupos = [], ultimo = new Map();
+    pares.sort((a, b) => ms(a.abre) - ms(b.abre) || ms(a.fecha) - ms(b.fecha)).forEach((p) => {
+      const k = `${p.conta}|${p.contrato}`, g = ultimo.get(k);
+      const ids = [p.idEntra, p.idSai].filter(Boolean);
+      if (g && g.dir === p.dir && (ms(p.abre) < g.fim || ids.some((i) => g.ids.has(i)))) {
+        g.pares.push(p); ids.forEach((i) => g.ids.add(i)); g.fim = Math.max(g.fim, ms(p.fecha));
+      } else {
+        const novo = { dir: p.dir, pares: [p], ids: new Set(ids), fim: ms(p.fecha) };
+        grupos.push(novo); ultimo.set(k, novo);
+      }
+    });
+    return grupos.map((g) => {
+      const a = g.pares[0], z = g.pares.reduce((x, p) => (ms(p.fecha) > ms(x.fecha) ? p : x));
+      return {
+        ticket: a.idEntra || `${a.abre.data} ${a.abre.hora}:${a.abre.seg} ${a.contrato} ${a.dir} ${a.conta}`.trim(),
+        data: a.abre.data, hora: a.abre.hora, ativo: raizFuturo(a.contrato), direcao: g.dir,
+        contratos: g.pares.reduce((n, p) => n + p.qtd, 0),
+        precoEntrada: media(g.pares, 'entra'), precoSaida: media(g.pares, 'sai'), precoStop: null,
+        usd: g.pares.some((p) => p.usd == null) ? null : cent(g.pares.reduce((n, p) => n + p.usd, 0)),
+        fecho: { data: z.fecha.data, hora: z.fecha.hora }
+      };
+    });
+  }
+
+  /** Tradovate · Performance: cada linha tem a compra e a venda; o que veio primeiro diz a direção. */
+  function tradovatePares(linhas) {
+    const cab = linhas[0], c = (...n) => melhor(cab, n);
+    const i = { ativo: c('symbol', 'contract'), qtd: c('qty', 'quantity'), cp: c('buyprice'), vp: c('sellprice'), lucro: c('pnl', 'p&l'),
+      ct: c('boughttimestamp'), vt: c('soldtimestamp'), cid: c('buyfillid'), vid: c('sellfillid'), conta: c('account') };
+    const ordem = ordemDatas(linhas.slice(1).flatMap((l) => [l[i.ct], l[i.vt]]), 'mdy');
+    const pares = [];
+    linhas.slice(1).forEach((l) => {
+      const compra = momento(l[i.ct], ordem), venda = momento(l[i.vt], ordem), qtd = numero(l[i.qtd]);
+      if (!compra || !venda || !qtd || !l[i.ativo]) return;
+      const longa = ms(compra) === ms(venda) ? Number(l[i.cid]) <= Number(l[i.vid]) : ms(compra) < ms(venda);
+      const cp = preco(l[i.cp]), vp = preco(l[i.vp]), cid = l[i.cid] || '', vid = l[i.vid] || '';
+      pares.push({ conta: l[i.conta] || '', contrato: l[i.ativo], dir: longa ? 'Compra' : 'Venda', qtd,
+        entra: longa ? cp : vp, sai: longa ? vp : cp, abre: longa ? compra : venda, fecha: longa ? venda : compra,
+        idEntra: longa ? cid : vid, idSai: longa ? vid : cid, usd: numero(l[i.lucro]) });
+    });
+    return { ops: juntarPares(pares), contas: lista(pares.map((p) => p.conta)) };
+  }
+
+  /** As colunas de taxas (comissão, clearing, exchange…) somadas, sempre positivas. */
+  const taxas = (cab) => {
+    const cols = cab.map((n, i) => (/^commission$|fee$/.test(norm(n)) ? i : -1)).filter((i) => i >= 0);
+    return (l) => cols.reduce((n, i) => n + Math.abs(numero(l[i]) || 0), 0);
+  };
+
+  /** NinjaTrader · Trades: cada linha é um par entrada/saída. */
+  function ninjaPares(linhas) {
+    const cab = linhas[0], c = (...n) => melhor(cab, n), custo = taxas(cab);
+    const i = { ativo: c('instrument'), conta: c('account'), lado: c('marketpos', 'marketposition'), qtd: c('qty', 'quantity'),
+      ep: c('entryprice'), sp: c('exitprice'), et: c('entrytime'), st: c('exittime'), lucro: c('profit') };
+    const ordem = ordemDatas(linhas.slice(1).flatMap((l) => [l[i.et], l[i.st]]), 'dmy');
+    const pares = [];
+    linhas.slice(1).forEach((l) => {
+      const abre = momento(l[i.et], ordem), fecha = momento(l[i.st], ordem), dir = direcao(l[i.lado]), qtd = numero(l[i.qtd]);
+      if (!abre || !fecha || !dir || !qtd) return;
+      const entra = preco(l[i.ep]), sai = preco(l[i.sp]), ponto = PONTO[raizFuturo(l[i.ativo])];
+      let usd = i.lucro >= 0 ? numero(l[i.lucro]) : null;
+      // O lucro pode vir com ou sem comissão. Se é igual à conta dos preços, ainda falta descontá-la.
+      if (usd != null && ponto && entra != null && sai != null
+        && Math.abs(usd - (sai - entra) * qtd * ponto * (dir === 'Compra' ? 1 : -1)) < 0.006) usd -= custo(l);
+      pares.push({ conta: l[i.conta] || '', contrato: l[i.ativo], dir, qtd, entra, sai, abre, fecha, usd });
+    });
+    return { ops: juntarPares(pares), contas: lista(pares.map((p) => p.conta)) };
+  }
+
+  /** Execuções soltas (NinjaTrader Executions, Tradovate Orders e Fills): somam-se até a posição voltar a zero. */
+  function execucoes(linhas, padrao) {
+    const cab = linhas[0], c = (...n) => melhor(cab, n), custo = taxas(cab);
+    const i = { ativo: c('instrument', 'contract', 'symbol'), conta: c('account'), lado: c('b/s', 'action', 'side'),
+      cheia: c('filledqty'), qtd: c('filledqty', 'qty', 'quantity'), preco: c('avgfillprice', 'avgprice', 'price'),
+      quando: c('filltime', 'time', 'timestamp'), id: c('id', 'fillid', 'orderid'), estado: c('status'), posicao: c('position') };
+    let corpo = linhas.slice(1);
+    const ordem = ordemDatas(corpo.map((l) => l[i.quando]), padrao);
+    let xs = corpo.map((l) => {
+      const t = momento(l[i.quando], ordem), p = preco(l[i.preco]), qtd = numero(l[i.qtd]);
+      const lado = /^b/i.test(l[i.lado] || '') ? 1 : /^s/i.test(l[i.lado] || '') ? -1 : 0;
+      if (!t || !p || !(qtd > 0) || !lado) return null;
+      if (i.cheia < 0 && i.estado >= 0 && !/fill/i.test(l[i.estado])) return null;
+      const m = /^(\d+)\s*([LS])/i.exec(l[i.posicao] || '');
+      return { t, p, qtd, lado, conta: l[i.conta] || '', contrato: l[i.ativo], id: l[i.id] || '', custo: custo(l),
+        depois: i.posicao < 0 ? null : m ? +m[1] * (/l/i.test(m[2]) ? 1 : -1) : 0 };
+    }).filter(Boolean);
+    if (xs.length > 1 && ms(xs[0].t) > ms(xs[xs.length - 1].t)) xs.reverse();       // o mais recente vinha primeiro
+    xs = xs.map((x, n) => [x, n]).sort((a, b) => ms(a[0].t) - ms(b[0].t) || a[1] - b[1]).map((x) => x[0]);
+
+    const livros = new Map(), ops = [];
+    xs.forEach((x) => {
+      const k = `${x.conta}|${x.contrato}`;
+      // O ficheiro pode começar a meio de uma posição: essa não se consegue ler inteira.
+      if (!livros.has(k)) livros.set(k, { net: x.depois == null ? 0 : x.depois - x.lado * x.qtd, pernas: [], meio: x.depois != null && x.depois !== x.lado * x.qtd });
+      const b = livros.get(k);
+      const contra = b.net && Math.sign(b.net) !== x.lado;
+      const partes = contra && x.qtd > Math.abs(b.net) ? [Math.abs(b.net), x.qtd - Math.abs(b.net)] : [x.qtd];
+      partes.forEach((qtd) => {
+        b.pernas.push({ lado: x.lado, qtd, preco: x.p, t: x.t, id: x.id, custo: x.custo * qtd / x.qtd });
+        b.net += x.lado * qtd;
+        if (b.net) return;
+        if (!b.meio) ops.push(fecharLivro(b.pernas, x));
+        b.pernas = []; b.meio = false;
+      });
+    });
+    return { ops, contas: lista(xs.map((x) => x.conta)) };
+  }
+
+  function fecharLivro(pernas, x) {
+    const a = pernas[0], z = pernas[pernas.length - 1], lado = a.lado;
+    const entradas = pernas.filter((p) => p.lado === lado), saidas = pernas.filter((p) => p.lado !== lado);
+    const soma = (ls) => ls.reduce((n, p) => n + p.preco * p.qtd, 0);
+    const ativo = raizFuturo(x.contrato), ponto = PONTO[ativo];
+    return {
+      ticket: a.id || `${a.t.data} ${a.t.hora}:${a.t.seg} ${x.contrato} ${lado} ${x.conta}`.trim(),
+      data: a.t.data, hora: a.t.hora, ativo, direcao: lado > 0 ? 'Compra' : 'Venda',
+      contratos: entradas.reduce((n, p) => n + p.qtd, 0),
+      precoEntrada: media(entradas, 'preco'), precoSaida: media(saidas, 'preco'), precoStop: null,
+      usd: ponto ? cent((soma(saidas) - soma(entradas)) * lado * ponto - pernas.reduce((n, p) => n + p.custo, 0)) : null,
+      fecho: { data: z.t.data, hora: z.t.hora }
+    };
+  }
+
+  const tradovate = (linhas) => (coluna(linhas[0], ['buyprice']) >= 0 ? tradovatePares(linhas) : execucoes(linhas, 'mdy'));
+  const ninjatrader = (linhas) => (coluna(linhas[0], ['entryprice']) >= 0 ? ninjaPares(linhas) : execucoes(linhas, 'dmy'));
+
   /* --- Interface ---------------------------------------------------------- */
 
-  const NOMES = { mt5: 'MetaTrader 5', mt4: 'MetaTrader 4', ctrader: 'cTrader', tradingview: 'TradingView', csv: 'CSV' };
+  const NOMES = { mt5: 'MetaTrader 5', mt4: 'MetaTrader 4', ctrader: 'cTrader', tradingview: 'TradingView', tradovate: 'Tradovate', ninjatrader: 'NinjaTrader', csv: 'CSV' };
 
   /** Que formato é este ficheiro? */
   function detetar(texto) {
@@ -8842,6 +9020,9 @@ input, textarea { caret-color: var(--brand-lt); }
     }
     const cab = (linhasCsv(t.split(/\r?\n/).slice(0, 2).join('\n'))[0] || []).map(norm);
     if (cab.includes('action') && cab.some((c) => c.startsWith('realizedp&l'))) return 'tradingview';
+    const tem = (...n) => n.every((x) => cab.includes(x));
+    if (tem('buyprice', 'sellprice', 'boughttimestamp') || tem('b/s', 'contract')) return 'tradovate';
+    if (tem('marketpos', 'entryprice', 'exitprice') || tem('instrument', 'action', 'e/x')) return 'ninjatrader';
     if (cab.includes('openingdirection') || cab.includes('netusd') || cab.includes('closingquantity')) return 'ctrader';
     return cab.length > 2 ? 'csv' : null;
   }
@@ -8866,12 +9047,15 @@ input, textarea { caret-color: var(--brand-lt); }
    * Lê um ficheiro e devolve as operações prontas para o journal.
    * @param {string} texto   o conteúdo do ficheiro
    * @param {object[]} existentes  as operações que o aluno já tem (para não duplicar)
-   * @returns {{ plataforma, nome, novas: object[], repetidas: number }}
+   * @returns {{ plataforma, nome, novas: object[], repetidas: number, contas: string[] }}
+   *          contas: as contas que o ficheiro traz, quando a plataforma as escreve
    */
   function ler(texto, existentes) {
     const plataforma = detetar(texto);
     if (!plataforma) throw new Error('Não reconheci este ficheiro. Exporta o histórico em HTML (MetaTrader) ou CSV.');
-    const brutas = plataforma === 'mt5' ? mt5(texto)
+    const futuros = plataforma === 'tradovate' ? tradovate(linhasCsv(texto)) : plataforma === 'ninjatrader' ? ninjatrader(linhasCsv(texto)) : null;
+    const brutas = futuros ? futuros.ops
+      : plataforma === 'mt5' ? mt5(texto)
       : plataforma === 'mt4' ? mt4(texto)
       : plataforma === 'tradingview' ? tradingview(linhasCsv(texto))
       : porColunas(linhasCsv(texto));
@@ -8895,7 +9079,7 @@ input, textarea { caret-color: var(--brand-lt); }
         plano: '', licao: '', importada: { plataforma, ticket: k.slice(plataforma.length + 1) }
       });
     });
-    return { plataforma, nome: NOMES[plataforma], novas, repetidas };
+    return { plataforma, nome: NOMES[plataforma], novas, repetidas, contas: futuros ? futuros.contas : [] };
   }
 
   KA.importar = { ler, detetar, numero, dataHora, direcao, linhasCsv, linhasHtml, NOMES };
@@ -9310,12 +9494,13 @@ input, textarea { caret-color: var(--brand-lt); }
   const u = KA.u, st = KA.state;
 
   const TIPOS = ['Real', 'Demo', 'Avaliação', 'Financiada', 'Concurso'];
-  /* As plataformas com ligação automática, e "Outra" para registar à mão. */
-  const PLATAFORMAS = ['MT5', 'MT4', 'cTrader', 'Outra'];
+  /* As plataformas com ligação automática, e as que se registam à mão ou por ficheiro. */
+  const COM_LIGACAO = ['MT5', 'MT4', 'cTrader', 'NinjaTrader'];
+  const PLATAFORMAS = [...COM_LIGACAO, 'Tradovate', 'Outra'];
   const DO_MT5 = { real: 'Real', demo: 'Demo', concurso: 'Concurso' };
 
   const contasTrading = {
-    TIPOS, PLATAFORMAS,
+    TIPOS, PLATAFORMAS, COM_LIGACAO,
 
     lista(db) {
       db = db || st.db;
@@ -13682,6 +13867,15 @@ var qrcode = function() {
         'Adiciona uma instância num gráfico qualquer e cola o código de ligação no parâmetro <b>Código de ligação</b>.',
         'Carrega em <b>Start</b>. O cTrader pede acesso à internet: aceita, é por aí que as posições seguem para o terminal.'
       ]
+    },
+    NinjaTrader: {
+      ficheiro: 'ninjatrader/KunangaTerminal.cs', rotulo: 'Descarregar o robô para NinjaTrader 8', programa: 'o NinjaTrader',
+      robo: 'O robô', desligado: 'O que fechar com o NinjaTrader desligado pode não chegar: nesse caso, importa o CSV no journal.',
+      passos: () => [
+        'Copia o ficheiro para <code>Documentos\\NinjaTrader 8\\bin\\Custom\\AddOns</code>.',
+        'No NinjaTrader: <b>New → NinjaScript Editor</b> e carrega em <b>F5</b> para compilar.',
+        'No Control Center: <b>Tools → Kunanga Terminal</b>, cola o código de ligação e carrega em <b>Guardar</b>.'
+      ]
     }
   };
   const URL_SERVIDOR = () => KA.sessao.NUVEM.url;
@@ -13850,12 +14044,12 @@ var qrcode = function() {
             <li><a class="btn sm" href="${p.ficheiro}" download>${u.icon('download')}${p.rotulo}</a></li>
             ${p.passos(u.esc(URL_SERVIDOR())).map((x) => `<li>${x}</li>`).join('')}
           </ol>
-          <p class="small">${plat === 'cTrader' ? 'O cBot' : 'O EA'} só lê o histórico: não abre, não fecha e não altera operações. Envia cada posição quando fecha,
-            enquanto ${p.programa} estiver aberto; o que fechar com ${p.programa} desligado segue da próxima vez.</p>`;
+          <p class="small">${p.robo || (plat === 'cTrader' ? 'O cBot' : 'O EA')} só lê o histórico: não abre, não fecha e não altera operações. Envia cada posição quando fecha,
+            enquanto ${p.programa} estiver aberto. ${p.desligado || `O que fechar com ${p.programa} desligado segue da próxima vez.`}</p>`;
       };
       ui.modal({
         titulo: 'Ligar a conta',
-        sub: 'MT5, MT4 ou cTrader: o terminal compara o journal com o que a corretora executou.',
+        sub: 'MT5, MT4, cTrader ou NinjaTrader: o terminal compara o journal com o que a corretora executou.',
         corpo: `
           <span class="flabel">Como entram as operações</span>
           <div class="conta-modos mb-3" role="radiogroup">
@@ -13941,7 +14135,7 @@ var qrcode = function() {
           const d = m.querySelector('[data-desligar]');
           if (d) d.addEventListener('click', () => {
             ui.fechar();
-            ui.confirmar('Desligar a ligação', 'O EA ou o cBot deixa de conseguir enviar. As posições já recebidas ficam.', async () => {
+            ui.confirmar('Desligar a ligação', 'O robô deixa de conseguir enviar. As posições já recebidas ficam.', async () => {
               try { await KA.conta.desligar(); u.toast('Conta desligada.'); KA.app.render(true); }
               catch (e) { u.toast(e.message); }
             });
@@ -14539,7 +14733,7 @@ var qrcode = function() {
         'Regista a operação quando entras, e não só depois de fechar.',
         'Junta as imagens: análise, entrada, saída e resultado.',
         'Escreve uma frase sobre o que vais melhorar. É essa frase que te faz evoluir.',
-        'Importa o histórico do MetaTrader, cTrader ou TradingView em “Importar histórico”.',
+        'Importa o histórico do MetaTrader, cTrader, NinjaTrader, Tradovate ou TradingView em “Importar histórico”.',
         'Com a conta ligada, cada operação ganha um selo: “conta ✓” quando bate certo, “≠ conta” quando não bate.'
       ],
       dica: 'Tudo o que a Análise te diz sai daqui. Um journal incompleto dá uma análise cega.'
@@ -14549,7 +14743,7 @@ var qrcode = function() {
       serve: 'Uma conta para cada sítio onde operas: a real, a demo, a avaliação de uma mesa, a financiada. Cada uma com o seu resultado e, nas mesas, o caminho até à próxima fase ou ao próximo saque.',
       fazes: [
         'Carrega em “Nova conta” e junta a plataforma, a corretora, o número e o servidor. Nunca te pedimos a senha.',
-        'Liga a conta ao terminal (MT5, MT4 ou cTrader): o guia passo a passo abre logo a seguir, com imagens.',
+        'Liga a conta ao terminal (MT5, MT4, cTrader ou NinjaTrader): o guia passo a passo abre logo a seguir, com imagens.',
         'Nas avaliações e contas financiadas, escreve as regras da mesa e acompanha a perda diária, a perda máxima e o saque.'
       ],
       dica: 'Com a conta ligada, os números de cada cartão vêm da corretora, incluindo as operações que não registaste. Por baixo dos números está escrito de onde vêm.'
@@ -14750,7 +14944,7 @@ var qrcode = function() {
         el.innerHTML = `<div class="guia-in" role="dialog" aria-modal="true" aria-labelledby="gTit">
           <h3 id="gTit">Estás pronto.</h3>
           <p>${trader
-            ? 'Começa por criar a tua conta em Contas e ligá-la ao terminal (MT5, MT4 ou cTrader). As operações começam a entrar e a Análise fica pronta. Se preferires, importa o histórico no journal.'
+            ? 'Começa por criar a tua conta em Contas e ligá-la ao terminal (MT5, MT4, cTrader ou NinjaTrader). As operações começam a entrar e a Análise fica pronta. Se preferires, importa o histórico no journal.'
             : 'O primeiro passo é sempre o mesmo: regista o dia de hoje no Dashboard e, quando operares, a operação no journal. Com uma semana de registos, a Análise começa a falar contigo.'}</p>
           <div class="row mt-4">
             ${trader && KA.app.menu().some((m) => m.id === 'contas') ? '<button class="btn pri" data-g-ir="contas">Criar e ligar a conta</button>' : ''}
@@ -18478,12 +18672,14 @@ var qrcode = function() {
       let leitura = null;
       ui.modal({
         titulo: 'Importar histórico',
-        sub: 'MetaTrader 5, MetaTrader 4, cTrader, TradingView ou CSV',
+        sub: 'MetaTrader, cTrader, NinjaTrader, Tradovate, TradingView ou CSV',
         corpo: `
           <ol class="small" style="padding-left:18px;line-height:1.7">
             <li><b>MetaTrader 5:</b> separador Histórico → botão direito → Relatório → HTML.</li>
             <li><b>MetaTrader 4:</b> Histórico da conta → botão direito → Guardar como relatório.</li>
             <li><b>cTrader:</b> Histórico → exportar CSV.</li>
+            <li><b>NinjaTrader:</b> New → Trade Performance → separador Trades ou Executions → botão direito → Export.</li>
+            <li><b>Tradovate:</b> relatório da conta → Performance ou Orders → descarregar CSV. O de Performance não traz as comissões.</li>
             <li><b>TradingView:</b> painel de negociação → Histórico → exportar o histórico de saldo.</li>
             <li><b>Outra plataforma:</b> um CSV com data, ativo, direção (compra/venda) e, se houver, lote, entrada, saída, stop e lucro.</li>
           </ol>
@@ -18509,6 +18705,7 @@ var qrcode = function() {
             const n = leitura.novas, estimados = n.filter((t) => t.rEstimado).length;
             res.innerHTML = `
               <p class="msg mt-3" data-tom="ok">${u.esc(leitura.nome)}: ${n.length} operação(ões) novas${leitura.repetidas ? ` · ${leitura.repetidas} já importadas antes` : ''}.</p>
+              ${leitura.contas.length > 1 ? `<p class="msg mt-3" data-tom="aviso">O ficheiro junta ${leitura.contas.length} contas (${u.esc(leitura.contas.join(', '))}) e vão todas para a conta escolhida em cima. Para as separar, exporta uma de cada vez.</p>` : ''}
               ${n.length ? `<div class="tablewrap mt-3" style="max-height:220px;overflow:auto"><table>
                 <thead><tr><th>Data</th><th>Ativo</th><th>Direção</th><th>R</th><th>Resultado</th></tr></thead>
                 <tbody>${n.slice(0, 50).map((t) => `<tr><td>${u.dataCurta(t.data)} ${u.esc(t.hora)}</td><td>${u.esc(t.ativo)}</td>
@@ -21813,6 +22010,10 @@ var qrcode = function() {
   /** A ligação desta conta: recebe posições, ou ainda não. */
   function ligacao(c) {
     if (!KA.nuvem.ativa() || c.plataforma === 'Outra') return '';
+    if (c.plataforma && !ct.COM_LIGACAO.includes(c.plataforma)) {
+      return `<p class="small mt-3">A ${u.esc(c.plataforma)} não tem ligação automática. Exporta o CSV e junta-o em
+        <a href="#/journal">Trading Journal</a> → Importar histórico, escolhendo esta conta.</p>`;
+    }
     const num = String(c.numero || '').replace(/\s/g, '');
     const ops = num && KA.conta.ops ? KA.conta.ops().filter((o) => o.conta === num) : [];
     if (ops.length) {
@@ -21923,12 +22124,12 @@ var qrcode = function() {
             <div class="fgroup"><label for="ecPlataforma">Plataforma</label><select id="ecPlataforma" class="inp">${ui.opcoes(ct.PLATAFORMAS, c && c.plataforma ? c.plataforma : 'MT5')}</select></div>
             <div class="fgroup"><label for="ecCorretora">Corretora ou mesa</label><input id="ecCorretora" class="inp" value="${val('corretora')}" placeholder="FTMO, XM, IC Markets…"></div></div>
           <div class="two">
-            <div class="fgroup"><label for="ecNumero">Número da conta (login)</label><input id="ecNumero" class="inp num" value="${val('numero')}" inputmode="numeric" placeholder="12345678"></div>
+            <div class="fgroup"><label for="ecNumero">Número da conta (login)</label><input id="ecNumero" class="inp num" value="${val('numero')}" placeholder="12345678"></div>
             <div class="fgroup"><label for="ecServidor">Servidor</label><input id="ecServidor" class="inp" value="${val('servidor')}" placeholder="FTMO-Demo, XMGlobal-Real 5…"></div></div>
           <div class="two">
             <div class="fgroup"><label for="ecSaldo">Saldo inicial</label><input id="ecSaldo" class="inp num" type="number" min="0" step="any" value="${val('saldoInicial')}" placeholder="10000"></div>
             <div class="fgroup"><label for="ecMoeda">Moeda</label><input id="ecMoeda" class="inp" value="${val('moeda', 'USD')}" maxlength="3"></div></div>
-          <p class="small">Nunca pedimos a senha da conta. O número liga as operações à conta certa: com a ligação ao MT5, MT4 ou cTrader, elas entram aqui sozinhas.</p>
+          <p class="small">Nunca pedimos a senha da conta. O número liga as operações à conta certa: com a ligação ao MT5, MT4, cTrader ou NinjaTrader, elas entram aqui sozinhas.</p>
           <p class="msg" id="ecErro" data-tom="erro"></p>`,
         rodape: `<button class="btn pri" data-sim>${c ? 'Guardar' : 'Criar conta'}</button><button class="btn ghost" data-fechar>Cancelar</button>`,
         aoMontar: (m) => m.querySelector('[data-sim]').addEventListener('click', () => {
@@ -21943,8 +22144,8 @@ var qrcode = function() {
               const nova = ct.nova({ nome: v('ecNome'), tipo: v('ecTipo'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'),
                 servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda'), saldoInicial: v('ecSaldo') });
               if (COM_REGRAS.includes(nova.tipo)) { st.guardar(); ui.fechar(); KA.app.render(true); return this.configurar(nova); }
-              /* Uma conta de MT5, MT4 ou cTrader: segue logo para o guia da ligação. */
-              if (nova.plataforma && nova.plataforma !== 'Outra') {
+              /* Uma conta de uma plataforma com ligação: segue logo para o guia da ligação. */
+              if (ct.COM_LIGACAO.includes(nova.plataforma)) {
                 st.guardar(); ui.fechar();
                 u.toast(`Conta "${nova.nome}" criada. Agora liga-a ao terminal.`);
                 return KA.views.ligar.abrir(nova.plataforma);
@@ -22132,7 +22333,8 @@ var qrcode = function() {
    VISTA — LIGAR CONTA (guia com imagens)
 
    O passo a passo para ligar a conta ao terminal, para cada plataforma:
-   MT5 e MT4 com um Expert Advisor, cTrader com um cBot. Os três só leem o
+   MT5 e MT4 com um Expert Advisor, cTrader com um cBot, NinjaTrader 8 com um
+   Add-On. Todos só leem o
    histórico e enviam as posições fechadas à Edge Function `conta`, com o
    código de ligação que o trader gera aqui mesmo.
 
@@ -22265,7 +22467,34 @@ var qrcode = function() {
       ${R(90, 70, 300, 140, 'ilu-janela', 8)}
       ${T(110, 98, 'KunangaTerminal pede acesso', 'ilu-forte', 12, 'font-weight="700"')}
       ${T(110, 122, 'Full Access: precisa da internet para', 'ilu-txt', 11)}${T(110, 138, 'enviar as posições ao terminal.', 'ilu-txt', 11)}
-      ${botao(200, 168, 84, 'Permitir', true, 26)}${botao(292, 168, 84, 'Recusar', false, 26)}${cursor(246, 182)}${marca(180, 181, '!')}`)
+      ${botao(200, 168, 84, 'Permitir', true, 26)}${botao(292, 168, 84, 'Recusar', false, 26)}${cursor(246, 182)}${marca(180, 181, '!')}`),
+
+    ninjaPasta: () => janela('Documentos · NinjaTrader 8', `
+      ${pasta(28, 46, 'bin', false)}${pasta(48, 86, 'Custom', false)}${pasta(68, 126, 'AddOns', true)}${pasta(68, 166, 'Indicators', false)}${pasta(68, 206, 'Strategies', false)}
+      ${ficheiro(340, 70, 'KunangaTerminal', '.cs')}
+      ${seta(340, 110, 215, 148)}${marca(420, 200, '↓')}
+      ${T(292, 232, 'Copia o ficheiro para a pasta AddOns', 'ilu-txt', 10)}`),
+
+    ninjaCompilar: () => janela('NinjaScript Editor', `
+      ${R(12, 40, 456, 30, 'ilu-fundo', 5)}${botao(20, 43, 110, 'Compile (F5)', true)}${cursor(96, 60)}${marca(148, 56, '1')}
+      ${R(12, 78, 320, 130, 'ilu-fundo', 5)}
+      ${[0, 1, 2, 3, 4, 5, 6].map((i) => R(24, 92 + i * 15, 60 + (i * 61) % 210, 7, 'ilu-codigo', 3)).join('')}
+      ${R(340, 78, 128, 130, 'ilu-fundo', 5)}${T(352, 98, 'Explorer', 'ilu-fraco', 10)}${T(352, 120, '▾ AddOns', 'ilu-txt', 11)}${T(364, 140, 'KunangaTerminal', 'ilu-forte', 10)}
+      ${R(12, 214, 456, 44, 'ilu-fundo', 5)}${T(24, 241, 'Sem erros na lista de baixo', 'ilu-bom', 12, 'font-weight="700"')}${marca(220, 236, '2')}`),
+
+    ninjaMenu: () => janela('Control Center', `
+      ${['New', 'Tools', 'Workspaces', 'Connections'].map((a, i) => `${R(14 + i * 96, 40, 90, 24, i === 1 ? 'ilu-marca' : 'ilu-caixa', 5)}${T(59 + i * 96, 56, a, i === 1 ? 'ilu-branco' : 'ilu-txt', 11, 'text-anchor="middle"')}`).join('')}
+      ${R(110, 68, 190, 120, 'ilu-janela', 6)}
+      ${T(124, 90, 'Options', 'ilu-txt', 11)}${T(124, 114, 'Import', 'ilu-txt', 11)}${T(124, 138, 'Export', 'ilu-txt', 11)}
+      ${R(116, 150, 178, 28, 'ilu-realce', 4)}${T(124, 168, 'Kunanga Terminal', 'ilu-forte', 11, 'font-weight="700"')}${cursor(262, 164)}${marca(320, 164, '1')}`),
+
+    ninjaJanela: () => janela('Kunanga Terminal', `
+      ${T(26, 60, 'Código de ligação', 'ilu-txt', 11)}
+      ${R(26, 70, 420, 28, 'ilu-campo', 4)}${T(38, 88, 'kt_3f9a…  (cola aqui o teu código)', 'ilu-marca-txt', 11)}${marca(446, 70, '1')}
+      ${caixa(26, 114, 'Enviar também a conta de simulação (Sim101)', false)}
+      ${botao(26, 142, 96, 'Guardar', true, 28)}${cursor(96, 160)}${marca(142, 156, '2')}
+      ${R(26, 188, 420, 34, 'ilu-nota', 5)}${T(38, 209, 'Estado: ligado · 14:32', 'ilu-bom', 11)}${marca(446, 205, '3')}
+      ${T(26, 246, 'Só lê as tuas contas: não abre, não fecha e não altera ordens.', 'ilu-fraco', 10)}`)
   };
 
   /* --- Os passos de cada plataforma --------------------------------------- */
@@ -22319,6 +22548,20 @@ var qrcode = function() {
         { titulo: 'Confirma no gráfico', ilu: ILU.ativar('Start', 'cTrader', 'cTrader'),
           texto: 'No canto do gráfico aparece <b>ligado</b> com a hora do último envio. O cTrader tem de ficar aberto com o cBot a correr para enviar.' }
       ]
+    },
+    NinjaTrader: {
+      nome: 'NinjaTrader 8, em teste', aviso: 'Esta ligação é nova e está em teste. Compara as primeiras operações com o NinjaTrader e, se alguma não bater certo, avisa o teu mentor.', robo: 'o robô', ficheiro: 'ninjatrader/KunangaTerminal.cs', descarregar: 'Descarregar o robô para NinjaTrader 8',
+      desligado: 'O que fechar com o NinjaTrader desligado, e o que fechaste antes de o instalar, pode não chegar. Para isso, importa o CSV em Trading Journal → Importar histórico, só com os dias que faltam.',
+      passos: () => [
+        { titulo: 'Põe o ficheiro na pasta do NinjaTrader', ilu: ILU.ninjaPasta(),
+          texto: 'Descarrega o ficheiro. Na pasta <b>Documentos</b> do computador, abre <b>NinjaTrader 8 → bin → Custom → AddOns</b> e copia o <code>KunangaTerminal.cs</code> para lá.', baixar: true },
+        { titulo: 'Compila com F5', ilu: ILU.ninjaCompilar(),
+          texto: 'No NinjaTrader, abre <b>New → NinjaScript Editor</b> e carrega em <b>F5</b>. Se aparecer um erro em baixo, vê em que ficheiro está: um erro noutro indicador também impede a compilação.' },
+        { titulo: 'Abre o Kunanga Terminal no menu', ilu: ILU.ninjaMenu(),
+          texto: 'No <b>Control Center</b>, abre o menu <b>Tools</b> e escolhe <b>Kunanga Terminal</b>. Se não aparecer, fecha o NinjaTrader e abre-o outra vez.' },
+        { titulo: 'Cola o teu código', ilu: ILU.ninjaJanela(),
+          texto: 'Cola o código de ligação e carrega em <b>Guardar</b>. Com a corretora ligada, o estado muda para <b>ligado</b>. As contas da corretora e das mesas seguem todas; a de simulação só segue se a marcares. O NinjaTrader tem de ficar aberto para enviar.' }
+      ]
     }
   };
 
@@ -22330,13 +22573,13 @@ var qrcode = function() {
         Último envio: ${u.esc(new Date(est.ultimo_contacto).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }))}.
         As operações aparecem em <a href="#/contas">Contas</a> e no <a href="#/journal">Trading Journal</a>.</p>`;
     }
-    if (est) return `<p class="msg" data-tom="aviso">Código gerado. À espera do primeiro envio ${PLATAFORMAS[plat].robo === 'o cBot' ? 'do cBot' : 'do EA'}: acaba os passos e carrega em <b>Verificar</b>.</p>`;
+    if (est) return `<p class="msg" data-tom="aviso">Código gerado. À espera do primeiro envio ${'d' + PLATAFORMAS[plat].robo}: acaba os passos e carrega em <b>Verificar</b>.</p>`;
     return '<p class="small">Ainda não ligaste nenhuma conta.</p>';
   }
 
   KA.views.ligar = {
     titulo: 'Ligar conta',
-    sub: () => 'Passo a passo para MT5, MT4 e cTrader',
+    sub: () => 'Passo a passo para MT5, MT4, cTrader e NinjaTrader',
 
     render() {
       const p = PLATAFORMAS[plat];
@@ -22344,8 +22587,11 @@ var qrcode = function() {
       const escolha = `<div class="guia-plats" role="tablist" aria-label="Plataforma">
         ${Object.keys(PLATAFORMAS).map((k) => `<button type="button" role="tab" class="guia-plat${k === plat ? ' on' : ''}" aria-selected="${k === plat}" data-plat="${k}">
           <b>${k}</b><span>${u.esc(PLATAFORMAS[k].nome)}</span></button>`).join('')}
-      </div>`;
+      </div>
+      <p class="small guia-outras">Operas na <b>Tradovate</b> ou no <b>TradingView</b>? Não têm ligação automática: exporta o CSV e junta-o em
+        <a href="#/journal">Trading Journal</a> → Importar histórico.</p>`;
 
+      const aviso = p.aviso ? `<p class="msg mb-3" data-tom="aviso">${u.esc(p.aviso)}</p>` : '';
       const passoCodigo = `<section class="panel guia-passo">
         <div class="guia-txt">
           <span class="guia-n">1</span>
@@ -22380,11 +22626,11 @@ var qrcode = function() {
           <div id="guiaEstado">${estadoHtml()}</div>
           ${nuvem ? '<button class="btn" data-verificar>Verificar agora</button>' : ''}
           <p class="small mt-3">${u.esc(p.robo.replace(/^o /, 'O '))} só lê o histórico: não abre, não fecha e não altera operações.
-            O que fechar com a plataforma desligada segue da próxima vez que a abrires.</p>
+            ${u.esc(p.desligado || 'O que fechar com a plataforma desligada segue da próxima vez que a abrires.')}</p>
         </div>
       </section>`;
 
-      return `${escolha}${passoCodigo}${passos}${fim}`;
+      return `${escolha}${aviso}${passoCodigo}${passos}${fim}`;
     },
 
     montar(el) {

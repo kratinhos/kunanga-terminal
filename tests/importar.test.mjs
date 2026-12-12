@@ -89,3 +89,41 @@ test('números e datas nos formatos que as plataformas usam', () => {
 test('um CSV sem as colunas mínimas explica o que falta', () => {
   assert.throws(() => imp.ler('a,b,c\n1,2,3', []), /data, ativo e direção/);
 });
+
+test('horas AM/PM e datas americanas', () => {
+  assert.deepEqual(simples(imp.dataHora('12/3/2026 3:05:00 PM', 'mdy')), { data: '2026-12-03', hora: '15:05' });
+  assert.deepEqual(simples(imp.dataHora('12/03/2026 12:10 AM', 'mdy')), { data: '2026-12-03', hora: '00:10' });
+  assert.deepEqual(simples(imp.dataHora('03/12/2026 12:10')), { data: '2026-12-03', hora: '12:10' }, 'sem indicação, dia/mês');
+});
+
+test('Tradovate Performance: junta as saídas parciais e descobre a direção pelas horas', () => {
+  const r = imp.ler(ler('tradovate-performance.csv'), []);
+  assert.equal(r.nome, 'Tradovate');
+  const v = simples(r.novas.map((t) => [t.data, t.hora, t.ativo, t.direcao, t.contratos, t.precoEntrada, t.precoSaida, t.usd, t.tempo]));
+  assert.deepEqual(v, [
+    ['2026-12-02', '09:31', 'MNQ', 'Compra', 2, 21000, 21015, 60, 14],
+    ['2026-12-03', '10:02', 'MES', 'Venda', 2, 6005, 6010, -50, 13],
+    ['2026-12-04', '14:05', 'NQ', 'Compra', 1, 21100, 21160, 1200, 25]
+  ]);
+  assert.equal(imp.ler(ler('tradovate-performance.csv'), r.novas).repetidas, 3);
+});
+
+test('Tradovate Orders: só as executadas, e uma inversão dá duas operações', () => {
+  const r = imp.ler(ler('tradovate-orders.csv'), []);
+  assert.deepEqual(simples(r.novas.map((t) => [t.direcao, t.contratos, t.precoEntrada, t.precoSaida, t.usd, t.importada.ticket])),
+    [['Compra', 2, 21000, 21010, 40, '9001'], ['Venda', 1, 21010, 21005, 10, '9003']]);
+  assert.deepEqual(simples(r.contas), ['DEMO1']);
+});
+
+test('NinjaTrader Executions: do mais recente para o mais antigo, sem a posição que já vinha aberta', () => {
+  const r = imp.ler(ler('ninja-executions.csv'), []);
+  assert.equal(r.nome, 'NinjaTrader');
+  assert.deepEqual(simples(r.novas.map((t) => [t.data, t.hora, t.ativo, t.direcao, t.contratos, t.usd])),
+    [['2026-12-03', '09:40', 'MNQ', 'Venda', 2, 38], ['2026-12-03', '14:59', 'MNQ', 'Compra', 1, 19]]);
+});
+
+test('NinjaTrader Trades: dia/mês, vírgula decimal, e a comissão só se desconta uma vez', () => {
+  const r = imp.ler(ler('ninja-trades.csv'), []);
+  assert.deepEqual(simples(r.novas.map((t) => [t.data, t.ativo, t.direcao, t.contratos, t.precoSaida, t.usd])),
+    [['2026-12-02', 'ES', 'Compra', 2, 6003, 292], ['2026-12-14', 'ES', 'Venda', 1, 6012, -104]]);
+});

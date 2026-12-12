@@ -43,7 +43,7 @@ const SW = path.join(RAIZ, 'sw.js');
    (fontes, Edge Functions, migrações, testes) fica fora do site.
    O _headers serve ao Netlify e à Cloudflare, que leem o mesmo formato. */
 const PUBLICO = ['index.html', 'sw.js', 'manifest.json', 'consentimento.js', 'legal.css',
-  'icones', 'mt4', 'mt5', 'ctrader', 'privacidade', 'termos', 'conhecer/index.html', 'conhecer/img'];
+  'icones', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', 'conhecer/index.html', 'conhecer/img'];
 const SUPABASE = 'https://dbvkbhdsfqelgreuvnbg.supabase.co';
 
 /** Os hashes dos <script> embutidos, para a CSP só deixar correr esses. */
@@ -93,7 +93,8 @@ function cabecalhos(app) {
     bloco('/sw.js', ['Cache-Control: no-cache']),
     bloco('/mt4/*', ['Content-Disposition: attachment']),
     bloco('/mt5/*', ['Content-Disposition: attachment']),
-    bloco('/ctrader/*', ['Content-Disposition: attachment'])
+    bloco('/ctrader/*', ['Content-Disposition: attachment']),
+    bloco('/ninjatrader/*', ['Content-Disposition: attachment'])
   ].join('\n');
 }
 

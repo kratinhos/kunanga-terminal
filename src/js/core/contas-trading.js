@@ -20,12 +20,13 @@
   const u = KA.u, st = KA.state;
 
   const TIPOS = ['Real', 'Demo', 'Avaliação', 'Financiada', 'Concurso'];
-  /* As plataformas com ligação automática, e "Outra" para registar à mão. */
-  const PLATAFORMAS = ['MT5', 'MT4', 'cTrader', 'Outra'];
+  /* As plataformas com ligação automática, e as que se registam à mão ou por ficheiro. */
+  const COM_LIGACAO = ['MT5', 'MT4', 'cTrader', 'NinjaTrader'];
+  const PLATAFORMAS = [...COM_LIGACAO, 'Tradovate', 'Outra'];
   const DO_MT5 = { real: 'Real', demo: 'Demo', concurso: 'Concurso' };
 
   const contasTrading = {
-    TIPOS, PLATAFORMAS,
+    TIPOS, PLATAFORMAS, COM_LIGACAO,
 
     lista(db) {
       db = db || st.db;

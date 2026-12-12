@@ -38,6 +38,15 @@
         'Adiciona uma instância num gráfico qualquer e cola o código de ligação no parâmetro <b>Código de ligação</b>.',
         'Carrega em <b>Start</b>. O cTrader pede acesso à internet: aceita, é por aí que as posições seguem para o terminal.'
       ]
+    },
+    NinjaTrader: {
+      ficheiro: 'ninjatrader/KunangaTerminal.cs', rotulo: 'Descarregar o robô para NinjaTrader 8', programa: 'o NinjaTrader',
+      robo: 'O robô', desligado: 'O que fechar com o NinjaTrader desligado pode não chegar: nesse caso, importa o CSV no journal.',
+      passos: () => [
+        'Copia o ficheiro para <code>Documentos\\NinjaTrader 8\\bin\\Custom\\AddOns</code>.',
+        'No NinjaTrader: <b>New → NinjaScript Editor</b> e carrega em <b>F5</b> para compilar.',
+        'No Control Center: <b>Tools → Kunanga Terminal</b>, cola o código de ligação e carrega em <b>Guardar</b>.'
+      ]
     }
   };
   const URL_SERVIDOR = () => KA.sessao.NUVEM.url;
@@ -206,12 +215,12 @@
             <li><a class="btn sm" href="${p.ficheiro}" download>${u.icon('download')}${p.rotulo}</a></li>
             ${p.passos(u.esc(URL_SERVIDOR())).map((x) => `<li>${x}</li>`).join('')}
           </ol>
-          <p class="small">${plat === 'cTrader' ? 'O cBot' : 'O EA'} só lê o histórico: não abre, não fecha e não altera operações. Envia cada posição quando fecha,
-            enquanto ${p.programa} estiver aberto; o que fechar com ${p.programa} desligado segue da próxima vez.</p>`;
+          <p class="small">${p.robo || (plat === 'cTrader' ? 'O cBot' : 'O EA')} só lê o histórico: não abre, não fecha e não altera operações. Envia cada posição quando fecha,
+            enquanto ${p.programa} estiver aberto. ${p.desligado || `O que fechar com ${p.programa} desligado segue da próxima vez.`}</p>`;
       };
       ui.modal({
         titulo: 'Ligar a conta',
-        sub: 'MT5, MT4 ou cTrader: o terminal compara o journal com o que a corretora executou.',
+        sub: 'MT5, MT4, cTrader ou NinjaTrader: o terminal compara o journal com o que a corretora executou.',
         corpo: `
           <span class="flabel">Como entram as operações</span>
           <div class="conta-modos mb-3" role="radiogroup">
@@ -297,7 +306,7 @@
           const d = m.querySelector('[data-desligar]');
           if (d) d.addEventListener('click', () => {
             ui.fechar();
-            ui.confirmar('Desligar a ligação', 'O EA ou o cBot deixa de conseguir enviar. As posições já recebidas ficam.', async () => {
+            ui.confirmar('Desligar a ligação', 'O robô deixa de conseguir enviar. As posições já recebidas ficam.', async () => {
               try { await KA.conta.desligar(); u.toast('Conta desligada.'); KA.app.render(true); }
               catch (e) { u.toast(e.message); }
             });

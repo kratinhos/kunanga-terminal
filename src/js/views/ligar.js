@@ -2,7 +2,8 @@
    VISTA — LIGAR CONTA (guia com imagens)
 
    O passo a passo para ligar a conta ao terminal, para cada plataforma:
-   MT5 e MT4 com um Expert Advisor, cTrader com um cBot. Os três só leem o
+   MT5 e MT4 com um Expert Advisor, cTrader com um cBot, NinjaTrader 8 com um
+   Add-On. Todos só leem o
    histórico e enviam as posições fechadas à Edge Function `conta`, com o
    código de ligação que o trader gera aqui mesmo.
 
@@ -135,7 +136,34 @@
       ${R(90, 70, 300, 140, 'ilu-janela', 8)}
       ${T(110, 98, 'KunangaTerminal pede acesso', 'ilu-forte', 12, 'font-weight="700"')}
       ${T(110, 122, 'Full Access: precisa da internet para', 'ilu-txt', 11)}${T(110, 138, 'enviar as posições ao terminal.', 'ilu-txt', 11)}
-      ${botao(200, 168, 84, 'Permitir', true, 26)}${botao(292, 168, 84, 'Recusar', false, 26)}${cursor(246, 182)}${marca(180, 181, '!')}`)
+      ${botao(200, 168, 84, 'Permitir', true, 26)}${botao(292, 168, 84, 'Recusar', false, 26)}${cursor(246, 182)}${marca(180, 181, '!')}`),
+
+    ninjaPasta: () => janela('Documentos · NinjaTrader 8', `
+      ${pasta(28, 46, 'bin', false)}${pasta(48, 86, 'Custom', false)}${pasta(68, 126, 'AddOns', true)}${pasta(68, 166, 'Indicators', false)}${pasta(68, 206, 'Strategies', false)}
+      ${ficheiro(340, 70, 'KunangaTerminal', '.cs')}
+      ${seta(340, 110, 215, 148)}${marca(420, 200, '↓')}
+      ${T(292, 232, 'Copia o ficheiro para a pasta AddOns', 'ilu-txt', 10)}`),
+
+    ninjaCompilar: () => janela('NinjaScript Editor', `
+      ${R(12, 40, 456, 30, 'ilu-fundo', 5)}${botao(20, 43, 110, 'Compile (F5)', true)}${cursor(96, 60)}${marca(148, 56, '1')}
+      ${R(12, 78, 320, 130, 'ilu-fundo', 5)}
+      ${[0, 1, 2, 3, 4, 5, 6].map((i) => R(24, 92 + i * 15, 60 + (i * 61) % 210, 7, 'ilu-codigo', 3)).join('')}
+      ${R(340, 78, 128, 130, 'ilu-fundo', 5)}${T(352, 98, 'Explorer', 'ilu-fraco', 10)}${T(352, 120, '▾ AddOns', 'ilu-txt', 11)}${T(364, 140, 'KunangaTerminal', 'ilu-forte', 10)}
+      ${R(12, 214, 456, 44, 'ilu-fundo', 5)}${T(24, 241, 'Sem erros na lista de baixo', 'ilu-bom', 12, 'font-weight="700"')}${marca(220, 236, '2')}`),
+
+    ninjaMenu: () => janela('Control Center', `
+      ${['New', 'Tools', 'Workspaces', 'Connections'].map((a, i) => `${R(14 + i * 96, 40, 90, 24, i === 1 ? 'ilu-marca' : 'ilu-caixa', 5)}${T(59 + i * 96, 56, a, i === 1 ? 'ilu-branco' : 'ilu-txt', 11, 'text-anchor="middle"')}`).join('')}
+      ${R(110, 68, 190, 120, 'ilu-janela', 6)}
+      ${T(124, 90, 'Options', 'ilu-txt', 11)}${T(124, 114, 'Import', 'ilu-txt', 11)}${T(124, 138, 'Export', 'ilu-txt', 11)}
+      ${R(116, 150, 178, 28, 'ilu-realce', 4)}${T(124, 168, 'Kunanga Terminal', 'ilu-forte', 11, 'font-weight="700"')}${cursor(262, 164)}${marca(320, 164, '1')}`),
+
+    ninjaJanela: () => janela('Kunanga Terminal', `
+      ${T(26, 60, 'Código de ligação', 'ilu-txt', 11)}
+      ${R(26, 70, 420, 28, 'ilu-campo', 4)}${T(38, 88, 'kt_3f9a…  (cola aqui o teu código)', 'ilu-marca-txt', 11)}${marca(446, 70, '1')}
+      ${caixa(26, 114, 'Enviar também a conta de simulação (Sim101)', false)}
+      ${botao(26, 142, 96, 'Guardar', true, 28)}${cursor(96, 160)}${marca(142, 156, '2')}
+      ${R(26, 188, 420, 34, 'ilu-nota', 5)}${T(38, 209, 'Estado: ligado · 14:32', 'ilu-bom', 11)}${marca(446, 205, '3')}
+      ${T(26, 246, 'Só lê as tuas contas: não abre, não fecha e não altera ordens.', 'ilu-fraco', 10)}`)
   };
 
   /* --- Os passos de cada plataforma --------------------------------------- */
@@ -189,6 +217,20 @@
         { titulo: 'Confirma no gráfico', ilu: ILU.ativar('Start', 'cTrader', 'cTrader'),
           texto: 'No canto do gráfico aparece <b>ligado</b> com a hora do último envio. O cTrader tem de ficar aberto com o cBot a correr para enviar.' }
       ]
+    },
+    NinjaTrader: {
+      nome: 'NinjaTrader 8, em teste', aviso: 'Esta ligação é nova e está em teste. Compara as primeiras operações com o NinjaTrader e, se alguma não bater certo, avisa o teu mentor.', robo: 'o robô', ficheiro: 'ninjatrader/KunangaTerminal.cs', descarregar: 'Descarregar o robô para NinjaTrader 8',
+      desligado: 'O que fechar com o NinjaTrader desligado, e o que fechaste antes de o instalar, pode não chegar. Para isso, importa o CSV em Trading Journal → Importar histórico, só com os dias que faltam.',
+      passos: () => [
+        { titulo: 'Põe o ficheiro na pasta do NinjaTrader', ilu: ILU.ninjaPasta(),
+          texto: 'Descarrega o ficheiro. Na pasta <b>Documentos</b> do computador, abre <b>NinjaTrader 8 → bin → Custom → AddOns</b> e copia o <code>KunangaTerminal.cs</code> para lá.', baixar: true },
+        { titulo: 'Compila com F5', ilu: ILU.ninjaCompilar(),
+          texto: 'No NinjaTrader, abre <b>New → NinjaScript Editor</b> e carrega em <b>F5</b>. Se aparecer um erro em baixo, vê em que ficheiro está: um erro noutro indicador também impede a compilação.' },
+        { titulo: 'Abre o Kunanga Terminal no menu', ilu: ILU.ninjaMenu(),
+          texto: 'No <b>Control Center</b>, abre o menu <b>Tools</b> e escolhe <b>Kunanga Terminal</b>. Se não aparecer, fecha o NinjaTrader e abre-o outra vez.' },
+        { titulo: 'Cola o teu código', ilu: ILU.ninjaJanela(),
+          texto: 'Cola o código de ligação e carrega em <b>Guardar</b>. Com a corretora ligada, o estado muda para <b>ligado</b>. As contas da corretora e das mesas seguem todas; a de simulação só segue se a marcares. O NinjaTrader tem de ficar aberto para enviar.' }
+      ]
     }
   };
 
@@ -200,13 +242,13 @@
         Último envio: ${u.esc(new Date(est.ultimo_contacto).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }))}.
         As operações aparecem em <a href="#/contas">Contas</a> e no <a href="#/journal">Trading Journal</a>.</p>`;
     }
-    if (est) return `<p class="msg" data-tom="aviso">Código gerado. À espera do primeiro envio ${PLATAFORMAS[plat].robo === 'o cBot' ? 'do cBot' : 'do EA'}: acaba os passos e carrega em <b>Verificar</b>.</p>`;
+    if (est) return `<p class="msg" data-tom="aviso">Código gerado. À espera do primeiro envio ${'d' + PLATAFORMAS[plat].robo}: acaba os passos e carrega em <b>Verificar</b>.</p>`;
     return '<p class="small">Ainda não ligaste nenhuma conta.</p>';
   }
 
   KA.views.ligar = {
     titulo: 'Ligar conta',
-    sub: () => 'Passo a passo para MT5, MT4 e cTrader',
+    sub: () => 'Passo a passo para MT5, MT4, cTrader e NinjaTrader',
 
     render() {
       const p = PLATAFORMAS[plat];
@@ -214,8 +256,11 @@
       const escolha = `<div class="guia-plats" role="tablist" aria-label="Plataforma">
         ${Object.keys(PLATAFORMAS).map((k) => `<button type="button" role="tab" class="guia-plat${k === plat ? ' on' : ''}" aria-selected="${k === plat}" data-plat="${k}">
           <b>${k}</b><span>${u.esc(PLATAFORMAS[k].nome)}</span></button>`).join('')}
-      </div>`;
+      </div>
+      <p class="small guia-outras">Operas na <b>Tradovate</b> ou no <b>TradingView</b>? Não têm ligação automática: exporta o CSV e junta-o em
+        <a href="#/journal">Trading Journal</a> → Importar histórico.</p>`;
 
+      const aviso = p.aviso ? `<p class="msg mb-3" data-tom="aviso">${u.esc(p.aviso)}</p>` : '';
       const passoCodigo = `<section class="panel guia-passo">
         <div class="guia-txt">
           <span class="guia-n">1</span>
@@ -250,11 +295,11 @@
           <div id="guiaEstado">${estadoHtml()}</div>
           ${nuvem ? '<button class="btn" data-verificar>Verificar agora</button>' : ''}
           <p class="small mt-3">${u.esc(p.robo.replace(/^o /, 'O '))} só lê o histórico: não abre, não fecha e não altera operações.
-            O que fechar com a plataforma desligada segue da próxima vez que a abrires.</p>
+            ${u.esc(p.desligado || 'O que fechar com a plataforma desligada segue da próxima vez que a abrires.')}</p>
         </div>
       </section>`;
 
-      return `${escolha}${passoCodigo}${passos}${fim}`;
+      return `${escolha}${aviso}${passoCodigo}${passos}${fim}`;
     },
 
     montar(el) {

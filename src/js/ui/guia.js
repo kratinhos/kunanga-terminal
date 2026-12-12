@@ -51,7 +51,7 @@
         'Regista a operação quando entras, e não só depois de fechar.',
         'Junta as imagens: análise, entrada, saída e resultado.',
         'Escreve uma frase sobre o que vais melhorar. É essa frase que te faz evoluir.',
-        'Importa o histórico do MetaTrader, cTrader ou TradingView em “Importar histórico”.',
+        'Importa o histórico do MetaTrader, cTrader, NinjaTrader, Tradovate ou TradingView em “Importar histórico”.',
         'Com a conta ligada, cada operação ganha um selo: “conta ✓” quando bate certo, “≠ conta” quando não bate.'
       ],
       dica: 'Tudo o que a Análise te diz sai daqui. Um journal incompleto dá uma análise cega.'
@@ -61,7 +61,7 @@
       serve: 'Uma conta para cada sítio onde operas: a real, a demo, a avaliação de uma mesa, a financiada. Cada uma com o seu resultado e, nas mesas, o caminho até à próxima fase ou ao próximo saque.',
       fazes: [
         'Carrega em “Nova conta” e junta a plataforma, a corretora, o número e o servidor. Nunca te pedimos a senha.',
-        'Liga a conta ao terminal (MT5, MT4 ou cTrader): o guia passo a passo abre logo a seguir, com imagens.',
+        'Liga a conta ao terminal (MT5, MT4, cTrader ou NinjaTrader): o guia passo a passo abre logo a seguir, com imagens.',
         'Nas avaliações e contas financiadas, escreve as regras da mesa e acompanha a perda diária, a perda máxima e o saque.'
       ],
       dica: 'Com a conta ligada, os números de cada cartão vêm da corretora, incluindo as operações que não registaste. Por baixo dos números está escrito de onde vêm.'
@@ -262,7 +262,7 @@
         el.innerHTML = `<div class="guia-in" role="dialog" aria-modal="true" aria-labelledby="gTit">
           <h3 id="gTit">Estás pronto.</h3>
           <p>${trader
-            ? 'Começa por criar a tua conta em Contas e ligá-la ao terminal (MT5, MT4 ou cTrader). As operações começam a entrar e a Análise fica pronta. Se preferires, importa o histórico no journal.'
+            ? 'Começa por criar a tua conta em Contas e ligá-la ao terminal (MT5, MT4, cTrader ou NinjaTrader). As operações começam a entrar e a Análise fica pronta. Se preferires, importa o histórico no journal.'
             : 'O primeiro passo é sempre o mesmo: regista o dia de hoje no Dashboard e, quando operares, a operação no journal. Com uma semana de registos, a Análise começa a falar contigo.'}</p>
           <div class="row mt-4">
             ${trader && KA.app.menu().some((m) => m.id === 'contas') ? '<button class="btn pri" data-g-ir="contas">Criar e ligar a conta</button>' : ''}

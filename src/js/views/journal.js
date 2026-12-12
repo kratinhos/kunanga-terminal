@@ -185,12 +185,14 @@
       let leitura = null;
       ui.modal({
         titulo: 'Importar histórico',
-        sub: 'MetaTrader 5, MetaTrader 4, cTrader, TradingView ou CSV',
+        sub: 'MetaTrader, cTrader, NinjaTrader, Tradovate, TradingView ou CSV',
         corpo: `
           <ol class="small" style="padding-left:18px;line-height:1.7">
             <li><b>MetaTrader 5:</b> separador Histórico → botão direito → Relatório → HTML.</li>
             <li><b>MetaTrader 4:</b> Histórico da conta → botão direito → Guardar como relatório.</li>
             <li><b>cTrader:</b> Histórico → exportar CSV.</li>
+            <li><b>NinjaTrader:</b> New → Trade Performance → separador Trades ou Executions → botão direito → Export.</li>
+            <li><b>Tradovate:</b> relatório da conta → Performance ou Orders → descarregar CSV. O de Performance não traz as comissões.</li>
             <li><b>TradingView:</b> painel de negociação → Histórico → exportar o histórico de saldo.</li>
             <li><b>Outra plataforma:</b> um CSV com data, ativo, direção (compra/venda) e, se houver, lote, entrada, saída, stop e lucro.</li>
           </ol>
@@ -216,6 +218,7 @@
             const n = leitura.novas, estimados = n.filter((t) => t.rEstimado).length;
             res.innerHTML = `
               <p class="msg mt-3" data-tom="ok">${u.esc(leitura.nome)}: ${n.length} operação(ões) novas${leitura.repetidas ? ` · ${leitura.repetidas} já importadas antes` : ''}.</p>
+              ${leitura.contas.length > 1 ? `<p class="msg mt-3" data-tom="aviso">O ficheiro junta ${leitura.contas.length} contas (${u.esc(leitura.contas.join(', '))}) e vão todas para a conta escolhida em cima. Para as separar, exporta uma de cada vez.</p>` : ''}
               ${n.length ? `<div class="tablewrap mt-3" style="max-height:220px;overflow:auto"><table>
                 <thead><tr><th>Data</th><th>Ativo</th><th>Direção</th><th>R</th><th>Resultado</th></tr></thead>
                 <tbody>${n.slice(0, 50).map((t) => `<tr><td>${u.dataCurta(t.data)} ${u.esc(t.hora)}</td><td>${u.esc(t.ativo)}</td>

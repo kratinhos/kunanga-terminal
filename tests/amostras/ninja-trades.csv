@@ -1,0 +1,4 @@
+Trade number;Instrument;Account;Strategy;Market pos.;Qty;Entry price;Exit price;Entry time;Exit time;Entry name;Exit name;Profit;Cum. net profit;Commission;
+1;ES 12-26;APEX-1;;Long;1;6000,00;6002,00;02/12/2026 15:31:00;02/12/2026 15:40:00;Entry;Target1;100,00 $;100,00 $;4,00 $;
+2;ES 12-26;APEX-1;;Long;1;6000,00;6004,00;02/12/2026 15:31:00;02/12/2026 15:45:00;Entry;Target2;200,00 $;300,00 $;4,00 $;
+3;ES 12-26;APEX-1;;Short;1;6010,00;6012,00;14/12/2026 16:00:00;14/12/2026 16:02:00;Entry;Stop;-104,00 $;196,00 $;4,00 $;
