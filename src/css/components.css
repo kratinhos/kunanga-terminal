@@ -139,7 +139,8 @@ tbody tr:last-child td { border-bottom: 0; }
 
 /* --- Estado vazio -------------------------------------------------------- */
 .empty { text-align: center; padding: 56px 24px; }
-.empty svg { width: 34px; height: 34px; color: var(--faint); stroke-width: 1.4; }
+.empty .btn { vertical-align: middle; }
+.empty > svg { width: 34px; height: 34px; color: var(--faint); stroke-width: 1.4; }
 .empty h4 { font-size: 17px; font-weight: 650; margin: 14px 0 7px; letter-spacing: -.015em; }
 .empty p { max-width: 380px; margin: 0 auto 18px; color: var(--mute); font-size: 13.5px; line-height: 1.65; }
 
