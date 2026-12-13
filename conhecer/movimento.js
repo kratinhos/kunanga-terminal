@@ -509,7 +509,32 @@
     addEventListener('resize', function () { por(ativo); });
   }
 
-  [frases, titulos, function () { $$('.pano').forEach(pano); }, plataformas, contas, serra, cena, janela, rolar, menu].forEach(function (f) {
+  /**
+   * Com o rato em cima de um item do menu, as letras sobem uma a uma e a mesma
+   * palavra entra por baixo. A cópia de baixo é a sombra do texto (css), por
+   * isso cada letra só tem um nó. O nome lido em voz alta fica no aria-label.
+   * Quando o texto muda (o plano grátis troca "Planos" por "Preço"), parte-se
+   * de novo.
+   */
+  function letras() {
+    if (calmo || !matchMedia('(hover: hover)').matches) return;
+    $$('.nav .links a').forEach(function (a) {
+      function partir() {
+        if (a.querySelector('.rola')) return;
+        var texto = a.textContent.trim();
+        a.setAttribute('aria-label', texto);
+        var r = document.createElement('span'); r.className = 'rola'; r.setAttribute('aria-hidden', 'true');
+        texto.split('').forEach(function (c, i) {
+          var l = document.createElement('span'); l.textContent = c === ' ' ? ' ' : c; l.style.setProperty('--i', i); r.appendChild(l);
+        });
+        a.textContent = ''; a.appendChild(r);
+      }
+      partir();
+      new MutationObserver(partir).observe(a, { childList: true });
+    });
+  }
+
+  [frases, titulos, function () { $$('.pano').forEach(pano); }, plataformas, contas, serra, cena, janela, rolar, menu, letras].forEach(function (f) {
     try { f(); } catch (e) { console.error(e); }       // uma peça que falhe não leva as outras
   });
 })();

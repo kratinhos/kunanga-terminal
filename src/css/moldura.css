@@ -316,3 +316,12 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
 }
 
 .mais-linhas { display: flex; justify-content: center; padding: 14px; }
+
+/* Menu de cima: com o rato em cima as letras sobem uma a uma e a palavra entra
+   por baixo. A cópia de baixo é a sombra do texto, a uma linha de distância. */
+#navlist .rola { display: inline-flex; overflow: clip; line-height: 1.35; height: 1.35em; }
+#navlist .rola > span { display: inline-block; text-shadow: 0 1.35em 0 currentColor;
+  transition: transform .34s var(--ease); transition-delay: calc(var(--i) * 14ms); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #navlist .nav:hover .rola > span, #navlist .nav:focus-visible .rola > span { transform: translateY(-1.35em); }
+}

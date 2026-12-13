@@ -206,9 +206,12 @@
       /* As vistas ocultas abrem-se de dentro de outra (Ligar conta, a partir de Contas). */
       /* Com as três colunas o menu vive em cima: nomes curtos, e o que é da conta vai para o menu do nome. */
       const cima = KA.colunas.existe();
+      /* No menu de cima as letras rolam com o rato em cima (css/moldura.css). O nome fica no aria-label. */
+      const nome = (t) => (cima ? `<span class="rola" aria-hidden="true">${[...t].map((c, i) =>
+        `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : u.esc(c)}</span>`).join('')}</span>` : `<span>${u.esc(t)}</span>`);
       u.$('#navlist').innerHTML = this.menu().filter((m) => !m.oculto).map((m) => `
-        <button class="nav${cima && KA.colunas.DA_CONTA.includes(m.id) ? ' da-conta' : ''}" data-ir="${m.id}">
-          ${u.icon(m.icone)}<span>${u.esc(cima && m.curto || m.nome)}</span><span class="k">${m.tecla || ''}</span>
+        <button class="nav${cima && KA.colunas.DA_CONTA.includes(m.id) ? ' da-conta' : ''}" data-ir="${m.id}"${cima ? ` aria-label="${u.esc(m.curto || m.nome)}"` : ''}>
+          ${u.icon(m.icone)}${nome(cima && m.curto || m.nome)}<span class="k">${m.tecla || ''}</span>
         </button>`).join('') + (cima ? `<button class="nav fora" data-mais aria-haspopup="menu" aria-expanded="false">${u.icon('reticencias')}<span>Mais</span></button>` : '') + (st.root.sessao.papel === 'aluno' && !st.root.sessao.bloqueado
         ? `<button class="nav guia-nav" data-guia>${u.icon('mapa')}<span>Guia do terminal</span></button>` : '')
         + `<button class="nav guia-nav" data-instalar hidden>${u.icon('download')}<span>Instalar aplicação</span></button>`;

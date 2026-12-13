@@ -237,6 +237,13 @@ p.lead { font-size: clamp(18px, 1.6vw, 21px); color: var(--mute); max-width: 60c
 .nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
 .nav .links a { text-decoration: none; color: var(--mute); }
 .nav .links a:hover { color: var(--ink); }
+/* Letras que rolam com o rato em cima (movimento.js parte o texto). A cópia de
+   baixo é a sombra do texto, a uma linha de distância; a caixa corta o resto. */
+.nav .links .rola { display: inline-flex; overflow: clip; line-height: 1.35; height: 1.35em; vertical-align: middle; }
+.nav .links .rola > span { display: inline-block; text-shadow: 0 1.35em 0 currentColor;
+  transition: transform .34s var(--suave); transition-delay: calc(var(--i) * 14ms); }
+.nav .links a:hover .rola > span, .nav .links a:focus-visible .rola > span { transform: translateY(-1.35em); }
+@media (prefers-reduced-motion: reduce) { .nav .links .rola > span { transition: none; } }
 .nav .acoes { display: flex; gap: 10px; }
 .nav .btn { padding: 10px 16px; font-size: 14.5px; border-radius: 10px; }
 
@@ -1128,7 +1135,7 @@ footer { border-top: 0; position: relative; }
   </div>
 </footer>
 
-<script src="movimento.js?e23ae7ab"></script>
+<script src="movimento.js?f6496381"></script>
 <script>
 (function () {
   'use strict';
