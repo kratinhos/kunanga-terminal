@@ -194,6 +194,8 @@
   KA.views.contas = {
     titulo: 'Contas',
     sub: () => 'As tuas contas, avaliações e contas financiadas',
+    abas: () => `<nav class="seg" aria-label="Contas">${[['contas', 'cofre', 'As contas'], ['mesas', 'edificio', 'Mesas']]
+      .map(([id, icone, nome]) => `<button data-ir="${id}">${u.icon(icone)}${nome}</button>`).join('')}</nav>`,
     acoes: () => `<button class="btn" data-acao="ligar">${u.icon('ligar')}Ligar plataforma</button>
       <button class="btn pri" data-acao="nova">${u.icon('plus')}Nova conta</button>`,
 
@@ -202,7 +204,7 @@
       if (!contas.length) return ui.vazio({
         titulo: 'Ainda não tens contas',
         texto: 'Cria uma conta para cada sítio onde operas: a conta real, a avaliação de uma mesa, a demo. Nas avaliações e nas contas financiadas, o terminal acompanha o progresso até à próxima fase ou ao próximo saque.',
-        acao: `<button class="btn pri" data-acao="nova">${u.icon('plus')}Nova conta</button>`
+        acao: `<button class="btn pri" data-acao="nova">${u.icon('plus')}Nova conta</button> <button class="btn" data-ir="mesas">Ver as mesas</button>`
       });
       const ordem = (c) => (COM_REGRAS.includes(c.tipo) ? 0 : 1);
       return contas.slice().sort((a, b) => ordem(a) - ordem(b)).map(cartao).join('')
@@ -247,17 +249,20 @@
       if (nome === 'ligar') KA.views.ligar.abrir();
     },
 
-    /** Criar ou editar uma conta: os dados da plataforma e da corretora. */
-    editarConta(c) {
-      const val = (k, padrao) => u.esc(c && c[k] != null ? String(c[k]) : padrao || '');
+    /**
+     * Criar ou editar uma conta: os dados da plataforma e da corretora.
+     * @param {object} [inicio]: o que já vem escrito numa conta nova, quando se parte de uma mesa.
+     */
+    editarConta(c, inicio) {
+      const de = c || inicio || {}, val = (k, padrao) => u.esc(de[k] != null ? String(de[k]) : padrao || '');
       ui.modal({
-        titulo: c ? 'Editar conta' : 'Nova conta',
+        titulo: c ? 'Editar conta' : inicio ? `Conta na ${inicio.corretora}` : 'Nova conta',
         sub: 'Os dados estão no e-mail que a corretora ou a mesa te enviou ao abrir a conta.',
         corpo: `<div class="two">
             <div class="fgroup"><label for="ecNome">Nome</label><input id="ecNome" class="inp" value="${val('nome')}" placeholder="FTMO 100k, XM real…"></div>
-            <div class="fgroup"><label for="ecTipo">Tipo</label><select id="ecTipo" class="inp">${ui.opcoes(ct.TIPOS, c ? c.tipo : 'Avaliação')}</select></div></div>
+            <div class="fgroup"><label for="ecTipo">Tipo</label><select id="ecTipo" class="inp">${ui.opcoes(ct.TIPOS, de.tipo || 'Avaliação')}</select></div></div>
           <div class="two">
-            <div class="fgroup"><label for="ecPlataforma">Plataforma</label><select id="ecPlataforma" class="inp">${ui.opcoes(ct.PLATAFORMAS, c && c.plataforma ? c.plataforma : 'MT5')}</select></div>
+            <div class="fgroup"><label for="ecPlataforma">Plataforma</label><select id="ecPlataforma" class="inp">${ui.opcoes(ct.PLATAFORMAS, de.plataforma || 'MT5')}</select></div>
             <div class="fgroup"><label for="ecCorretora">Corretora ou mesa</label><input id="ecCorretora" class="inp" value="${val('corretora')}" placeholder="FTMO, XM, IC Markets…"></div></div>
           <div class="two">
             <div class="fgroup"><label for="ecNumero">Número da conta (login)</label><input id="ecNumero" class="inp num" value="${val('numero')}" placeholder="12345678"></div>
@@ -279,7 +284,11 @@
             } else {
               const nova = ct.nova({ nome: v('ecNome'), tipo: v('ecTipo'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'),
                 servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda'), saldoInicial: v('ecSaldo') });
-              if (COM_REGRAS.includes(nova.tipo)) { st.guardar(); ui.fechar(); KA.app.render(true); return this.configurar(nova); }
+              if (COM_REGRAS.includes(nova.tipo)) {
+                st.guardar(); ui.fechar();
+                if (KA.app.atual === 'mesas') KA.app.ir('contas'); else KA.app.render(true);
+                return this.configurar(nova);
+              }
               /* Uma conta de uma plataforma com ligação: segue logo para o guia da ligação. */
               if (ct.COM_LIGACAO.includes(nova.plataforma)) {
                 st.guardar(); ui.fechar();

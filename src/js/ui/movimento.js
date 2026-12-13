@@ -145,24 +145,26 @@
     pecas(vista) {
       const fundo = innerHeight, blocos = [];
       let pesada = false;
+      /* `data-passo` num grupo: os cartões dele entram a esse ritmo, e cada um mais depressa. */
       const juntar = (pai) => [...pai.children].forEach((el) => {
-        if (el.matches(ARRUMA)) return juntar(el);
+        if (el.matches(ARRUMA) || el.dataset.passo) return juntar(el);
         const r = el.getBoundingClientRect();
         if (!r.height || r.top >= fundo) return;
         /* Uma tabela com centenas de linhas não se anima inteira: pesa num
            telemóvel e só se vê o topo. Animam-se o cabeçalho e as linhas. */
         if (r.height > fundo * 1.6) pesada = true;
-        blocos.push({ linhas: this.visiveis(el), alvo: r.height > fundo * 1.6 ? el.firstElementChild || el : el });
+        blocos.push({ passo: Number(pai.dataset.passo) || 0, linhas: this.visiveis(el), alvo: r.height > fundo * 1.6 ? el.firstElementChild || el : el });
       });
       juntar(vista);
       /* Com uma tabela dessas na página só se usa a opacidade: cada bloco que
          se desloca obriga a medir tudo de novo quando começa e quando acaba. */
       const entra = pesada ? [{ opacity: 0 }, { opacity: 1 }]
         : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }];
-      blocos.forEach(({ linhas, alvo }, i) => {
-        const espera = Math.min(i, 10) * PASSO;
-        alvo.animate(entra, { duration: 320, delay: espera, easing: SUAVE, fill: 'backwards' });
+      let espera = 0;
+      blocos.forEach(({ linhas, alvo, passo }, i) => {
+        alvo.animate(entra, { duration: passo ? 200 : 320, delay: espera, easing: SUAVE, fill: 'backwards' });
         this.cascata(linhas, espera + 60);
+        espera += passo || (i < 10 ? PASSO : 0);
       });
       const fim = Math.min(blocos.length, 5) * PASSO;
       u.$$('#topTitulo, #topSub').forEach((el, i) =>

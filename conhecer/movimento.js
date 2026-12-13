@@ -334,17 +334,46 @@
 
   /* --- Mesas e corretoras: cada fila repete-se uma vez, para dar a volta sem salto --- */
   function contas() {
-    var cx = $('.contas'), pausa = $('.fio-pausa'), parado = false, visivel = false;
+    var cx = $('.contas'), pausa = $('.fio-pausa'), parado = false, visivel = false, dentro = false, relogio = 0;
     if (!cx || calmo) return;
     $$('.fio-fita', cx).forEach(function (f) {
       var copia = f.firstElementChild.cloneNode(true);
       copia.setAttribute('aria-hidden', 'true');
       f.appendChild(copia);
     });
+
+    /* Os botões: um aberto de cada vez, com a palavra na cor dele. Passam sozinhos até alguém lhes mexer. */
+    var aba = $('.afil-aba', cx), botoes = $$('.afil', aba), palavras = $$('.afil-palavra:not(.fixa)', cx), atual = -1, chegou = false;
+    function abrir(n) {
+      if (n === atual) return;
+      atual = n;
+      botoes.forEach(function (b, k) { b.classList.toggle('aberto', k === n); });
+      if (chegou) palavras.forEach(function (p, k) { p.classList.toggle('diz', k === n); });
+    }
+    function decidir() {
+      cx.classList.toggle('anda', visivel && !parado);
+      clearInterval(relogio);
+      if (chegou && visivel && !parado && !dentro) relogio = setInterval(function () { abrir((atual + 1) % botoes.length); }, 3600);
+    }
     cx.classList.add('viva');
-    function decidir() { cx.classList.toggle('anda', visivel && !parado); }
+    abrir(Math.floor(botoes.length / 2));
+    botoes.forEach(function (b, k) {
+      b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') abrir(k); });
+      b.addEventListener('focus', function () { if (b.matches(':focus-visible')) abrir(k); });
+      /* Com o dedo, o primeiro toque abre e o segundo segue o link. */
+      b.addEventListener('click', function (e) { if (atual !== k) { e.preventDefault(); abrir(k); } decidir(); });
+    });
+    aba.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { dentro = true; decidir(); } });
+    aba.addEventListener('pointerleave', function () { dentro = false; decidir(); });
+    aba.addEventListener('focusin', function () { if (aba.querySelector(':focus-visible')) { dentro = true; decidir(); } });
+    aba.addEventListener('focusout', function () { dentro = false; decidir(); });
+    aoChegar($('.afil-topo', cx), function () {
+      cx.classList.add('chegou');
+      setTimeout(function () { chegou = true; palavras[atual].classList.add('diz'); decidir(); }, 520);
+    });
+
     pausa.addEventListener('click', function () {
-      parado = !parado; pausa.setAttribute('aria-pressed', parado); pausa.setAttribute('aria-label', parado ? 'Continuar as filas' : 'Parar as filas'); decidir();
+      parado = !parado; pausa.setAttribute('aria-pressed', parado); pausa.setAttribute('aria-label', parado ? 'Continuar o movimento' : 'Parar o movimento'); decidir();
     });
     aVista(cx, function (v) { visivel = v; decidir(); });
   }

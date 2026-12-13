@@ -1,9 +1,13 @@
-Símbolos das empresas com que a Kunanga Academy tem afiliação.
+Símbolos das mesas e corretoras que o Kunanga Terminal acompanha.
 
 Pertencem a cada empresa e servem só para a identificar. Não estão cobertos pela
-licença do código. Quem usar uma cópia do terminal deve trocar a lista em
-conhecer/parceiros.json, incluindo os links de afiliado.
+licença do código. Aparecer aqui não quer dizer que haja parceria: as que têm
+estão marcadas em conhecer/parceiros.json. Quem usar uma cópia do terminal deve
+trocar essa lista, incluindo os links de afiliado.
 
-alpha-capital.webp         Alpha Capital Group
-fundingpips.webp           FundingPips
-papaya-funding.webp        Papaya Funding
+De onde vieram, a 13 de dezembro de 2026:
+- alpha-capital, fundingpips, papaya-funding: ficheiros da Kunanga Academy.
+- ftmo, the5ers, topstep, take-profit-trader: propfirmmatch.com.
+- as outras mesas: mondotraders.com.
+- as corretoras: o ícone da aplicação oficial de cada uma (App Store; FBS no
+  Google Play); HeroFX, do site herofx.co.

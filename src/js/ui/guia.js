@@ -237,6 +237,7 @@
      * @param {boolean} aSaudar: as boas-vindas ficam, e o terminal continua tapado.
      */
     parar(aSaudar) {
+      KA.resumoMes.parar();
       KA.exemplo.desligar();
       ['#guia', '#guiaFoco'].concat(aSaudar ? [] : '#boasVindas').forEach((s) => { const el = u.$(s); if (el) el.remove(); });
       document.removeEventListener('keydown', this._teclas);

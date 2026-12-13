@@ -37,6 +37,9 @@ for (const [marca, nome] of [['TURMA_P', 'turma'], ['DOWNLOAD_P', 'download'], [
 }
 /* Mesas, corretoras e botões de afiliado, a partir de parceiros.json. */
 const parceiros = JSON.parse(fs.readFileSync(path.join(AQUI, 'parceiros.json'), 'utf8'));
+/* A mesma lista serve a página das mesas, dentro do terminal. */
+const { mesas, corretoras } = parceiros;
+fs.writeFileSync(path.join(RAIZ, 'src/js/core/parceiros.js'), `/* Gerado por conhecer/gerar.mjs a partir de conhecer/parceiros.json. Não editar à mão. */\n(window.KA = window.KA || {}).parceiros = ${JSON.stringify({ mesas, corretoras }, null, 2)};\n`);
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const PLATAFORMA = { mt5: 'MT5', mt4: 'MT4', ctrader: 'cTrader', ninjatrader: 'NinjaTrader', tradovate: 'CSV da Tradovate', tradingview: 'TradingView', csv: 'CSV ou à mão' };
 const simbolo = (p) => {
@@ -44,14 +47,28 @@ const simbolo = (p) => {
   if (!fs.existsSync(path.join(AQUI, rel))) throw new Error('Falta o ficheiro ' + rel);
   return p.logo ? `<img class="lg" src="${rel}" alt="" width="160" height="160" loading="lazy">` : `<img class="bl" src="${rel}" alt="" width="560" height="560" loading="lazy">`;
 };
-const linha = (p) => `<li>${simbolo(p)}<span><small>${p.plataformas.map((x) => PLATAFORMA[x]).join(' · ')}</small>${esc(p.nome)}</span></li>`;
+const laco = (p) => (!p.afiliado ? '' : p.parceira ? 'Parceira · ' : p.afiliado.brevemente ? 'Brevemente · ' : 'Afiliada · ');
+const linha = (p) => `<li>${simbolo(p)}<span><small>${laco(p)}${p.plataformas.map((x) => PLATAFORMA[x]).join(' · ')}</small>${esc(p.nome)}</span></li>`;
+/* Um botão por afiliação. Sem link (parceria sem endereço, ou por começar) fica só o cartão, que também abre. */
+const SETA = '<i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>';
 const botao = (p) => {
   const a = p.afiliado;
-  if (!/^https:\/\//.test(a.link)) throw new Error('O link de afiliado tem de ser https: ' + p.nome);
-  return `<li><a class="afil" style="--cor:${esc(a.cor)}" href="${esc(a.link)}" target="_blank" rel="sponsored noopener"><img src="img/parceiros/${p.logo}" alt="" width="160" height="160" loading="lazy"><span><b>${esc(p.nome)}</b> <small>Menos ${esc(a.desconto)}, código ${esc(a.codigo)}</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></li>`;
+  if (a.link && !/^https:\/\//.test(a.link)) throw new Error('O link de afiliado tem de ser https: ' + p.nome);
+  if (a.link ? !a.codigo || !a.desconto : a.codigo) throw new Error('Link, código e desconto andam juntos: ' + p.nome);
+  if (a.brevemente && a.link) throw new Error('Com link já não é brevemente: ' + p.nome);
+  const [longo, curto] = a.brevemente ? ['Brevemente', 'Brevemente']
+    : a.codigo ? [`Menos ${a.desconto}, código ${a.codigo}`, `${a.desconto}, ${a.codigo}`] : ['Mesa parceira da Kunanga', 'Parceira'];
+  const dentro = `<img src="img/parceiros/${p.logo}" alt="" width="160" height="160" loading="lazy"><span class="afil-mais"><span class="afil-txt"><span><b>${esc(p.nome)}</b><small><span class="longo">${esc(longo)}</span><span class="curto">${esc(curto)}</span></small></span>${a.link ? SETA : ''}</span></span>`;
+  const comum = `class="afil" style="--cor:${esc(a.cor)}" aria-label="${esc(`${p.nome}. ${longo}`)}"`;
+  return `<li>${a.link ? `<a ${comum} href="${esc(a.link)}" target="_blank" rel="sponsored noopener">${dentro}</a>` : `<button type="button" ${comum}>${dentro}</button>`}</li>`;
 };
+const comAfiliado = [...parceiros.mesas, ...parceiros.corretoras].filter((p) => p.afiliado);
+/* A palavra grande de cada botão, letra a letra: quem a mostra é o movimento.js. */
+const palavra = (p) => `<span class="afil-palavra${p.fixa ? ' fixa' : ''}" style="--cor:${esc(p.afiliado.cor)}">${[...(p.fixa || (p.parceira ? 'PARCEIRA' : 'AFILIADA'))].map((l, i) => `<b style="--d:${i * 55}ms">${l}</b>`).join('')}</span>`;
 const recuo = '\n            ';
-html = html.replace('%%AFILIADOS%%', () => [...parceiros.mesas, ...parceiros.corretoras].filter((p) => p.afiliado).map(botao).join(recuo))
+html = html.replace('%%AFILIADOS%%', () => comAfiliado.map(botao).join(recuo)).replace('%%PALAVRAS%%', () => [{ fixa: 'PARCERIAS', afiliado: { cor: '#0B4FB3' } }, ...comAfiliado].map(palavra).join(''))
+  
+  .replace(/%%FILA_(MESAS|CORRETORAS)%%/g, (_, q) => `--volta:${parceiros[q.toLowerCase()].length * 6}s`)
   .replace('%%MESAS%%', () => parceiros.mesas.map(linha).join(recuo))
   .replace('%%CORRETORAS%%', () => parceiros.corretoras.map(linha).join(recuo));
 /* O endereço muda quando o ficheiro muda, para o navegador não ficar com o antigo. */

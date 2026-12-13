@@ -1,0 +1,50 @@
+/* ==========================================================================
+   AS MESAS (views/mesas.js): os cartões das mesas proprietárias.
+   ========================================================================== */
+
+.ms { width: min(100%, 720px); margin-inline: auto; }
+.ms-cab { text-align: center; padding: 18px 0 26px; }
+.ms-cab > span { width: 44px; height: 44px; border-radius: 12px; display: inline-grid; place-items: center; background: var(--panel-2); border: 1px solid var(--edge); color: var(--brand-lt); }
+.ms-cab h3 { font-size: 21px; font-weight: 650; letter-spacing: -.03em; margin-top: 14px; }
+.ms-cab p { font-size: 14.5px; line-height: 1.55; color: var(--mute); max-width: 46ch; margin: 7px auto 0; text-wrap: balance; }
+.ms-grelha { display: grid; gap: 12px; }
+.ms-duas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ms-duas > :first-child { grid-column: 1 / -1; }
+.ms-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ms-cartao {
+  display: flex; flex-direction: column; align-items: center; gap: 9px; min-width: 0; padding: 22px 14px 18px; border-radius: 20px; text-align: center; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--edge); transition: transform .3s var(--ease), border-color .25s, background .25s;
+}
+.ms-cartao :is(h4, b) { font-size: 15.5px; font-weight: 600; letter-spacing: -.015em; margin-top: 3px; }
+.ms-logo { width: 56px; height: 56px; border-radius: 15px; flex: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.ms-letra { display: grid; place-items: center; font-size: 25px; font-weight: 650; letter-spacing: -.04em; background: var(--brand-soft); color: var(--brand-lt); }
+.ms-plats { display: flex; gap: 5px; } .ms-plats img { width: 24px; height: 24px; }
+.ms-cartao small { font-size: 12.5px; color: var(--mute); }
+button.ms-cartao { cursor: pointer; }
+@media (hover: hover) { .ms-cartao:hover { transform: translateY(-3px); } button.ms-cartao:hover { border-color: var(--brand); } button.ms-cartao:hover small { color: var(--brand-lt); } }
+/* Com afiliação, o cartão tem a cor da mesa nos dois temas, e o texto é branco. */
+.ms-afil {
+  position: relative; isolation: isolate; overflow: hidden; color: #fff; border-color: color-mix(in oklab, var(--cor) 72%, #fff);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--cor) 84%, #fff), var(--cor));
+}
+.ms-afil::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, .1);
+  -webkit-mask: var(--padrao) 50% 0 / 44px 44px, linear-gradient(90deg, #000, transparent 30%, transparent 70%, #000); -webkit-mask-composite: source-in;
+          mask: var(--padrao) 50% 0 / 44px 44px, linear-gradient(90deg, #000, transparent 30%, transparent 70%, #000); mask-composite: intersect;
+}
+.ms-afil .ms-logo { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 8px 22px -8px rgba(0, 0, 0, .6); }
+.ms-codigo { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: #fff; font-size: 13.5px; cursor: pointer; }
+.ms-codigo i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ms-codigo b { font-size: inherit; font-weight: 650; letter-spacing: .03em; } p.ms-codigo { cursor: default; } p.ms-codigo:hover { background: none; }
+.ms-laco { position: absolute; top: 12px; left: 14px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .86); }
+.ms-codigo em { font-style: normal; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; min-width: 46px; }
+.ms-codigo:hover { background: rgba(255, 255, 255, .12); }
+.ms-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.ms-afil .btn { background: #fff; border-color: #fff; color: #0D1424; white-space: nowrap; } .ms-afil .btn:hover { color: #0D1424; border-color: #fff; background: #E9EDF5; }
+.ms-afil .btn.ghost { background: rgba(255, 255, 255, .1); border-color: transparent; color: #fff; } .ms-afil .btn.ghost:hover { background: rgba(255, 255, 255, .2); color: #fff; }
+.ms-afil :focus-visible { outline-color: #fff; }
+.ms-nota { font-size: 12.5px; line-height: 1.55; color: var(--faint); margin: 14px 2px 0; text-align: center; text-wrap: balance; }
+.ms-sub { font-size: 15px; font-weight: 600; margin: 32px 0 12px; text-align: center; }
+@media (max-width: 620px) {
+  .ms-duas { grid-template-columns: minmax(0, 1fr); } .ms-tres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ms-cab { padding-top: 8px; }
+}

@@ -573,16 +573,34 @@ em.serif::after { --l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 /* Mesas e corretoras: duas filas a passar em sentidos contrários. */
 .contas { margin-top: clamp(44px, 5vw, 72px); }
 .contas { container-type: inline-size; } .contas > h3 { font-size: clamp(20px, 1.7vw, 24px); font-weight: 500; letter-spacing: -.02em; text-align: center; color: var(--mute); }
-/* A palavra fica por trás da aba, e a aba nasce do cartão. */
-.afil-topo { position: relative; display: grid; justify-items: center; }
-.afil-palavra { font-size: 15.6cqw; line-height: .8; font-weight: 700; letter-spacing: .012em; margin: 22px -.012em 0 0; white-space: nowrap; user-select: none; color: transparent; background: linear-gradient(180deg, #0A5BD8 8%, #17B4EC 74%); -webkit-background-clip: text; background-clip: text; }
-.afil-aba { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: -1.05cqw 0 -1px; padding: 16px 16px 6px; list-style: none; border-radius: 34px 34px 0 0; background: #fff; box-shadow: 0 -22px 40px -26px rgba(13, 40, 100, .45), inset 0 1px 0 rgba(13, 27, 62, .07); }
-.afil { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 9px 0 9px; border-radius: 99px; background: var(--cor); color: #fff; text-decoration: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 22px -14px var(--cor); transition: translate .25s var(--ease, ease), box-shadow .25s; }
+/* A palavra fica por trás da aba, e a aba nasce do cartão. Sem movimento, os botões estão todos abertos. */
+.afil-topo { position: relative; display: grid; justify-items: center; clip-path: inset(-120px -120px 0); }
+.afil-palco { position: relative; display: grid; width: min(100% - 44px, 640px); margin-top: 22px; user-select: none; }
+.afil-palavra { grid-area: 1 / 1; display: flex; justify-content: space-between; font-size: min(118px, 17cqw); line-height: .84; font-weight: 700; overflow: clip; overflow-clip-margin: 2px; }
+.afil-palavra b { font-weight: inherit; color: transparent; background: linear-gradient(180deg, color-mix(in oklab, var(--cor) 88%, #2F7BFF) 10%, color-mix(in oklab, var(--cor) 38%, #5CC0FF) 96%); -webkit-background-clip: text; background-clip: text; }
+.afil-aba { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: -10px 0 -1px; padding: 16px 16px 14px; list-style: none; border-radius: 34px 34px 0 0; background: #fff; box-shadow: 0 -22px 40px -26px rgba(13, 40, 100, .45), inset 0 1px 0 rgba(13, 27, 62, .07); }
+.afil-aba li { min-width: 0; }
+.afil { display: flex; align-items: center; height: 60px; padding: 0 9px; border: 0; border-radius: 99px; background: var(--cor); color: #fff; font: inherit; text-align: left; text-decoration: none; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 22px -14px var(--cor); transition: translate .46s var(--sai), background-color .38s var(--sai), box-shadow .42s var(--sai); --sai: cubic-bezier(.22, 1, .36, 1); }
+button.afil { cursor: default; }
 .afil img { width: 42px; height: 42px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
-.afil span { display: grid; line-height: 1.2; } .afil b { font-size: 16.5px; font-weight: 600; letter-spacing: -.015em; } .afil small { font-size: 13.5px; color: #fff; opacity: .86; white-space: nowrap; }
-.afil i { display: grid; place-items: center; width: 38px; height: 38px; margin-left: 6px; border-radius: 50%; background: #fff; color: #0B1324; flex: none; } .afil i svg { transition: translate .25s; }
+.afil-mais { display: grid; grid-template-columns: 1fr; min-width: 0; transition: grid-template-columns .46s var(--sai); }
+.afil-txt { display: flex; align-items: center; gap: 16px; min-width: 0; overflow: hidden; padding-left: 12px; transition: padding .46s var(--sai); } .afil-txt > span:only-child { padding-right: 14px; }
+.afil-txt > span { display: grid; line-height: 1.2; min-width: 0; } .afil b { font-size: 16.5px; font-weight: 600; letter-spacing: -.015em; white-space: nowrap; } .afil small { font-size: 13.5px; opacity: .86; white-space: nowrap; } .afil .curto { display: none; }
+.afil i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #0B1324; flex: none; } .afil i svg { transition: translate .25s; }
 .afil:hover { translate: 0 -2px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 20px 26px -14px var(--cor); } .afil:hover i svg { translate: 2px 0; }
 .afil:focus-visible { outline: 3px solid var(--brand-2); outline-offset: 3px; }
+.contas:not(.viva) .afil-palavra:not(.fixa), .contas.viva .fixa { display: none; } .afil-palavra.fixa { font-size: min(106px, 15.2cqw); }
+.contas:not(.viva) .afil-aba { width: 100%; padding-bottom: 4px; } .contas:not(.viva) .contas-cartao { border-radius: 0 0 30px 30px; border-top: 0; }
+.contas:not(.viva) .afil { height: auto; min-height: 60px; padding-block: 8px; } .contas:not(.viva) .afil small { white-space: normal; }
+/* Com movimento há um botão aberto de cada vez, e a palavra sobe letra a letra na cor dele. */
+.contas.viva .afil-aba { flex-wrap: nowrap; width: 680px; max-width: 100%; transform-origin: 50% 100%; transform: perspective(700px) translateY(78%) rotateX(62deg); opacity: 0; transition: transform .82s cubic-bezier(.16, 1, .3, 1), opacity .26s ease-out; }
+.contas.viva.chegou .afil-aba { transform: none; opacity: 1; }
+.contas.viva .afil:not(.aberto) { background: #fff; box-shadow: 0 0 0 1px rgba(13, 27, 62, .12), 0 8px 16px -10px rgba(13, 27, 62, .4); }
+.contas.viva .afil:not(.aberto) .afil-mais { grid-template-columns: 0fr; } .contas.viva .afil:not(.aberto) .afil-txt { padding-left: 0; }
+.contas.viva .afil :is(b, small, i) { opacity: 0; filter: blur(6px); transition: opacity .12s, filter .12s; }
+.contas.viva .aberto :is(b, small, i) { opacity: 1; filter: none; transition: opacity .7s ease-out .08s, filter .7s ease-out .08s; } .contas.viva .aberto small { opacity: .86; } .contas.viva .aberto :is(small, i) { transition-delay: .17s; }
+.contas.viva .afil-palavra b { transform: translateY(104%); opacity: 0; transition: transform .22s ease-in, opacity .14s ease-in .08s; }
+.contas.viva .afil-palavra.diz b { transform: none; opacity: 1; transition: transform .76s cubic-bezier(.16, 1, .3, 1) var(--d), opacity .2s ease-out var(--d); }
 .contas-cartao { display: grid; gap: 26px; padding: 34px 0 34px 34px; border-radius: 30px; overflow: hidden; background: linear-gradient(180deg, #fff, #F7FAFF); box-shadow: 0 0 0 1px rgba(13, 27, 62, .07), 0 40px 70px -44px rgba(13, 40, 100, .6); }
 .fio { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: center; } .fio-nome { font-size: 15.5px; line-height: 1.3; color: var(--mute); }
 .contas .fio ul { display: flex; flex-wrap: wrap; gap: 14px 44px; margin: 0; list-style: none; padding: 0 34px 0 0; }
@@ -590,20 +608,22 @@ em.serif::after { --l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 .fio li span { display: grid; line-height: 1.15; } .fio li small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--mute); }
 .fio .bl { width: 72px; height: 72px; margin: -8px -6px -8px -8px; } .fio .lg { width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 0 0 1px rgba(13, 27, 62, .1), 0 10px 16px -10px rgba(13, 27, 62, .6); }
 .fio-janela { margin: -12px 0; padding: 12px 0; } .contas.viva .fio-janela { overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
-.contas.viva .fio-fita { display: flex; width: max-content; animation: fio 70s linear infinite paused; } .contas.viva .fio + .fio .fio-fita { animation-direction: reverse; }
+.contas.viva .fio-fita { display: flex; width: max-content; animation: fio var(--volta, 70s) linear infinite paused; } .contas.viva .fio + .fio .fio-fita { animation-direction: reverse; }
 .contas.viva.anda .fio-fita { animation-play-state: running; } .contas.viva.anda .fio-janela:hover .fio-fita { animation-play-state: paused; }
 .contas.viva .fio ul { flex-wrap: nowrap; gap: 64px; padding-right: 64px; }
 @keyframes fio { to { transform: translateX(-50%); } }
-@media (max-width: 1000px) { .afil-aba { width: 100%; } .contas-cartao { border-radius: 0 0 30px 30px; } }
 .contas-pe { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; margin-top: 24px; } .contas-pe div { grid-column: 2; } .contas-pe .btn { grid-column: 3; padding: 12px 22px; font-size: 15px; }
 .contas-pe p { margin: 0; max-width: 78ch; font-size: 16px; color: var(--ink); } .contas-pe small { display: block; margin-top: 4px; max-width: 88ch; font-size: 14px; line-height: 1.5; color: var(--mute); }
 .fio-pausa { display: none; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgba(13, 27, 62, .07), 0 12px 24px -14px rgba(13, 27, 62, .5); } .contas.viva .fio-pausa { display: grid; place-items: center; }
 .fio-pausa::before { content: ""; width: 10px; height: 13px; border: solid currentColor; border-width: 0 3.5px; } .fio-pausa[aria-pressed="true"]::before { width: 0; height: 0; margin-left: 3px; border-width: 7px 0 7px 11px; border-color: transparent currentColor; }
 .contas:not(.viva) .contas-pe { grid-template-columns: 0 minmax(0, 1fr) auto; }
 @media (max-width: 760px) {
-  .contas-cartao { border-radius: 0 0 30px 30px; padding: 24px 0; gap: 24px; } .fio { grid-template-columns: minmax(0, 1fr); gap: 14px; } .fio-nome { padding-left: 22px; } .contas:not(.viva) .fio ul { padding: 0 22px; }
+  .contas-cartao { border-radius: 24px; padding: 24px 0; gap: 24px; } .fio { grid-template-columns: minmax(0, 1fr); gap: 14px; } .fio-nome { padding-left: 22px; } .contas:not(.viva) .fio ul { padding: 0 22px; }
   .contas.viva .fio ul { gap: 36px; padding-right: 36px; } .fio .bl { width: 62px; height: 62px; } .fio .lg { width: 46px; height: 46px; }
-  .afil-aba { width: 100%; flex-direction: column; gap: 10px; padding: 14px 14px 4px; border-radius: 30px 30px 0 0; margin-top: -1cqw; } .afil span { flex: 1; } .afil small { white-space: normal; }
+  .afil-palco { width: calc(100% - 40px); } .afil-aba { gap: 8px; padding: 12px 12px 10px; border-radius: 24px 24px 0 0; margin-top: -6px; width: 100%; }
+  .contas .contas-cartao { border-radius: 0 0 24px 24px; border-top: 0; }
+  .contas.viva .afil-aba { gap: 4px; width: 100%; padding-inline: 6px; } .contas.viva .afil { height: 42px; padding: 0 5px; } .contas.viva .afil img { width: 30px; height: 30px; } .contas.viva .afil-aba li { flex: none; }
+  .contas.viva .afil i, .contas.viva .afil .longo { display: none; } .contas.viva .afil .curto { display: inline; } .contas.viva .afil b { font-size: 14px; } .contas.viva .afil small { font-size: 12px; } .contas.viva .aberto .afil-txt { padding: 0 7px; } .contas.viva .afil-txt > span:only-child { padding-right: 0; }
   .contas-pe { align-items: start; } .contas-pe .btn { grid-column: 1 / -1; margin-top: 14px; }
 }
 /* Com movimento */
@@ -805,44 +825,65 @@ footer { border-top: 0; position: relative; }
       <div class="contas">
         <h3>Contas que podes seguir</h3>
         <div class="afil-topo">
-          <span class="afil-palavra" aria-hidden="true">AFILIADOS</span>
-          <ul class="afil-aba" aria-label="Mesas com desconto da Kunanga Academy">
-            <li><a class="afil" style="--cor:#0B0E14" href="https://app.alphacapitalgroup.uk/signup/KUNANGA" target="_blank" rel="sponsored noopener"><img src="img/parceiros/alpha-capital.webp" alt="" width="160" height="160" loading="lazy"><span><b>Alpha Capital</b> <small>Menos 40%, código KUNANGA</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></li>
-            <li><a class="afil" style="--cor:#00225A" href="https://app.fundingpips.com/register?referral_code=KUNANGA" target="_blank" rel="sponsored noopener"><img src="img/parceiros/fundingpips.webp" alt="" width="160" height="160" loading="lazy"><span><b>FundingPips</b> <small>Menos 20%, código KUNANGA</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></li>
-            <li><a class="afil" style="--cor:#B93A06" href="https://papayafundingdashboard.propaccount.com/challenges?affiliateId=kunanga" target="_blank" rel="sponsored noopener"><img src="img/parceiros/papaya-funding.webp" alt="" width="160" height="160" loading="lazy"><span><b>Papaya Funding</b> <small>Menos 20%, código KUNANGA</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></li>
+          <div class="afil-palco" aria-hidden="true"><span class="afil-palavra fixa" style="--cor:#0B4FB3"><b style="--d:0ms">P</b><b style="--d:55ms">A</b><b style="--d:110ms">R</b><b style="--d:165ms">C</b><b style="--d:220ms">E</b><b style="--d:275ms">R</b><b style="--d:330ms">I</b><b style="--d:385ms">A</b><b style="--d:440ms">S</b></span><span class="afil-palavra" style="--cor:#0B0E14"><b style="--d:0ms">P</b><b style="--d:55ms">A</b><b style="--d:110ms">R</b><b style="--d:165ms">C</b><b style="--d:220ms">E</b><b style="--d:275ms">I</b><b style="--d:330ms">R</b><b style="--d:385ms">A</b></span><span class="afil-palavra" style="--cor:#00225A"><b style="--d:0ms">P</b><b style="--d:55ms">A</b><b style="--d:110ms">R</b><b style="--d:165ms">C</b><b style="--d:220ms">E</b><b style="--d:275ms">I</b><b style="--d:330ms">R</b><b style="--d:385ms">A</b></span><span class="afil-palavra" style="--cor:#4A16D0"><b style="--d:0ms">P</b><b style="--d:55ms">A</b><b style="--d:110ms">R</b><b style="--d:165ms">C</b><b style="--d:220ms">E</b><b style="--d:275ms">I</b><b style="--d:330ms">R</b><b style="--d:385ms">A</b></span><span class="afil-palavra" style="--cor:#0E4C92"><b style="--d:0ms">A</b><b style="--d:55ms">F</b><b style="--d:110ms">I</b><b style="--d:165ms">L</b><b style="--d:220ms">I</b><b style="--d:275ms">A</b><b style="--d:330ms">D</b><b style="--d:385ms">A</b></span><span class="afil-palavra" style="--cor:#B93A06"><b style="--d:0ms">A</b><b style="--d:55ms">F</b><b style="--d:110ms">I</b><b style="--d:165ms">L</b><b style="--d:220ms">I</b><b style="--d:275ms">A</b><b style="--d:330ms">D</b><b style="--d:385ms">A</b></span></div>
+          <ul class="afil-aba" aria-label="Mesas parceiras e afiliadas da Kunanga Academy">
+            <li><a class="afil" style="--cor:#0B0E14" aria-label="Alpha Capital. Menos 50%, código KUNANGA50" href="https://app.alphacapitalgroup.uk/signup/KUNANGA" target="_blank" rel="sponsored noopener"><img src="img/parceiros/alpha-capital.webp" alt="" width="160" height="160" loading="lazy"><span class="afil-mais"><span class="afil-txt"><span><b>Alpha Capital</b><small><span class="longo">Menos 50%, código KUNANGA50</span><span class="curto">50%, KUNANGA50</span></small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></span></a></li>
+            <li><a class="afil" style="--cor:#00225A" aria-label="FundingPips. Menos 22%, código KUNANGA" href="https://app.fundingpips.com/register?referral_code=KUNANGA" target="_blank" rel="sponsored noopener"><img src="img/parceiros/fundingpips.webp" alt="" width="160" height="160" loading="lazy"><span class="afil-mais"><span class="afil-txt"><span><b>FundingPips</b><small><span class="longo">Menos 22%, código KUNANGA</span><span class="curto">22%, KUNANGA</span></small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></span></a></li>
+            <li><button type="button" class="afil" style="--cor:#4A16D0" aria-label="FundedNext. Mesa parceira da Kunanga"><img src="img/parceiros/fundednext.webp" alt="" width="160" height="160" loading="lazy"><span class="afil-mais"><span class="afil-txt"><span><b>FundedNext</b><small><span class="longo">Mesa parceira da Kunanga</span><span class="curto">Parceira</span></small></span></span></span></button></li>
+            <li><button type="button" class="afil" style="--cor:#0E4C92" aria-label="Blue Guardian. Brevemente"><img src="img/parceiros/blue-guardian.webp" alt="" width="160" height="160" loading="lazy"><span class="afil-mais"><span class="afil-txt"><span><b>Blue Guardian</b><small><span class="longo">Brevemente</span><span class="curto">Brevemente</span></small></span></span></span></button></li>
+            <li><a class="afil" style="--cor:#B93A06" aria-label="Papaya Funding. Menos 20%, código KUNANGA" href="https://papayafundingdashboard.propaccount.com/challenges?affiliateId=kunanga" target="_blank" rel="sponsored noopener"><img src="img/parceiros/papaya-funding.webp" alt="" width="160" height="160" loading="lazy"><span class="afil-mais"><span class="afil-txt"><span><b>Papaya Funding</b><small><span class="longo">Menos 20%, código KUNANGA</span><span class="curto">20%, KUNANGA</span></small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></span></a></li>
           </ul>
         </div>
         <div class="contas-cartao">
-          <div class="fio"><span class="fio-nome">Mesas proprietárias</span><div class="fio-janela"><div class="fio-fita"><ul>
-            <li><img class="lg" src="img/parceiros/alpha-capital.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · cTrader</small>Alpha Capital</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · cTrader</small>FTMO</span></li>
-            <li><img class="lg" src="img/parceiros/fundingpips.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · cTrader</small>FundingPips</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · cTrader</small>The5ers</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>FundedNext</span></li>
-            <li><img class="lg" src="img/parceiros/papaya-funding.webp" alt="" width="160" height="160" loading="lazy"><span><small>CSV ou à mão</small>Papaya Funding</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5</small>E8 Markets</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · cTrader</small>Fintokei</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · cTrader</small>GOAT Funded Trader</span></li>
+          <div class="fio"><span class="fio-nome">Mesas proprietárias</span><div class="fio-janela"><div class="fio-fita" style="--volta:126s"><ul>
+            <li><img class="lg" src="img/parceiros/alpha-capital.webp" alt="" width="160" height="160" loading="lazy"><span><small>Parceira · MT5 · cTrader</small>Alpha Capital</span></li>
+            <li><img class="lg" src="img/parceiros/ftmo.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>FTMO</span></li>
+            <li><img class="lg" src="img/parceiros/lucid-trading.webp" alt="" width="160" height="160" loading="lazy"><span><small>NinjaTrader · CSV da Tradovate</small>Lucid Trading</span></li>
+            <li><img class="lg" src="img/parceiros/the5ers.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · cTrader</small>The5ers</span></li>
+            <li><img class="lg" src="img/parceiros/fundingpips.webp" alt="" width="160" height="160" loading="lazy"><span><small>Parceira · MT5 · cTrader</small>FundingPips</span></li>
+            <li><img class="lg" src="img/parceiros/topstep.webp" alt="" width="160" height="160" loading="lazy"><span><small>CSV ou à mão</small>Topstep</span></li>
+            <li><img class="lg" src="img/parceiros/e8-markets.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · cTrader</small>E8 Markets</span></li>
+            <li><img class="lg" src="img/parceiros/tradeify.webp" alt="" width="160" height="160" loading="lazy"><span><small>NinjaTrader · CSV da Tradovate</small>Tradeify</span></li>
+            <li><img class="lg" src="img/parceiros/fundednext.webp" alt="" width="160" height="160" loading="lazy"><span><small>Parceira · MT5 · MT4 · cTrader</small>FundedNext</span></li>
+            <li><img class="lg" src="img/parceiros/my-funded-futures.webp" alt="" width="160" height="160" loading="lazy"><span><small>NinjaTrader · CSV da Tradovate</small>MyFundedFutures</span></li>
+            <li><img class="lg" src="img/parceiros/fxify.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5</small>FXIFY</span></li>
+            <li><img class="lg" src="img/parceiros/blue-guardian.webp" alt="" width="160" height="160" loading="lazy"><span><small>Brevemente · MT5 · NinjaTrader · CSV da Tradovate</small>Blue Guardian</span></li>
+            <li><img class="lg" src="img/parceiros/take-profit-trader.webp" alt="" width="160" height="160" loading="lazy"><span><small>NinjaTrader · CSV da Tradovate</small>Take Profit Trader</span></li>
+            <li><img class="lg" src="img/parceiros/fintokei.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>Fintokei</span></li>
+            <li><img class="lg" src="img/parceiros/hola-prime.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · cTrader</small>Hola Prime</span></li>
+            <li><img class="lg" src="img/parceiros/papaya-funding.webp" alt="" width="160" height="160" loading="lazy"><span><small>Afiliada · CSV ou à mão</small>Papaya Funding</span></li>
+            <li><img class="lg" src="img/parceiros/tradeday.webp" alt="" width="160" height="160" loading="lazy"><span><small>NinjaTrader · CSV da Tradovate</small>TradeDay</span></li>
+            <li><img class="lg" src="img/parceiros/goat-funded-trader.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · cTrader</small>GOAT Funded Trader</span></li>
+            <li><img class="lg" src="img/parceiros/top-one-trader.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5</small>Top One Trader</span></li>
+            <li><img class="lg" src="img/parceiros/earn2trade.webp" alt="" width="160" height="160" loading="lazy"><span><small>NinjaTrader · CSV da Tradovate</small>Earn2Trade</span></li>
+            <li><img class="lg" src="img/parceiros/crypto-fund-trader.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5</small>Crypto Fund Trader</span></li>
           </ul></div></div></div>
-          <div class="fio"><span class="fio-nome">Corretoras</span><div class="fio-janela"><div class="fio-fita"><ul>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · MT4</small>Exness</span></li>
-            <li><img class="bl" src="img/blocos/ninjatrader.webp" alt="" width="560" height="560" loading="lazy"><span><small>NinjaTrader</small>NinjaTrader</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>BlackBull Markets</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · MT4</small>XM</span></li>
-            <li><img class="bl" src="img/blocos/tradovate.webp" alt="" width="560" height="560" loading="lazy"><span><small>CSV da Tradovate</small>Tradovate</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>IC Markets</span></li>
-            <li><img class="bl" src="img/blocos/csv.webp" alt="" width="560" height="560" loading="lazy"><span><small>CSV ou à mão</small>Interactive Brokers</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>Pepperstone</span></li>
-            <li><img class="bl" src="img/blocos/mt4.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT4 · MT5</small>IG</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5</small>HeroFX</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · MT4</small>FBS</span></li>
-            <li><img class="bl" src="img/blocos/mt5.webp" alt="" width="560" height="560" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>Fusion Markets</span></li>
+          <div class="fio"><span class="fio-nome">Corretoras</span><div class="fio-janela"><div class="fio-fita" style="--volta:114s"><ul>
+            <li><img class="lg" src="img/parceiros/exness.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4</small>Exness</span></li>
+            <li><img class="lg" src="img/parceiros/xm.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4</small>XM</span></li>
+            <li><img class="lg" src="img/parceiros/deriv.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · cTrader</small>Deriv</span></li>
+            <li><img class="lg" src="img/parceiros/ninjatrader.webp" alt="" width="160" height="160" loading="lazy"><span><small>NinjaTrader</small>NinjaTrader</span></li>
+            <li><img class="lg" src="img/parceiros/ic-markets.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>IC Markets</span></li>
+            <li><img class="lg" src="img/parceiros/hfm.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4</small>HFM</span></li>
+            <li><img class="lg" src="img/parceiros/pepperstone.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>Pepperstone</span></li>
+            <li><img class="lg" src="img/parceiros/fbs.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4</small>FBS</span></li>
+            <li><img class="lg" src="img/parceiros/tradovate.webp" alt="" width="160" height="160" loading="lazy"><span><small>CSV da Tradovate</small>Tradovate</span></li>
+            <li><img class="lg" src="img/parceiros/vantage.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4</small>Vantage</span></li>
+            <li><img class="lg" src="img/parceiros/blackbull-markets.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>BlackBull Markets</span></li>
+            <li><img class="lg" src="img/parceiros/avatrade.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4</small>AvaTrade</span></li>
+            <li><img class="lg" src="img/parceiros/fp-markets.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>FP Markets</span></li>
+            <li><img class="lg" src="img/parceiros/justmarkets.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4</small>JustMarkets</span></li>
+            <li><img class="lg" src="img/parceiros/interactive-brokers.webp" alt="" width="160" height="160" loading="lazy"><span><small>CSV ou à mão</small>Interactive Brokers</span></li>
+            <li><img class="lg" src="img/parceiros/tickmill.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4</small>Tickmill</span></li>
+            <li><img class="lg" src="img/parceiros/ig.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT4 · MT5</small>IG</span></li>
+            <li><img class="lg" src="img/parceiros/fusion-markets.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5 · MT4 · cTrader</small>Fusion Markets</span></li>
+            <li><img class="lg" src="img/parceiros/herofx.webp" alt="" width="160" height="160" loading="lazy"><span><small>MT5</small>HeroFX</span></li>
           </ul></div></div></div>
         </div>
         <div class="contas-pe">
-          <button class="fio-pausa" type="button" aria-pressed="false" aria-label="Parar as filas"></button>
+          <button class="fio-pausa" type="button" aria-pressed="false" aria-label="Parar o movimento"></button>
           <div><p>Escreves as regras da tua mesa e o terminal mostra quanto falta até à perda máxima.</p>
-          <small>Os botões de cima são links de afiliado: a Kunanga Academy recebe uma comissão se comprares por eles. Os descontos mudam, confirma o valor antes de pagar. Uma avaliação é paga e podes perdê-la. Os nomes e os símbolos pertencem a cada empresa.</small></div>
+          <small>Os botões com código são links de afiliado: a Kunanga Academy recebe uma comissão se comprares por eles. Os descontos mudam, confirma o valor antes de pagar. Uma avaliação é paga e podes perdê-la. Os nomes e os símbolos pertencem a cada empresa, e estar nas filas não quer dizer que haja parceria.</small></div>
           <a class="btn sec" href="https://links.kunangacourse.com" target="_blank" rel="noopener">Ver todos</a>
         </div>
       </div>
@@ -1075,7 +1116,7 @@ footer { border-top: 0; position: relative; }
   </div>
 </footer>
 
-<script src="movimento.js?805c1e6b"></script>
+<script src="movimento.js?6218ae3f"></script>
 <script>
 (function () {
   'use strict';

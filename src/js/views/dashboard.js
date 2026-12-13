@@ -200,6 +200,7 @@
         <div class="am">${u.esc(recado.autor)} · ${u.dataCurta(recado.data)}</div>
       </div>` : ''}
 
+      ${KA.resumoMes.faixa()}
       ${abertura(res, nv)}
       ${resumo(m, res)}
       <p class="ab-msg">${u.esc(mensagem(m))}</p>
@@ -285,6 +286,7 @@
             </div>`,
             corpo: grelha + `<div class="row mt-4">
               <span class="small">${diasAtivos} dias ativos · ${u.fmt(horasMes, 0)}h · ${opsMes} operações</span>
+              ${KA.resumoMes.botao(`${ano}-${String(mes + 1).padStart(2, '0')}`)}
               <span class="ribbon-scale cal-escala push">menos
                 <i class="n0"></i><i class="n1"></i><i class="n2"></i><i class="n3"></i> mais</span>
             </div>`

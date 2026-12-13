@@ -3698,6 +3698,208 @@ body.vg-fundo #shell, body.vg-visita #shell { transition: filter .45s var(--ease
 }
 
 </style>
+<style>
+/* === css/mesas.css === */
+/* ==========================================================================
+   AS MESAS (views/mesas.js): os cartões das mesas proprietárias.
+   ========================================================================== */
+
+.ms { width: min(100%, 720px); margin-inline: auto; }
+.ms-cab { text-align: center; padding: 18px 0 26px; }
+.ms-cab > span { width: 44px; height: 44px; border-radius: 12px; display: inline-grid; place-items: center; background: var(--panel-2); border: 1px solid var(--edge); color: var(--brand-lt); }
+.ms-cab h3 { font-size: 21px; font-weight: 650; letter-spacing: -.03em; margin-top: 14px; }
+.ms-cab p { font-size: 14.5px; line-height: 1.55; color: var(--mute); max-width: 46ch; margin: 7px auto 0; text-wrap: balance; }
+.ms-grelha { display: grid; gap: 12px; }
+.ms-duas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ms-duas > :first-child { grid-column: 1 / -1; }
+.ms-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ms-cartao {
+  display: flex; flex-direction: column; align-items: center; gap: 9px; min-width: 0; padding: 22px 14px 18px; border-radius: 20px; text-align: center; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--edge); transition: transform .3s var(--ease), border-color .25s, background .25s;
+}
+.ms-cartao :is(h4, b) { font-size: 15.5px; font-weight: 600; letter-spacing: -.015em; margin-top: 3px; }
+.ms-logo { width: 56px; height: 56px; border-radius: 15px; flex: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.ms-letra { display: grid; place-items: center; font-size: 25px; font-weight: 650; letter-spacing: -.04em; background: var(--brand-soft); color: var(--brand-lt); }
+.ms-plats { display: flex; gap: 5px; } .ms-plats img { width: 24px; height: 24px; }
+.ms-cartao small { font-size: 12.5px; color: var(--mute); }
+button.ms-cartao { cursor: pointer; }
+@media (hover: hover) { .ms-cartao:hover { transform: translateY(-3px); } button.ms-cartao:hover { border-color: var(--brand); } button.ms-cartao:hover small { color: var(--brand-lt); } }
+/* Com afiliação, o cartão tem a cor da mesa nos dois temas, e o texto é branco. */
+.ms-afil {
+  position: relative; isolation: isolate; overflow: hidden; color: #fff; border-color: color-mix(in oklab, var(--cor) 72%, #fff);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--cor) 84%, #fff), var(--cor));
+}
+.ms-afil::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, .1);
+  -webkit-mask: var(--padrao) 50% 0 / 44px 44px, linear-gradient(90deg, #000, transparent 30%, transparent 70%, #000); -webkit-mask-composite: source-in;
+          mask: var(--padrao) 50% 0 / 44px 44px, linear-gradient(90deg, #000, transparent 30%, transparent 70%, #000); mask-composite: intersect;
+}
+.ms-afil .ms-logo { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 8px 22px -8px rgba(0, 0, 0, .6); }
+.ms-codigo { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: #fff; font-size: 13.5px; cursor: pointer; }
+.ms-codigo i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ms-codigo b { font-size: inherit; font-weight: 650; letter-spacing: .03em; } p.ms-codigo { cursor: default; } p.ms-codigo:hover { background: none; }
+.ms-laco { position: absolute; top: 12px; left: 14px; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .86); }
+.ms-codigo em { font-style: normal; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; min-width: 46px; }
+.ms-codigo:hover { background: rgba(255, 255, 255, .12); }
+.ms-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.ms-afil .btn { background: #fff; border-color: #fff; color: #0D1424; white-space: nowrap; } .ms-afil .btn:hover { color: #0D1424; border-color: #fff; background: #E9EDF5; }
+.ms-afil .btn.ghost { background: rgba(255, 255, 255, .1); border-color: transparent; color: #fff; } .ms-afil .btn.ghost:hover { background: rgba(255, 255, 255, .2); color: #fff; }
+.ms-afil :focus-visible { outline-color: #fff; }
+.ms-nota { font-size: 12.5px; line-height: 1.55; color: var(--faint); margin: 14px 2px 0; text-align: center; text-wrap: balance; }
+.ms-sub { font-size: 15px; font-weight: 600; margin: 32px 0 12px; text-align: center; }
+@media (max-width: 620px) {
+  .ms-duas { grid-template-columns: minmax(0, 1fr); } .ms-tres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ms-cab { padding-top: 8px; }
+}
+
+</style>
+<style>
+/* === css/resumo-mes.css === */
+/* ==========================================================================
+   O RESUMO DO MÊS (ui/resumo-mes.js): a faixa do painel e os ecrãs.
+   ========================================================================== */
+
+/* --- A faixa --------------------------------------------------------------- */
+.rm-faixa {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 12px 10px 12px 16px; margin-bottom: var(--sp-4);
+  border-radius: 16px; color: #fff; background: var(--brand-grad-btn);
+}
+.rm-faixa > i {
+  position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, .17);
+  -webkit-mask: var(--padrao) 100% 50% / 46px 46px, linear-gradient(90deg, transparent 35%, #000); -webkit-mask-composite: source-in;
+          mask: var(--padrao) 100% 50% / 46px 46px, linear-gradient(90deg, transparent 35%, #000); mask-composite: intersect;
+}
+.rm-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: rgba(255, 255, 255, .16); }
+.rm-faixa p { flex: 1; min-width: 0; }
+.rm-faixa b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.rm-faixa small { display: block; font-size: 13px; color: rgba(255, 255, 255, .86); }
+.rm-faixa .btn { flex: none; background: #fff; border-color: #fff; color: #0D1424; padding: 8px 14px; }
+.rm-faixa .btn:hover { color: #0D1424; background: #E9EDF5; }
+.rm-x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 9px; background: none; color: #fff; display: grid; place-items: center; }
+.rm-x:hover { background: rgba(255, 255, 255, .16); }
+.rm-faixa :focus-visible { outline-color: #fff; }
+@container vista (max-width: 560px) { .rm-ic, .rm-faixa small { display: none; } .rm-faixa { gap: 8px; } }
+
+/* --- O ecrã todo ----------------------------------------------------------- */
+body.rm-aberto { overflow: hidden; }
+#resumoMes {
+  --sobre: var(--ink); position: fixed; inset: 0; z-index: 85; overflow: hidden; background: var(--bg); color: var(--ink);
+  user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-touch-callout: none;
+  display: grid; grid-template: auto minmax(0, 1fr) / 64px minmax(0, 1fr) 64px;
+}
+#resumoMes:focus { outline: none; }
+#resumoMes[data-agora="capa"] { --sobre: #fff; }
+/* O pano muda de lugar de ecrã para ecrã. */
+.rm-pano {
+  position: absolute; width: max(760px, 70vw); aspect-ratio: 1; right: -14%; top: -34%; background: var(--padrao-cor); pointer-events: none;
+  transform: translate(calc(var(--n, 0) * -5vw), calc(var(--n, 0) * 3vh)); transition: transform 1.1s var(--ease);
+  -webkit-mask: var(--padrao) 0 0 / 64px 64px, radial-gradient(closest-side, #000, transparent); -webkit-mask-composite: source-in;
+          mask: var(--padrao) 0 0 / 64px 64px, radial-gradient(closest-side, #000, transparent); mask-composite: intersect;
+}
+.rm-pano.baixo { right: auto; top: auto; left: -18%; bottom: -40%; transform: translate(calc(var(--n, 0) * 5vw), calc(var(--n, 0) * -3vh)); }
+.rm-topo { grid-column: 1 / -1; position: relative; z-index: 3; padding: 14px 18px 0; color: var(--sobre); transition: color .3s; }
+.rm-barras { display: flex; gap: 5px; max-width: 900px; margin-inline: auto; }
+.rm-barras i { flex: 1; height: 3px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--sobre) 22%, transparent); }
+.rm-barras u { display: block; height: 100%; border-radius: inherit; background: var(--sobre); transform: scaleX(0); transform-origin: 0 50%; }
+.rm-cab { display: flex; align-items: center; gap: 4px; max-width: 900px; margin: 8px auto 0; font-size: 14px; }
+.rm-cab b { margin-right: auto; font-weight: 600; }
+.rm-cab button { width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: inherit; display: grid; place-items: center; }
+.rm-cab button:hover, .rm-seta:hover { background: color-mix(in srgb, var(--sobre) 12%, transparent); }
+.rm-seta {
+  position: relative; z-index: 3; grid-row: 2; align-self: center; justify-self: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--sobre) 22%, transparent); background: none; color: var(--sobre); display: grid; place-items: center; transition: background .2s, opacity .2s;
+}
+.rm-seta.depois { grid-column: 3; } .rm-seta.depois svg { transform: rotate(180deg); }
+.rm-seta:disabled { opacity: 0; pointer-events: none; }
+.rm-palco { display: contents; }
+.rm-ecra { position: absolute; inset: 0; z-index: 1; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); align-items: safe center; justify-items: center; padding: 84px 76px 40px; }
+.rm-ecra.sai { z-index: 2; }
+.rm-ecra[data-ecra="capa"] { background: var(--brand-grad-btn); color: #fff; }
+.rm-ecra[data-ecra="capa"]::before {
+  content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .13);
+  -webkit-mask: var(--padrao) 50% 50% / 72px 72px, linear-gradient(115deg, #000, transparent 34%, transparent 66%, #000); -webkit-mask-composite: source-in;
+          mask: var(--padrao) 50% 50% / 72px 72px, linear-gradient(115deg, #000, transparent 34%, transparent 66%, #000); mask-composite: intersect;
+}
+
+/* --- O que cada ecrã diz --------------------------------------------------- */
+.rm-dentro { position: relative; width: min(100%, 680px); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+.rm-rot { font-size: 16px; font-weight: 500; color: var(--mute); }
+.rm-ecra[data-ecra="capa"] .rm-dentro { width: 100%; }
+.rm-ecra[data-ecra="capa"] :is(.rm-rot, .rm-frase) { color: #fff; font-size: clamp(17px, 2.2vw, 22px); }
+.rm-mes { font-size: clamp(58px, 15vw, 190px); font-weight: 680; letter-spacing: -.055em; line-height: 1.04; white-space: nowrap; }
+.rm-num { position: relative; width: fit-content; font-size: clamp(64px, 13vw, 148px); font-weight: 680; letter-spacing: -.05em; line-height: 1.08; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rm-num.win { color: var(--brand-lt); } .rm-num.loss { color: var(--loss); }
+.rm-tit { font-size: clamp(30px, 5vw, 54px); font-weight: 650; letter-spacing: -.04em; line-height: 1.1; margin-top: 8px; text-wrap: balance; overflow-wrap: anywhere; }
+.rm-frase { font-size: clamp(15.5px, 1.7vw, 18px); line-height: 1.5; color: var(--mute); margin-top: 12px; text-wrap: balance; }
+.rm-frase.pequena { font-size: 13px; color: var(--faint); margin-top: 16px; }
+.rm-frase b { font-weight: 600; }
+.rm-dentro b.win { color: var(--win); } .rm-dentro b.loss { color: var(--loss); }
+.rm-quadro { width: 100%; margin-top: 26px; }
+@keyframes rmPonto { from { opacity: 0; transform: scale(.2); } }
+@keyframes rmBarra { from { transform: scaleX(0); } }
+
+.rm-pontos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 520px; margin-top: 30px; }
+.rm-pontos i { width: 20px; height: 20px; border-radius: 6px; background: var(--panel-3); animation: rmPonto .45s var(--ease) calc(350ms + var(--d)) both; }
+.rm-dentro :is(.rm-pontos, .rm-leg) .win { background: var(--win); } .rm-dentro :is(.rm-pontos, .rm-leg) .loss { background: var(--loss); }
+.rm-leg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; font-size: 13px; color: var(--mute); margin-top: 18px; }
+.rm-leg i { width: 10px; height: 10px; border-radius: 3px; background: var(--panel-3); } .rm-leg i:not(:first-child) { margin-left: 10px; }
+.rm-larga { width: min(100%, 520px); height: 12px; margin-top: 28px; }
+.rm-dentro .bar > i { animation: rmBarra 1s var(--ease) calc(420ms + var(--d, 0ms)) both; transform-origin: 0 50%; }
+
+.rm-dias { display: grid; grid-template-columns: minmax(0, 340px) auto; align-items: center; justify-content: center; width: 100%; gap: 28px 44px; margin-top: 30px; text-align: left; }
+.rm-casas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; font-variant-numeric: tabular-nums; }
+.rm-casas u { text-decoration: none; text-align: center; font-size: 12px; color: var(--faint); }
+.rm-casas span { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; font-size: 13.5px; color: var(--faint); background: var(--panel-2); animation: rmPonto .4s var(--ease) calc(250ms + var(--d)) both; }
+.rm-casas :is(.win, .loss, .zero) { color: var(--ink); }
+.rm-casas .win { background: color-mix(in srgb, var(--win) var(--f), var(--panel)); } .rm-casas .loss { background: color-mix(in srgb, var(--loss) var(--f), var(--panel)); } .rm-casas .zero { background: var(--panel-3); }
+.rm-casas .marca { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px currentColor; font-weight: 650; }
+.rm-dias dl { display: grid; gap: 22px; } .rm-dias dt { font-size: 13.5px; color: var(--mute); } .rm-dias dd { margin: 2px 0 0; font-size: 14.5px; color: var(--mute); }
+.rm-dias dt + dd { font-size: 21px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+
+.rm-linhas { width: min(100%, 560px); display: grid; gap: 20px; margin-top: 34px; text-align: left; }
+.rm-linhas > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: baseline; font-size: 16px; }
+.rm-linhas small { font-size: 13px; color: var(--faint); white-space: nowrap; } .rm-linhas b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.rm-linhas .bar { grid-column: 1 / -1; height: 10px; }
+
+.rm-dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 520px); margin-top: 22px; }
+.rm-dois > div { background: var(--panel); border: 1px solid var(--edge); border-radius: 18px; padding: 18px 14px; display: grid; justify-items: center; gap: 3px; }
+.rm-dois span { font-size: 14px; color: var(--mute); } .rm-dois small { font-size: 12.5px; color: var(--faint); }
+.rm-dois b { font-size: 34px; font-weight: 650; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+
+.rm-licao { font-family: var(--serif); font-size: clamp(34px, 5.6vw, 62px); line-height: 1.14; letter-spacing: -.015em; margin: 18px 0 10px; text-wrap: balance; overflow-wrap: anywhere; }
+.rm-licao.longa { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.28; }
+
+.rm-cartao {
+  position: relative; isolation: isolate; overflow: hidden; width: min(100%, 400px); padding: 22px 24px 14px; border-radius: 22px; color: #fff; background: var(--brand-grad-btn); text-align: left;
+  box-shadow: 0 30px 70px -30px color-mix(in srgb, var(--brand) 80%, transparent);
+}
+.rm-cartao > i {
+  position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, .14);
+  -webkit-mask: var(--padrao) 100% 0 / 52px 52px, linear-gradient(215deg, #000, transparent 55%); -webkit-mask-composite: source-in;
+          mask: var(--padrao) 100% 0 / 52px 52px, linear-gradient(215deg, #000, transparent 55%); mask-composite: intersect;
+}
+.rm-cartao header { margin-bottom: 14px; } .rm-cartao header b { display: block; font-size: 24px; font-weight: 650; letter-spacing: -.035em; } .rm-cartao header span { font-size: 13px; color: rgba(255, 255, 255, .86); }
+.rm-cartao > div { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, .2); font-size: 15px; }
+.rm-cartao > div b:is(b, .win, .loss) { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rm-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; } .rm-botoes .btn { padding: 11px 18px; }
+
+/* --- Valores escondidos ---------------------------------------------------- */
+body.oculto .rm-casas :is(.win, .loss) { background: var(--panel-3); } body.oculto .rm-casas .marca { box-shadow: none; }
+body.oculto .rm-linhas .bar[data-priv]::after { content: none; }
+body.oculto :is(.rm-linhas b, .rm-cartao b)[data-priv]::after { left: auto; right: 0; }
+body.oculto .rm-cartao b[data-priv]::after { color: #fff; -webkit-text-fill-color: #fff; }
+body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -50% -50%; }
+
+@media (max-width: 860px) {
+  #resumoMes { grid-template-columns: 0 minmax(0, 1fr) 0; } .rm-seta { display: none; } .rm-topo { padding: 10px 12px 0; }
+  .rm-ecra { padding: 78px 20px 28px; }
+  .rm-dias { grid-template-columns: minmax(0, 340px); gap: 22px; margin-top: 22px; } .rm-dias dl { grid-template-columns: 1fr 1fr; gap: 12px; } .rm-dias dt + dd { font-size: 17px; }
+  .rm-pontos { gap: 7px; } .rm-pontos i { width: 17px; height: 17px; border-radius: 5px; } .rm-dois b { font-size: 26px; }
+}
+@media (max-height: 700px) { .rm-linhas { gap: 14px; } .rm-linhas > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rm-dias, .rm-linhas, .rm-pontos, .rm-quadro { margin-top: 16px; } .rm-casas { gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { #resumoMes, #resumoMes * { animation: none !important; transition: none !important; } }
+
+</style>
 </head>
 
 <body>
@@ -10782,6 +10984,365 @@ body.vg-fundo #shell, body.vg-visita #shell { transition: filter .45s var(--ease
 
 </script>
 <script>
+/* === js/core/parceiros.js === */
+/* Gerado por conhecer/gerar.mjs a partir de conhecer/parceiros.json. Não editar à mão. */
+(window.KA = window.KA || {}).parceiros = {
+  "mesas": [
+    {
+      "nome": "Alpha Capital",
+      "plataformas": [
+        "mt5",
+        "ctrader"
+      ],
+      "logo": "alpha-capital.webp",
+      "parceira": true,
+      "afiliado": {
+        "link": "https://app.alphacapitalgroup.uk/signup/KUNANGA",
+        "codigo": "KUNANGA50",
+        "desconto": "50%",
+        "cor": "#0B0E14"
+      }
+    },
+    {
+      "nome": "FTMO",
+      "plataformas": [
+        "mt5",
+        "mt4",
+        "ctrader"
+      ],
+      "logo": "ftmo.webp"
+    },
+    {
+      "nome": "Lucid Trading",
+      "plataformas": [
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "lucid-trading.webp"
+    },
+    {
+      "nome": "The5ers",
+      "plataformas": [
+        "mt5",
+        "ctrader"
+      ],
+      "logo": "the5ers.webp"
+    },
+    {
+      "nome": "FundingPips",
+      "plataformas": [
+        "mt5",
+        "ctrader"
+      ],
+      "logo": "fundingpips.webp",
+      "parceira": true,
+      "afiliado": {
+        "link": "https://app.fundingpips.com/register?referral_code=KUNANGA",
+        "codigo": "KUNANGA",
+        "desconto": "22%",
+        "cor": "#00225A"
+      }
+    },
+    {
+      "nome": "Topstep",
+      "plataformas": [
+        "csv"
+      ],
+      "logo": "topstep.webp"
+    },
+    {
+      "nome": "E8 Markets",
+      "plataformas": [
+        "mt5",
+        "ctrader"
+      ],
+      "logo": "e8-markets.webp"
+    },
+    {
+      "nome": "Tradeify",
+      "plataformas": [
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "tradeify.webp"
+    },
+    {
+      "nome": "FundedNext",
+      "plataformas": [
+        "mt5",
+        "mt4",
+        "ctrader"
+      ],
+      "logo": "fundednext.webp",
+      "parceira": true,
+      "afiliado": {
+        "cor": "#4A16D0"
+      }
+    },
+    {
+      "nome": "MyFundedFutures",
+      "plataformas": [
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "my-funded-futures.webp"
+    },
+    {
+      "nome": "FXIFY",
+      "plataformas": [
+        "mt5"
+      ],
+      "logo": "fxify.webp"
+    },
+    {
+      "nome": "Blue Guardian",
+      "plataformas": [
+        "mt5",
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "blue-guardian.webp",
+      "afiliado": {
+        "brevemente": true,
+        "cor": "#0E4C92"
+      }
+    },
+    {
+      "nome": "Take Profit Trader",
+      "plataformas": [
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "take-profit-trader.webp"
+    },
+    {
+      "nome": "Fintokei",
+      "plataformas": [
+        "mt5",
+        "mt4",
+        "ctrader"
+      ],
+      "logo": "fintokei.webp"
+    },
+    {
+      "nome": "Hola Prime",
+      "plataformas": [
+        "mt5",
+        "ctrader"
+      ],
+      "logo": "hola-prime.webp"
+    },
+    {
+      "nome": "Papaya Funding",
+      "plataformas": [
+        "csv"
+      ],
+      "logo": "papaya-funding.webp",
+      "afiliado": {
+        "link": "https://papayafundingdashboard.propaccount.com/challenges?affiliateId=kunanga",
+        "codigo": "KUNANGA",
+        "desconto": "20%",
+        "cor": "#B93A06"
+      }
+    },
+    {
+      "nome": "TradeDay",
+      "plataformas": [
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "tradeday.webp"
+    },
+    {
+      "nome": "GOAT Funded Trader",
+      "plataformas": [
+        "mt5",
+        "ctrader"
+      ],
+      "logo": "goat-funded-trader.webp"
+    },
+    {
+      "nome": "Top One Trader",
+      "plataformas": [
+        "mt5"
+      ],
+      "logo": "top-one-trader.webp"
+    },
+    {
+      "nome": "Earn2Trade",
+      "plataformas": [
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "earn2trade.webp"
+    },
+    {
+      "nome": "Crypto Fund Trader",
+      "plataformas": [
+        "mt5"
+      ],
+      "logo": "crypto-fund-trader.webp"
+    }
+  ],
+  "corretoras": [
+    {
+      "nome": "Exness",
+      "plataformas": [
+        "mt5",
+        "mt4"
+      ],
+      "logo": "exness.webp"
+    },
+    {
+      "nome": "XM",
+      "plataformas": [
+        "mt5",
+        "mt4"
+      ],
+      "logo": "xm.webp"
+    },
+    {
+      "nome": "Deriv",
+      "plataformas": [
+        "mt5",
+        "ctrader"
+      ],
+      "logo": "deriv.webp"
+    },
+    {
+      "nome": "NinjaTrader",
+      "plataformas": [
+        "ninjatrader"
+      ],
+      "logo": "ninjatrader.webp"
+    },
+    {
+      "nome": "IC Markets",
+      "plataformas": [
+        "mt5",
+        "mt4",
+        "ctrader"
+      ],
+      "logo": "ic-markets.webp"
+    },
+    {
+      "nome": "HFM",
+      "plataformas": [
+        "mt5",
+        "mt4"
+      ],
+      "logo": "hfm.webp"
+    },
+    {
+      "nome": "Pepperstone",
+      "plataformas": [
+        "mt5",
+        "mt4",
+        "ctrader"
+      ],
+      "logo": "pepperstone.webp"
+    },
+    {
+      "nome": "FBS",
+      "plataformas": [
+        "mt5",
+        "mt4"
+      ],
+      "logo": "fbs.webp"
+    },
+    {
+      "nome": "Tradovate",
+      "plataformas": [
+        "tradovate"
+      ],
+      "logo": "tradovate.webp"
+    },
+    {
+      "nome": "Vantage",
+      "plataformas": [
+        "mt5",
+        "mt4"
+      ],
+      "logo": "vantage.webp"
+    },
+    {
+      "nome": "BlackBull Markets",
+      "plataformas": [
+        "mt5",
+        "mt4",
+        "ctrader"
+      ],
+      "logo": "blackbull-markets.webp"
+    },
+    {
+      "nome": "AvaTrade",
+      "plataformas": [
+        "mt5",
+        "mt4"
+      ],
+      "logo": "avatrade.webp"
+    },
+    {
+      "nome": "FP Markets",
+      "plataformas": [
+        "mt5",
+        "mt4",
+        "ctrader"
+      ],
+      "logo": "fp-markets.webp"
+    },
+    {
+      "nome": "JustMarkets",
+      "plataformas": [
+        "mt5",
+        "mt4"
+      ],
+      "logo": "justmarkets.webp"
+    },
+    {
+      "nome": "Interactive Brokers",
+      "plataformas": [
+        "csv"
+      ],
+      "logo": "interactive-brokers.webp"
+    },
+    {
+      "nome": "Tickmill",
+      "plataformas": [
+        "mt5",
+        "mt4"
+      ],
+      "logo": "tickmill.webp"
+    },
+    {
+      "nome": "IG",
+      "plataformas": [
+        "mt4",
+        "mt5"
+      ],
+      "logo": "ig.webp"
+    },
+    {
+      "nome": "Fusion Markets",
+      "plataformas": [
+        "mt5",
+        "mt4",
+        "ctrader"
+      ],
+      "logo": "fusion-markets.webp"
+    },
+    {
+      "nome": "HeroFX",
+      "plataformas": [
+        "mt5"
+      ],
+      "logo": "herofx.webp"
+    }
+  ]
+};
+
+</script>
+<script>
 /* === js/core/desafio.js === */
 /* ==========================================================================
    DESAFIO — avaliações e contas financiadas de mesas proprietárias.
@@ -11761,6 +12322,100 @@ body.vg-fundo #shell, body.vg-visita #shell { transition: filter .45s var(--ease
   };
 
   KA.diario = diario;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/core/mes.js === */
+/* ==========================================================================
+   MÊS: o que ficou de um mês que já acabou. Só contas, sem nada de ecrã
+   (os ecrãs estão em ui/resumo-mes.js).
+
+   As operações são as do resultado do painel (`st.resultado()`), para o mês
+   nunca dizer um número diferente. Um mês escreve-se "2026-11".
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, st = KA.state;
+  /* Menos operações do que isto e o mês não se resume; menos num grupo e não se compara. */
+  const MINIMO = 3;
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const GRUPOS = ['modelo', 'janela', 'ativo'];
+
+  const r = (t) => t.r || 0;
+  const doMes = (lista, m) => lista.filter((t) => !t.aberta && t.r != null && String(t.data || '').slice(0, 7) === m)
+    .sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+
+  const mes = {
+    MINIMO,
+    de: (data) => String(data).slice(0, 7),
+    nome: (m) => MESES[Number(m.slice(5)) - 1],
+    porExtenso: (m) => `${MESES[Number(m.slice(5)) - 1]} de ${m.slice(0, 4)}`,
+    anterior(m) {
+      const [a, n] = m.split('-').map(Number);
+      return n === 1 ? `${a - 1}-12` : `${a}-${String(n - 1).padStart(2, '0')}`;
+    },
+
+    /** Há resumo deste mês? Só de um mês que já acabou. */
+    tem(m, hoje) { return m < this.de(hoje || u.hoje()) && doMes(st.resultado().lista, m).length >= MINIMO; },
+
+    /** O mês que acabou de fechar, se houver o que contar. */
+    pronto(hoje) { const m = this.anterior(this.de(hoje || u.hoje())); return this.tem(m, hoje) ? m : null; },
+
+    /** Os números do mês, ou null sem operações. */
+    calcular(m) {
+      const tudo = st.resultado().lista, l = doMes(tudo, m), antes = doMes(tudo, this.anterior(m));
+      if (!l.length) return null;
+      const ganhos = l.filter((t) => r(t) > 0), perdas = l.filter((t) => r(t) < 0);
+      const porDia = Object.entries(u.agrupar(l, (t) => t.data)).map(([data, t]) => ({ data, n: t.length, r: u.soma(t, r) }));
+      let acc = 0;
+      const curva = porDia.map((d) => ({ data: d.data, valor: (acc += d.r) }));
+      const ordem = porDia.slice().sort((a, b) => b.r - a.r), melhor = ordem[0], pior = ordem[ordem.length - 1];
+      return {
+        mes: m, n: l.length, r: acc, resultados: l.map(r),
+        ganhos: ganhos.length, perdas: perdas.length, acerto: ganhos.length / l.length * 100,
+        ganho: u.media(ganhos, r), perda: u.media(perdas, r),
+        antes: antes.length ? { n: antes.length, r: u.soma(antes, r) } : null,
+        dias: porDia, verdes: porDia.filter((d) => d.r > 0).length, curva,
+        melhor: melhor.r > 0 ? melhor : null, pior: pior.r < 0 ? pior : null,
+        grupo: this.grupo(l), plano: this.plano(l), diario: this.diario(m)
+      };
+    },
+
+    /** O que mais rendeu: pelo modelo, senão pela janela, senão pelo ativo. É preciso haver dois para comparar. */
+    grupo(l) {
+      for (const nome of GRUPOS) {
+        const linhas = Object.entries(u.agrupar(l.filter((t) => t[nome]), (t) => t[nome])).filter(([, t]) => t.length >= MINIMO)
+          .map(([rotulo, t]) => ({ rotulo, n: t.length, r: u.soma(t, r) })).sort((a, b) => b.r - a.r);
+        if (linhas.length > 1) return { nome, linhas };
+      }
+      return null;
+    },
+
+    /** As operações dentro e fora do plano, só com o que foi respondido. */
+    plano(l) {
+      const c = l.filter((t) => t.plano);
+      if (c.length < MINIMO) return null;
+      const lado = (x) => ({ n: x.length, media: u.media(x, r) });
+      return { total: c.length, dentro: lado(c.filter((t) => t.plano === 'seguido')), fora: lado(c.filter((t) => t.plano !== 'seguido')) };
+    },
+
+    /** O que se escreveu no diário nesse mês, e a última lição. Sem diário, a lição de uma operação. */
+    diario(m) {
+      const recente = (a, b) => b.data.localeCompare(a.data);
+      const dias = [...KA.diario.dias().values()].filter((x) => x.data.slice(0, 7) === m).sort(recente);
+      const dia = dias.find((x) => x.revisao && x.revisao.licao);
+      const op = dia ? null : st.db.trades.filter((t) => t.licao && String(t.data).slice(0, 7) === m).sort(recente)[0];
+      return { escritos: dias.filter(KA.diario.escrito).length,
+        licao: dia ? { texto: dia.revisao.licao, data: dia.data } : op ? { texto: op.licao, data: op.data } : null };
+    },
+
+    /** Os ecrãs que este mês tem: o que não há para contar não aparece. */
+    ecras: (x) => ['capa', 'resultado', 'acerto', x.dias.length > 1 && 'dias', x.grupo && 'grupo', x.plano && 'plano', x.diario.licao && 'licao', 'fim'].filter(Boolean)
+  };
+
+  KA.mes = mes;
 })(window.KA = window.KA || {});
 
 </script>
@@ -16136,24 +16791,26 @@ var qrcode = function() {
     pecas(vista) {
       const fundo = innerHeight, blocos = [];
       let pesada = false;
+      /* `data-passo` num grupo: os cartões dele entram a esse ritmo, e cada um mais depressa. */
       const juntar = (pai) => [...pai.children].forEach((el) => {
-        if (el.matches(ARRUMA)) return juntar(el);
+        if (el.matches(ARRUMA) || el.dataset.passo) return juntar(el);
         const r = el.getBoundingClientRect();
         if (!r.height || r.top >= fundo) return;
         /* Uma tabela com centenas de linhas não se anima inteira: pesa num
            telemóvel e só se vê o topo. Animam-se o cabeçalho e as linhas. */
         if (r.height > fundo * 1.6) pesada = true;
-        blocos.push({ linhas: this.visiveis(el), alvo: r.height > fundo * 1.6 ? el.firstElementChild || el : el });
+        blocos.push({ passo: Number(pai.dataset.passo) || 0, linhas: this.visiveis(el), alvo: r.height > fundo * 1.6 ? el.firstElementChild || el : el });
       });
       juntar(vista);
       /* Com uma tabela dessas na página só se usa a opacidade: cada bloco que
          se desloca obriga a medir tudo de novo quando começa e quando acaba. */
       const entra = pesada ? [{ opacity: 0 }, { opacity: 1 }]
         : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }];
-      blocos.forEach(({ linhas, alvo }, i) => {
-        const espera = Math.min(i, 10) * PASSO;
-        alvo.animate(entra, { duration: 320, delay: espera, easing: SUAVE, fill: 'backwards' });
+      let espera = 0;
+      blocos.forEach(({ linhas, alvo, passo }, i) => {
+        alvo.animate(entra, { duration: passo ? 200 : 320, delay: espera, easing: SUAVE, fill: 'backwards' });
         this.cascata(linhas, espera + 60);
+        espera += passo || (i < 10 ? PASSO : 0);
       });
       const fim = Math.min(blocos.length, 5) * PASSO;
       u.$$('#topTitulo, #topSub').forEach((el, i) =>
@@ -17737,6 +18394,313 @@ var qrcode = function() {
 
 </script>
 <script>
+/* === js/ui/resumo-mes.js === */
+/* ==========================================================================
+   RESUMO DO MÊS: o mês que acabou, em ecrãs que passam sozinhos.
+
+   Abre-se pela faixa do painel, no mês a seguir, ou pelo calendário de
+   prática, em qualquer mês que já tenha fechado. Cada ecrã tem uma barra que
+   se enche; carregar e manter para o tempo. As setas do teclado andam, o
+   espaço para e o Escape fecha. Quem pede menos movimento passa os ecrãs à mão.
+   As contas estão em core/mes.js.
+
+   Atributos que valem em qualquer página:
+     data-resumo-mes="2026-11"   abre esse mês
+     data-resumo-fechar="..."    tira a faixa do painel
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, st = KA.state;
+  const SUAVE = 'cubic-bezier(.22, 1, .36, 1)', TEMPO = 6200, SEGURAR = 260;
+  const PAUSA = '<path d="M9 5v14M15 5v14"/>', SEGUIR = '<path d="M8 5l11 7-11 7z"/>';
+  const svg = (d, px) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+  const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const diaMes = (iso) => u.dataLonga(iso).replace(/ de \d{4}$/, '');
+  const tom = (v) => (v > 0 ? 'win' : v < 0 ? 'loss' : '');
+  const R = (v, extra) => `<b class="${tom(v)}" data-priv ${extra || ''}>${u.R(v)}</b>`;
+  const ops = (n) => u.plural(n, 'operação', 'operações');
+  const chave = () => 'resumo-mes:' + (st.alunoAtivo() || {}).id;
+  /* É da pessoa: o mentor que abre a pasta dela vê os números nas outras páginas. */
+  const meu = () => st.root.sessao.papel === 'aluno' && !KA.exemplo.ligado() && KA.app.menu().some((m) => m.id === 'journal');
+
+  /* --- Os ecrãs -------------------------------------------------------------- */
+  const ECRA = {
+    capa(x) {
+      const nome = String((st.db.perfil || {}).nome || '').trim().split(/\s+/)[0], tem = nome && nome !== 'Estudante' && nome !== 'Trader';
+      return `<p class="rm-rot">${tem ? `${u.esc(nome)}, assim foi o teu mês de` : 'Assim foi o teu mês de'}</p>
+        <h2 class="rm-mes">${maiuscula(KA.mes.nome(x.mes))}</h2>
+        <p class="rm-frase">${ops(x.n)} em ${u.plural(x.dias.length, 'dia')} de mercado.</p>`;
+    },
+
+    resultado(x) {
+      const a = x.antes, dif = a ? x.r - a.r : 0, mAntes = a && KA.mes.nome(KA.mes.anterior(x.mes));
+      const curva = [{ rotulo: '', valor: 0 }].concat(x.curva.map((p) => ({ rotulo: u.dataCurta(p.data).replace(/ \d{2}$/, '').replace(' ', ' '), valor: p.valor })));
+      return `<p class="rm-rot">Resultado do mês</p>
+        <h2 class="rm-num ${tom(x.r)}" data-priv data-conta>${u.R(x.r)}</h2>
+        <p class="rm-frase">${!a ? 'No mês anterior não houve operações fechadas.'
+          : Math.abs(dif) < .01 ? `Igual a ${mAntes}.` : `${dif > 0 ? 'Melhor' : 'Pior'} do que ${mAntes}, que acabou em ${R(a.r)}.`}</p>
+        <div class="rm-quadro">${KA.charts.area(curva, { altura: 210, largura: Math.min(640, innerWidth - 56), privado: true, legenda: 'R acumulado ao longo do mês',
+          formato: (v) => u.fmt(v, 0) + 'R', cor: KA.charts.cor(x.r >= 0 ? '--brand-lt' : '--loss') })}</div>`;
+    },
+
+    acerto(x) {
+      return `<p class="rm-rot">Taxa de acerto</p>
+        <h2 class="rm-num" data-conta>${Math.round(x.acerto)}%</h2>
+        <p class="rm-frase">${ops(x.ganhos)} com ganho e ${x.perdas} com perda.${x.ganhos && x.perdas ? ` Em média, ganhaste ${R(x.ganho)} e perdeste ${R(x.perda)}.` : ''}</p>
+        ${x.n > 160 ? `<span class="bar win rm-larga"><i style="width:${x.acerto.toFixed(1)}%"></i></span>`
+          : `<div class="rm-pontos" aria-hidden="true">${x.resultados.map((v, i) => `<i class="${tom(v)}" style="--d:${Math.round(i * Math.min(26, 1300 / x.n))}ms"></i>`).join('')}</div>
+        <p class="rm-leg" aria-hidden="true"><i class="win"></i>ganho<i class="loss"></i>perda${x.ganhos + x.perdas < x.n ? '<i></i>sem ganho nem perda' : ''}</p>`}`;
+    },
+
+    dias(x) {
+      const [ano, m] = x.mes.split('-').map(Number), por = new Map(x.dias.map((d) => [d.data, d]));
+      const max = Math.max(...x.dias.map((d) => Math.abs(d.r)), .01);
+      const casas = KA.diario.mes(ano, m - 1, new Map()).map((c, i) => {
+        if (!c) return '<i></i>';
+        const d = por.get(c.data), marca = [x.melhor, x.pior].some((k) => k && k.data === c.data);
+        return `<span class="${d ? (tom(d.r) || 'zero') + (marca ? ' marca' : '') : ''}" style="--f:${d ? Math.round(18 + Math.abs(d.r) / max * 50) : 0}%;--d:${i * 18}ms">${c.n}</span>`;
+      }).join('');
+      const extremo = (t, d) => (d ? `<div><dt>${t}</dt><dd>${diaMes(d.data)}</dd><dd>${R(d.r)} em ${ops(d.n)}</dd></div>` : '');
+      return `<p class="rm-rot">Dia a dia</p>
+        <h2 class="rm-tit">${x.verdes} de ${x.dias.length} dias no positivo</h2>
+        <div class="rm-dias"><div class="rm-casas" aria-hidden="true">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d) => `<u>${d}</u>`).join('')}${casas}</div>
+          <dl>${extremo('O melhor dia', x.melhor)}${extremo('O pior dia', x.pior)}</dl></div>`;
+    },
+
+    grupo(x) {
+      const { nome, linhas } = x.grupo, l = linhas.length > 4 ? linhas.slice(0, 3).concat(linhas[linhas.length - 1]) : linhas, max = Math.max(...l.map((g) => Math.abs(g.r)), .01);
+      const fem = nome === 'janela';
+      return `<p class="rm-rot">Por ${nome}</p>
+        <h2 class="rm-tit">${l[0].r > 0 ? `${u.esc(l[0].rotulo)} foi ${fem ? 'a' : 'o'} que mais te deu` : `${fem ? 'Nenhuma' : 'Nenhum'} ${nome} fechou o mês no positivo`}</h2>
+        <div class="rm-linhas">${l.map((g, i) => `<div style="--d:${i * 90}ms"><span>${u.esc(g.rotulo)} <small>${ops(g.n)}</small></span>${R(g.r)}
+          <span class="bar ${tom(g.r)}" data-priv><i style="width:${(Math.abs(g.r) / max * 100).toFixed(1)}%"></i></span></div>`).join('')}</div>`;
+    },
+
+    plano(x) {
+      const p = x.plano, pct = Math.round(p.dentro.n / p.total * 100), compara = Math.min(p.dentro.n, p.fora.n) >= KA.mes.MINIMO;
+      const lado = (t, d) => `<div><span>${t}</span>${d.n ? R(d.media, 'data-conta') : '<b>0</b>'}<small>${d.n ? `por operação, em ${d.n}` : 'nenhuma operação'}</small></div>`;
+      return `<p class="rm-rot">O plano</p>
+        <h2 class="rm-tit">Seguiste o plano em ${pct}% das operações</h2>
+        <span class="bar rm-larga"><i style="width:${pct}%"></i></span>
+        <div class="rm-dois">${lado('Dentro do plano', p.dentro)}${lado('Fora do plano', p.fora)}</div>
+        <p class="rm-frase">${!compara ? `Contam as ${p.total} em que respondeste se seguiste o plano.`
+          : p.dentro.media > p.fora.media ? 'Neste mês, seguir o plano rendeu mais.' : 'Neste mês, as operações fora do plano renderam mais. Com poucas pode ser acaso: vê se a regra ainda faz sentido.'}</p>`;
+    },
+
+    licao(x) {
+      const d = x.diario, t = d.licao.texto;
+      return `<p class="rm-rot">Uma lição que escreveste</p>
+        <blockquote class="rm-licao${t.length > 130 ? ' longa' : ''}">${u.esc(t.length > 320 ? t.slice(0, 317).trim() + '…' : t)}</blockquote>
+        <p class="rm-frase">${diaMes(d.licao.data)}${d.escritos ? ` · ${u.plural(d.escritos, 'dia escrito', 'dias escritos')} no diário` : ''}</p>`;
+    },
+
+    fim(x) {
+      const linha = (t, v) => `<div><span>${t}</span>${v}</div>`, outro = KA.mes.anterior(x.mes);
+      return `<section class="rm-cartao"><i aria-hidden="true"></i>
+          <header><b>${maiuscula(KA.mes.porExtenso(x.mes))}</b><span>Kunanga Terminal</span></header>
+          ${linha('Resultado', R(x.r))}${linha('Operações', `<b>${x.n}</b>`)}${linha('Taxa de acerto', `<b>${Math.round(x.acerto)}%</b>`)}
+          ${linha('Dias no positivo', `<b>${x.verdes} de ${x.dias.length}</b>`)}${x.plano ? linha('Dentro do plano', `<b>${Math.round(x.plano.dentro.n / x.plano.total * 100)}%</b>`) : ''}</section>
+        <div class="rm-botoes"><button type="button" class="btn pri" data-rm="fechar">Voltar ao terminal</button><button type="button" class="btn" data-rm="repetir">Ver outra vez</button>
+          ${KA.mes.tem(outro) ? `<button type="button" class="btn ghost" data-resumo-mes="${outro}">Ver ${KA.mes.nome(outro)}</button>` : ''}</div>
+        <p class="rm-frase pequena">Encontras este resumo no calendário de prática do painel.</p>`;
+    }
+  };
+
+  /* --- Quem os passa --------------------------------------------------------- */
+  const resumo = {
+    /** A faixa do painel: o mês que fechou, até ser visto ou dispensado. */
+    faixa() {
+      const m = meu() && KA.mes.pronto();
+      if (!m || KA.Store.get(chave()) === m) return '';
+      return `<section class="rm-faixa" aria-label="Resumo do mês"><i aria-hidden="true"></i>
+        <span class="rm-ic">${u.icon('calendar', 19)}</span>
+        <p><b>O teu resumo de ${KA.mes.nome(m)} está pronto</b><small>O resultado, os dias e o que mais rendeu, em menos de um minuto.</small></p>
+        <button type="button" class="btn sm" data-resumo-mes="${m}">Ver o resumo</button>
+        <button type="button" class="rm-x" data-resumo-fechar="${m}" aria-label="Dispensar">${u.icon('x', 15)}</button></section>`;
+    },
+
+    /** O botão do calendário de prática, num mês que já fechou. */
+    botao: (m) => (meu() && KA.mes.tem(m) ? `<button type="button" class="btn sm" data-resumo-mes="${m}">Resumo de ${KA.mes.nome(m)}</button>` : ''),
+
+    abrir(m) {
+      const x = KA.mes.calcular(m);
+      if (!x) return;
+      const quem = this.el ? this._quem : document.activeElement;
+      this.parar();
+      if (KA.mes.pronto() === m) KA.Store.set(chave(), m);
+      Object.assign(this, { x, lista: KA.mes.ecras(x), i: -1, parado: false, _quem: quem });
+      const el = this.el = document.createElement('div');
+      el.id = 'resumoMes';
+      el.tabIndex = -1;
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-label', `Resumo de ${KA.mes.porExtenso(m)}`);
+      el.innerHTML = `<i class="rm-pano" aria-hidden="true"></i><i class="rm-pano baixo" aria-hidden="true"></i>
+        <div class="rm-topo"><div class="rm-barras" aria-hidden="true">${this.lista.map(() => '<i><u></u></i>').join('')}</div>
+          <div class="rm-cab"><b>${maiuscula(KA.mes.porExtenso(m))}</b><span class="sr-only" data-onde></span>
+            ${KA.movimento.calmo() ? '' : `<button type="button" data-rm="pausa" aria-label="Parar">${svg(PAUSA, 17)}</button>`}<button type="button" data-rm="fechar" aria-label="Fechar">${u.icon('x', 18)}</button></div></div>
+        <button type="button" class="rm-seta" data-rm="antes" aria-label="Ecrã anterior">${u.icon('atras', 22)}</button>
+        <div class="rm-palco" aria-live="polite"></div>
+        <button type="button" class="rm-seta depois" data-rm="depois" aria-label="Ecrã seguinte">${u.icon('atras', 22)}</button>`;
+      document.body.appendChild(el);
+      u.$('#shell').inert = true;
+      document.body.classList.add('rm-aberto');
+      el.addEventListener('click', (e) => this.clique(e));
+      el.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) { this._desde = performance.now(); this.correr(false); } });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => el.addEventListener(t, () => this.correr()));
+      document.addEventListener('keydown', this._teclas, true);
+      document.addEventListener('visibilitychange', this._ver);
+      window.addEventListener('hashchange', this._saiu);
+      el.focus({ preventScroll: true });
+      if (!KA.movimento.calmo()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+      this.ir(0);
+    },
+
+    ir(n) {
+      if (n < 0 || n >= this.lista.length) return;
+      const palco = u.$('.rm-palco', this.el), frente = n > this.i, calmo = KA.movimento.calmo(), id = this.lista[n];
+      const velho = palco.querySelector('.rm-ecra:not(.sai)');
+      this.i = n;
+      palco.querySelectorAll('.sai').forEach((x) => x.remove());
+      if (velho) {
+        velho.classList.add('sai');
+        velho.setAttribute('aria-hidden', 'true');
+        velho.inert = true;
+        /* A capa levanta-se como um pano; os outros ecrãs apagam-se para o lado. */
+        const capa = velho.dataset.ecra === 'capa';
+        const fora = capa ? [{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 100% 0)' }]
+          : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${frente ? -26 : 26}px)` }];
+        if (calmo) velho.remove();
+        else velho.animate(fora, { duration: capa ? 640 : 190, easing: SUAVE, fill: 'forwards' }).finished.catch(() => {}).then(() => velho.remove());
+      }
+      const s = document.createElement('section');
+      s.className = 'rm-ecra';
+      s.dataset.ecra = id;
+      s.innerHTML = `<div class="rm-dentro">${ECRA[id](this.x)}</div>`;
+      palco.prepend(s);
+      this.el.dataset.agora = id;
+      this.el.style.setProperty('--n', n);
+      u.$('[data-onde]', this.el).textContent = `Ecrã ${n + 1} de ${this.lista.length}`;
+      /* Uma seta que se apaga com o foco nela deixava o teclado sem sítio. */
+      const a = u.$('[data-rm="antes"]', this.el), d = u.$('[data-rm="depois"]', this.el), tinha = document.activeElement;
+      a.disabled = !n;
+      d.disabled = n === this.lista.length - 1;
+      if ((tinha === a && a.disabled) || (tinha === d && d.disabled) || !this.el.contains(document.activeElement)) this.el.focus({ preventScroll: true });
+      if (!calmo) {
+        const espera = velho ? 130 : 260;
+        [...s.firstElementChild.children].forEach((p, i) => p.animate([{ opacity: 0, transform: frente ? 'translateY(22px)' : 'translateX(-26px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 620, delay: espera + i * 90, easing: SUAVE, fill: 'backwards' }));
+        u.$$('[data-conta]', s).forEach((b) => KA.movimento.contar(b, 1500));
+        KA.movimento.desenhar(s);
+      }
+      this.barras();
+    },
+
+    largarTempo() {
+      if (this.tempo) { this.tempo.onfinish = null; this.tempo.cancel(); this.tempo = null; }
+    },
+
+    /** As barras de cima: cheias até aqui, e a deste ecrã a encher. No último, acaba o tempo. */
+    barras() {
+      this.largarTempo();
+      const l = u.$$('.rm-barras u', this.el), semTempo = this.i === this.lista.length - 1 || KA.movimento.calmo();
+      l.forEach((b, k) => { b.style.transform = k < this.i || (k === this.i && semTempo) ? 'none' : 'scaleX(0)'; });
+      if (semTempo) return;
+      this.tempo = l[this.i].animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: this.lista[this.i] === 'capa' ? 4200 : TEMPO, fill: 'forwards' });
+      this.tempo.onfinish = () => this.ir(this.i + 1);
+      this.correr();
+    },
+
+    /** Anda ou para. Sem nada dito, volta ao que a pessoa escolheu no botão. */
+    correr(sim) {
+      if (!this.tempo || this.tempo.playState === 'finished') return;
+      if (sim === false || this.parado || document.hidden) this.tempo.pause(); else this.tempo.play();
+    },
+
+    pausa() {
+      const b = u.$('[data-rm="pausa"]', this.el);
+      if (!b) return;
+      this.parado = !this.parado;
+      b.setAttribute('aria-label', this.parado ? 'Continuar' : 'Parar');
+      b.innerHTML = svg(this.parado ? SEGUIR : PAUSA, 17);
+      this.correr();
+    },
+
+    clique(e) {
+      const b = e.target.closest('[data-rm]');
+      if (b) { ({ fechar: () => this.fechar(), pausa: () => this.pausa(), antes: () => this.ir(this.i - 1), depois: () => this.ir(this.i + 1), repetir: () => this.ir(0) })[b.dataset.rm](); return; }
+      /* Quem manteve o dedo estava a ler: largar não muda de ecrã. */
+      if (e.target.closest('button') || performance.now() - (this._desde || 0) > SEGURAR) return;
+      this.ir(this.i + (e.clientX < innerWidth * .33 ? -1 : 1));
+    },
+
+    /* Enquanto o resumo está aberto, as teclas são dele. */
+    _teclas(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== 'Tab') e.stopPropagation();
+      const noBotao = !!document.activeElement.closest('#resumoMes button');
+      const faz = { Escape: () => resumo.fechar(), ArrowRight: () => resumo.ir(resumo.i + 1), ArrowLeft: () => resumo.ir(resumo.i - 1), ' ': noBotao ? null : () => resumo.pausa() }[e.key];
+      if (faz) { e.preventDefault(); faz(); }
+    },
+    _ver() { resumo.correr(); },
+    _saiu() { resumo.parar(); },
+
+    /** Tira tudo do ecrã sem despedida: a sessão acabou ou mudou a página. */
+    parar() {
+      if (!this.el) return;
+      this.el.remove();
+      this.arrumar();
+    },
+
+    arrumar() {
+      this.largarTempo();
+      this.el = null;
+      document.removeEventListener('keydown', this._teclas, true);
+      document.removeEventListener('visibilitychange', this._ver);
+      window.removeEventListener('hashchange', this._saiu);
+      document.body.classList.remove('rm-aberto');
+      u.$('#shell').inert = false;
+    },
+
+    fechar() {
+      const el = this.el, quem = this._quem;
+      if (!el) return;
+      this.arrumar();
+      this.tirarFaixa();
+      /* A faixa vai recolher: quem veio dela volta ao cimo da página, e não a lado nenhum. */
+      const volta = quem && quem.isConnected && !quem.closest('.rm-faixa') ? quem : u.$('#main');
+      if (volta.id === 'main') volta.tabIndex = -1;
+      volta.focus({ preventScroll: true });
+      if (KA.movimento.calmo()) { el.remove(); return; }
+      el.style.pointerEvents = 'none';
+      el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(12px)' }], { duration: 380, easing: SUAVE, fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
+    },
+
+    /** A faixa já vista ou dispensada recolhe, e a página sobe com ela. */
+    tirarFaixa() {
+      const f = u.$('#view .rm-faixa');
+      if (!f || KA.Store.get(chave()) !== u.$('[data-resumo-fechar]', f).dataset.resumoFechar) return;
+      if (KA.movimento.calmo()) { f.remove(); return; }
+      const c = getComputedStyle(f);
+      f.inert = true;
+      f.animate([{ height: f.offsetHeight + 'px', minHeight: 0, opacity: 1, marginBottom: c.marginBottom, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom },
+        { height: 0, minHeight: 0, opacity: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0 }], { duration: 260, easing: SUAVE, fill: 'forwards' }).finished.catch(() => {}).then(() => f.remove());
+    }
+  };
+
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-resumo-mes]'), f = e.target.closest('[data-resumo-fechar]');
+    if (a) resumo.abrir(a.dataset.resumoMes);
+    if (f) { KA.Store.set(chave(), f.dataset.resumoFechar); resumo.tirarFaixa(); }
+  });
+
+  KA.resumoMes = resumo;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
 /* === js/ui/miniatura.js === */
 /* ==========================================================================
    MINIATURA: o terminal em ponto pequeno, para escolher o tema.
@@ -18663,6 +19627,7 @@ var qrcode = function() {
      * @param {boolean} aSaudar: as boas-vindas ficam, e o terminal continua tapado.
      */
     parar(aSaudar) {
+      KA.resumoMes.parar();
       KA.exemplo.desligar();
       ['#guia', '#guiaFoco'].concat(aSaudar ? [] : '#boasVindas').forEach((s) => { const el = u.$(s); if (el) el.remove(); });
       document.removeEventListener('keydown', this._teclas);
@@ -18855,7 +19820,7 @@ var qrcode = function() {
       this._agendado = true;
       /* Não por cima da visita guiada nem de uma janela aberta: espera que fechem. */
       const tentar = (n) => {
-        const ocupado = KA.guia.aDecorrer() || document.querySelector('.modal.on, #modal.on, .scrim.on');
+        const ocupado = KA.guia.aDecorrer() || document.querySelector('.modal.on, #modal.on, .scrim.on, #resumoMes');
         if (ocupado && n < 30) { setTimeout(() => tentar(n + 1), 4000); return; }
         if (this.possivel() && !adiado()) this.convite();
       };
@@ -22130,6 +23095,7 @@ var qrcode = function() {
         <div class="am">${u.esc(recado.autor)} · ${u.dataCurta(recado.data)}</div>
       </div>` : ''}
 
+      ${KA.resumoMes.faixa()}
       ${abertura(res, nv)}
       ${resumo(m, res)}
       <p class="ab-msg">${u.esc(mensagem(m))}</p>
@@ -22215,6 +23181,7 @@ var qrcode = function() {
             </div>`,
             corpo: grelha + `<div class="row mt-4">
               <span class="small">${diasAtivos} dias ativos · ${u.fmt(horasMes, 0)}h · ${opsMes} operações</span>
+              ${KA.resumoMes.botao(`${ano}-${String(mes + 1).padStart(2, '0')}`)}
               <span class="ribbon-scale cal-escala push">menos
                 <i class="n0"></i><i class="n1"></i><i class="n2"></i><i class="n3"></i> mais</span>
             </div>`
@@ -25757,6 +26724,8 @@ var qrcode = function() {
   KA.views.contas = {
     titulo: 'Contas',
     sub: () => 'As tuas contas, avaliações e contas financiadas',
+    abas: () => `<nav class="seg" aria-label="Contas">${[['contas', 'cofre', 'As contas'], ['mesas', 'edificio', 'Mesas']]
+      .map(([id, icone, nome]) => `<button data-ir="${id}">${u.icon(icone)}${nome}</button>`).join('')}</nav>`,
     acoes: () => `<button class="btn" data-acao="ligar">${u.icon('ligar')}Ligar plataforma</button>
       <button class="btn pri" data-acao="nova">${u.icon('plus')}Nova conta</button>`,
 
@@ -25765,7 +26734,7 @@ var qrcode = function() {
       if (!contas.length) return ui.vazio({
         titulo: 'Ainda não tens contas',
         texto: 'Cria uma conta para cada sítio onde operas: a conta real, a avaliação de uma mesa, a demo. Nas avaliações e nas contas financiadas, o terminal acompanha o progresso até à próxima fase ou ao próximo saque.',
-        acao: `<button class="btn pri" data-acao="nova">${u.icon('plus')}Nova conta</button>`
+        acao: `<button class="btn pri" data-acao="nova">${u.icon('plus')}Nova conta</button> <button class="btn" data-ir="mesas">Ver as mesas</button>`
       });
       const ordem = (c) => (COM_REGRAS.includes(c.tipo) ? 0 : 1);
       return contas.slice().sort((a, b) => ordem(a) - ordem(b)).map(cartao).join('')
@@ -25810,17 +26779,20 @@ var qrcode = function() {
       if (nome === 'ligar') KA.views.ligar.abrir();
     },
 
-    /** Criar ou editar uma conta: os dados da plataforma e da corretora. */
-    editarConta(c) {
-      const val = (k, padrao) => u.esc(c && c[k] != null ? String(c[k]) : padrao || '');
+    /**
+     * Criar ou editar uma conta: os dados da plataforma e da corretora.
+     * @param {object} [inicio]: o que já vem escrito numa conta nova, quando se parte de uma mesa.
+     */
+    editarConta(c, inicio) {
+      const de = c || inicio || {}, val = (k, padrao) => u.esc(de[k] != null ? String(de[k]) : padrao || '');
       ui.modal({
-        titulo: c ? 'Editar conta' : 'Nova conta',
+        titulo: c ? 'Editar conta' : inicio ? `Conta na ${inicio.corretora}` : 'Nova conta',
         sub: 'Os dados estão no e-mail que a corretora ou a mesa te enviou ao abrir a conta.',
         corpo: `<div class="two">
             <div class="fgroup"><label for="ecNome">Nome</label><input id="ecNome" class="inp" value="${val('nome')}" placeholder="FTMO 100k, XM real…"></div>
-            <div class="fgroup"><label for="ecTipo">Tipo</label><select id="ecTipo" class="inp">${ui.opcoes(ct.TIPOS, c ? c.tipo : 'Avaliação')}</select></div></div>
+            <div class="fgroup"><label for="ecTipo">Tipo</label><select id="ecTipo" class="inp">${ui.opcoes(ct.TIPOS, de.tipo || 'Avaliação')}</select></div></div>
           <div class="two">
-            <div class="fgroup"><label for="ecPlataforma">Plataforma</label><select id="ecPlataforma" class="inp">${ui.opcoes(ct.PLATAFORMAS, c && c.plataforma ? c.plataforma : 'MT5')}</select></div>
+            <div class="fgroup"><label for="ecPlataforma">Plataforma</label><select id="ecPlataforma" class="inp">${ui.opcoes(ct.PLATAFORMAS, de.plataforma || 'MT5')}</select></div>
             <div class="fgroup"><label for="ecCorretora">Corretora ou mesa</label><input id="ecCorretora" class="inp" value="${val('corretora')}" placeholder="FTMO, XM, IC Markets…"></div></div>
           <div class="two">
             <div class="fgroup"><label for="ecNumero">Número da conta (login)</label><input id="ecNumero" class="inp num" value="${val('numero')}" placeholder="12345678"></div>
@@ -25842,7 +26814,11 @@ var qrcode = function() {
             } else {
               const nova = ct.nova({ nome: v('ecNome'), tipo: v('ecTipo'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'),
                 servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda'), saldoInicial: v('ecSaldo') });
-              if (COM_REGRAS.includes(nova.tipo)) { st.guardar(); ui.fechar(); KA.app.render(true); return this.configurar(nova); }
+              if (COM_REGRAS.includes(nova.tipo)) {
+                st.guardar(); ui.fechar();
+                if (KA.app.atual === 'mesas') KA.app.ir('contas'); else KA.app.render(true);
+                return this.configurar(nova);
+              }
               /* Uma conta de uma plataforma com ligação: segue logo para o guia da ligação. */
               if (ct.COM_LIGACAO.includes(nova.plataforma)) {
                 st.guardar(); ui.fechar();
@@ -26025,6 +27001,98 @@ var qrcode = function() {
   };
 })(window.KA = window.KA || {});
 
+</script>
+<script>
+/* === js/views/mesas.js === */
+/* ==========================================================================
+   VISTA: MESAS. As mesas proprietárias e as corretoras que o terminal acompanha.
+
+   Abre-se pelo separador das Contas. A lista vem de conhecer/parceiros.json,
+   a mesma da página inicial: com afiliação, o cartão leva a cor da mesa e, se
+   já os houver, o código e o link; sem ela, carregar no cartão cria a conta.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, st = KA.state, ct = KA.contasTrading;
+  const PLATAFORMA = { mt5: 'MT5', mt4: 'MT4', ctrader: 'cTrader', ninjatrader: 'NinjaTrader', tradovate: 'Tradovate', tradingview: 'TradingView', csv: 'Importar ficheiro' };
+  const FORA = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+
+  const limpo = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  /** As contas que a pessoa já tem nesta mesa, pelo que escreveu na corretora ou no nome. */
+  const contasDe = (m) => ct.lista().filter((c) => limpo(c.corretora + ' ' + c.nome).includes(limpo(m.nome)));
+  const porNome = (nome) => [...KA.parceiros.mesas, ...KA.parceiros.corretoras].find((m) => m.nome === nome);
+
+  const simbolo = (m) => (m.logo ? `<img class="ms-logo" src="/conhecer/img/parceiros/${u.esc(m.logo)}" alt="" width="56" height="56">`
+    : `<span class="ms-logo ms-letra" aria-hidden="true">${u.esc(m.nome.charAt(0))}</span>`);
+  const plataformas = (m) => `<span class="ms-plats">${m.plataformas.map((p) =>
+    `<img src="/conhecer/img/blocos/${p}.webp" alt="${PLATAFORMA[p]}" title="${PLATAFORMA[p]}" width="22" height="22">`).join('')}</span>`;
+  const tens = (m) => { const n = contasDe(m).length; return n ? `Já tens ${u.plural(n, 'conta')}` : ''; };
+
+  function comCodigo(m) {
+    const a = m.afiliado, ja = tens(m);
+    const codigo = a.brevemente ? `<p class="ms-codigo"><i></i><span>Brevemente</span></p>`
+      : a.codigo ? `<button type="button" class="ms-codigo" data-codigo="${u.esc(a.codigo)}" aria-label="Copiar o código ${u.esc(a.codigo)} da ${u.esc(m.nome)}">
+        <i></i><span>Código <b>${u.esc(a.codigo)}</b> · menos ${u.esc(a.desconto)}</span><em>Copiar</em></button>` : plataformas(m);
+    return `<article class="ms-cartao ms-afil" style="--cor:${u.esc(a.cor)}">
+      <span class="ms-laco">${m.parceira ? 'Parceira' : 'Afiliada'}</span>
+      ${simbolo(m)}
+      <h4>${u.esc(m.nome)}</h4>
+      ${codigo}
+      <div class="ms-acoes">${a.link ? `<a class="btn sm" href="${u.esc(a.link)}" target="_blank" rel="sponsored noopener">Abrir conta na mesa${FORA}</a>` : ''}
+        <button type="button" class="btn sm ghost" data-mesa="${u.esc(m.nome)}">${ja || 'Já tenho conta'}</button></div>
+    </article>`;
+  }
+
+  const semCodigo = (m) => `<button type="button" class="ms-cartao" data-mesa="${u.esc(m.nome)}">
+      ${simbolo(m)}<b>${u.esc(m.nome)}</b>${plataformas(m)}<small>${tens(m) || 'Juntar a minha conta'}</small></button>`;
+
+  KA.views.mesas = {
+    titulo: 'Mesas',
+    seccao: 'contas',
+    sub: () => `${KA.parceiros.mesas.length} mesas e ${KA.parceiros.corretoras.length} corretoras`,
+    abas: () => KA.views.contas.abas(),
+    acoes: () => `<button class="btn pri" data-acao="nova">${u.icon('plus')}Nova conta</button>`,
+
+    render() {
+      const l = KA.parceiros.mesas, afil = l.filter((m) => m.afiliado), outras = l.filter((m) => !m.afiliado);
+      return `<div class="ms">
+        <header class="ms-cab"><span>${u.icon('edificio', 20)}</span>
+          <h3>Acompanha a tua avaliação</h3>
+          <p>Escolhe a mesa, junta a conta e as regras, e o terminal mostra o que falta para passar e quanto ainda podes perder.</p></header>
+        <div class="ms-grelha ms-duas" data-passo="65">${afil.map(comCodigo).join('')}</div>
+        <p class="ms-nota">Os botões «Abrir conta na mesa» são links de afiliado: a Kunanga Academy recebe uma comissão se comprares por eles. Os descontos mudam, confirma o valor antes de pagar. Uma avaliação é paga e podes perdê-la.</p>
+        <h3 class="ms-sub">Outras mesas</h3>
+        <div class="ms-grelha ms-tres" data-passo="65">${outras.map(semCodigo).join('')}</div>
+        <h3 class="ms-sub">Corretoras</h3>
+        <div class="ms-grelha ms-tres">${KA.parceiros.corretoras.map(semCodigo).join('')}</div>
+        <p class="ms-nota">A tua não está aqui? <button class="lig" data-acao="nova">Cria a conta à mão</button>. Os ícones pequenos são as plataformas que o terminal sabe ler. Os nomes e os símbolos pertencem a cada empresa, e estar nesta página não quer dizer que haja parceria.</p>
+      </div>`;
+    },
+
+    montar(el) {
+      el.addEventListener('click', (e) => {
+        const c = e.target.closest('[data-codigo]'), b = e.target.closest('[data-mesa]');
+        if (c) return this.copiar(c);
+        if (!b) return;
+        const m = porNome(b.dataset.mesa);
+        if (contasDe(m).length) return KA.app.ir('contas');
+        KA.views.contas.editarConta(null, { corretora: m.nome, plataforma: ct.PLATAFORMAS.find((p) => p.toLowerCase() === m.plataformas[0]) || 'Outra', tipo: KA.parceiros.mesas.includes(m) ? 'Avaliação' : 'Real' });
+      });
+    },
+
+    async copiar(b) {
+      const diz = b.querySelector('em');
+      try { await navigator.clipboard.writeText(b.dataset.codigo); } catch { u.toast(`O código é ${b.dataset.codigo}.`); return; }
+      diz.textContent = 'Copiado';
+      KA.movimento.trocar(diz);
+      u.toast(`Código ${b.dataset.codigo} copiado.`);
+      setTimeout(() => { if (diz.isConnected) diz.textContent = 'Copiar'; }, 2000);
+    },
+
+    acao(nome) { if (nome === 'nova') KA.views.contas.editarConta(null); }
+  };
+})(window.KA = window.KA || {});
 </script>
 <script>
 /* === js/views/ligar.js === */
@@ -26396,6 +27464,7 @@ var qrcode = function() {
     { id: 'journal',     nome: 'Trading Journal',  curto: 'Journal', icone: 'journal',   tecla: '2', recurso: 'journal' },
     { id: 'diario',      nome: 'Diário',           icone: 'caderno',   tecla: '',  recurso: 'journal', oculto: true },
     { id: 'contas',      nome: 'Contas',           icone: 'cofre',     tecla: '',  recurso: 'journal' },
+    { id: 'mesas',       nome: 'Mesas',            icone: 'edificio',  tecla: '',  recurso: 'journal', oculto: true },
     { id: 'ligar',       nome: 'Ligar conta',      icone: 'ligar',     tecla: '',  recurso: 'journal', oculto: true },
     { id: 'backtesting', nome: 'Backtesting',      icone: 'backtest',  tecla: '3', recurso: 'backtest' },
     { id: 'analise',     nome: 'Análise',          icone: 'insight',   tecla: '4', recurso: 'analise' },
@@ -26413,6 +27482,7 @@ var qrcode = function() {
     { id: 'journal',     nome: 'Trading Journal',  curto: 'Journal', icone: 'journal',   tecla: '2', recurso: 'journal' },
     { id: 'diario',      nome: 'Diário',           icone: 'caderno',   tecla: '',  recurso: 'journal', oculto: true },
     { id: 'contas',      nome: 'Contas',           icone: 'cofre',     tecla: '9', recurso: 'journal' },
+    { id: 'mesas',       nome: 'Mesas',            icone: 'edificio',  tecla: '',  recurso: 'journal', oculto: true },
     { id: 'ligar',       nome: 'Ligar conta',      icone: 'ligar',     tecla: '',  recurso: 'journal', oculto: true },
     { id: 'backtesting', nome: 'Backtesting',      icone: 'backtest',  tecla: '3', recurso: 'backtest' },
     { id: 'analise',     nome: 'Análise',          icone: 'insight',   tecla: '4', recurso: 'analise' },

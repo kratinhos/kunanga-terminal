@@ -60,7 +60,7 @@
       this._agendado = true;
       /* Não por cima da visita guiada nem de uma janela aberta: espera que fechem. */
       const tentar = (n) => {
-        const ocupado = KA.guia.aDecorrer() || document.querySelector('.modal.on, #modal.on, .scrim.on');
+        const ocupado = KA.guia.aDecorrer() || document.querySelector('.modal.on, #modal.on, .scrim.on, #resumoMes');
         if (ocupado && n < 30) { setTimeout(() => tentar(n + 1), 4000); return; }
         if (this.possivel() && !adiado()) this.convite();
       };
