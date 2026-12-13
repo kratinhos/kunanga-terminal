@@ -41,7 +41,7 @@ const SW = path.join(RAIZ, 'sw.js');
 /* ---- Pasta publicada e cabeçalhos de segurança ------------------------------
    Só vai para a internet o que tem de ser público. O resto do repositório
    (fontes, Edge Functions, migrações, testes) fica fora do site.
-   O _headers serve ao Netlify e à Cloudflare, que leem o mesmo formato. */
+   A Cloudflare lê os cabeçalhos do ficheiro _headers. */
 const GUIAS = ['', 'mt5/', 'mt4/', 'ctrader/', 'ninjatrader/', 'importar-historico/'].map((g) => `guias/${g}index.html`);
 const PUBLICO = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'manifest.json', 'consentimento.js', 'legal.css',
   'icones', 'fontes', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', ...GUIAS, 'guias/guias.css', 'conhecer/index.html', 'conhecer/movimento.js', 'conhecer/img'];

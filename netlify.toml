@@ -1,4 +1,0 @@
-# O Netlify publica só a pasta publicar/, gerada pelo build, com os cabeçalhos de publicar/_headers.
-[build]
-  command = "node build.mjs"
-  publish = "publicar"

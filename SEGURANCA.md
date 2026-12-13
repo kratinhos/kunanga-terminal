@@ -66,8 +66,8 @@ No terminal (`src/`):
 No build (`build.mjs`):
 - Gera `publicar/` só com os ficheiros públicos.
 - Na versão publicada, os scripts do terminal saem para um ficheiro `app-<hash>.js`.
-- Gera `publicar/_headers` com CSP por página (script-src só `'self'` e os hashes dos scripts embutidos, sem `unsafe-inline`), `frame-ancestors 'none'`, nosniff, Referrer-Policy, Permissions-Policy e HSTS. Serve ao Netlify e à Cloudflare.
-- `netlify.toml` e `wrangler.jsonc` publicam só `publicar/`.
+- Gera `publicar/_headers` com CSP por página (script-src só `'self'` e os hashes dos scripts embutidos, sem `unsafe-inline`), `frame-ancestors 'none'`, nosniff, Referrer-Policy, Permissions-Policy e HSTS. A Cloudflare lê este ficheiro.
+- `wrangler.jsonc` publica só `publicar/`.
 
 Na base de dados (`supabase/migrations/20261209120000_seguranca.sql`, aplicada):
 - `privado.auditoria`, com gatilhos em membros, faturas, certificados e ligações do robô, e a função `kd_auditoria` para o mentor ler a da sua academia. Não guarda senhas, tokens nem hashes de tokens.
@@ -103,11 +103,11 @@ Os testes de escrita (tentar promover-se a mentor, chamar funções de mentor se
 
 ## O que falta e porquê
 
-Feito a 9 de dezembro: o terminal está publicado na Cloudflare em https://kunanga-terminal.kukulatech.workers.dev (worker `kunanga-terminal`, com `npx wrangler deploy`), com os mesmos cabeçalhos de segurança. O Netlify continua a servir https://kunangaterminal.netlify.app como reserva. A base de dados fica na Supabase.
+Feito a 9 de dezembro: o terminal está publicado na Cloudflare em https://kunanga-terminal.kukulatech.workers.dev (worker `kunanga-terminal`, com `npx wrangler deploy`), com os mesmos cabeçalhos de segurança. A Netlify deixou de ser usada a 13 de dezembro. A base de dados fica na Supabase.
 
 Também a 9 de dezembro, com o "sim" do dono: a migração `20261209120000_seguranca.sql` foi aplicada na Supabase e as três Edge Functions foram publicadas (`conta` v2, `contas` v2, `registo` v4). Testado depois de publicar:
 - `contas` sem sessão e `conta` com um código inventado devolvem 401.
-- O CORS responde só às origens do terminal. Um site de fora recebe a origem do Netlify, que o browser recusa.
+- O CORS responde só às origens do terminal. Um site de fora recebe a origem oficial, que o browser recusa.
 - O registo trava o 6.º pedido do mesmo IP numa hora, com 429.
 - O mentor real continua a ver a academia (117 documentos, 69 membros) e lê o registo de auditoria.
 - As funções `kd_limite`, `kd_registar_auditoria` e `kd_terminar_sessoes` não aparecem como chamáveis por `anon` nem por `authenticated`.
@@ -148,7 +148,7 @@ Uma conta comprometida (aluno ou mentor):
 
 Chave secreta da Supabase exposta: em Project Settings → API Keys, revoga a `sb_secret` e cria outra, e volta a gravar o secret das Edge Functions. A chave publicável não precisa de ser trocada.
 
-Código malicioso no site (o build ou o alojamento comprometidos): no Netlify, Deploys → um deploy anterior → Publish deploy. Na Cloudflare, `npx wrangler rollback`. Depois revê os últimos commits.
+Código malicioso no site (o build ou o alojamento comprometidos): no Worker, `npx wrangler rollback`. No endereço oficial, Cloudflare → Workers & Pages → kunanga-terminal → Deployments → um deploy anterior → Rollback. Depois revê os últimos commits.
 
 Abuso do registo (muitas contas falsas): desliga "Registo aberto para traders" no ecrã Academia. Isso fecha o registo de imediato. Depois apaga as contas falsas pelo painel do mentor.
 
@@ -161,6 +161,6 @@ Abuso do registo (muitas contas falsas): desliga "Registo aberto para traders" n
 
 ## Rollback desta alteração
 
-- Site: reverter o commit. O `netlify.toml` novo sai com ele e o Netlify volta a publicar a raiz.
+- Site: reverter o commit, correr `node build.mjs` e publicar de novo na Cloudflare.
 - Base de dados: a migração não apaga dados. Para a desfazer, repõe as funções antigas a partir das migrações anteriores (`kd_e_mentor`, `kd_criar_academia`) e larga os gatilhos `auditar_*`. As tabelas `privado.auditoria` e `privado.limites` podem ficar, porque ninguém de fora lhes chega.
 - Edge Functions: publicar a versão anterior, a partir do commit anterior.

@@ -20,8 +20,8 @@ coisas juntas.
 ## Deploy
 
 `node build.mjs` gera a pasta `publicar/` (só os ficheiros públicos e o
-`_headers` com os cabeçalhos de segurança). É essa pasta que vai para os três
-sítios onde o terminal está:
+`_headers` com os cabeçalhos de segurança). É essa pasta que vai para os dois
+sítios onde o terminal está, ambos na Cloudflare:
 
 - **https://terminal.kunangacourse.com**, o endereço oficial desde 9 de dezembro
   de 2026: projeto Cloudflare Pages `kunanga-terminal` (também em
@@ -31,8 +31,6 @@ sítios onde o terminal está:
   `npx wrangler pages deploy <caminho>/publicar --project-name kunanga-terminal --branch main`
 - **https://kunanga-terminal.kukulatech.workers.dev**: Worker `kunanga-terminal`,
   com `npx wrangler deploy` dentro do repositório.
-- **https://kunangaterminal.netlify.app**: Netlify, automático a cada push em
-  `main` (`netlify.toml` corre o build e publica `publicar/`). Fica como reserva.
 
 O subdomínio liga-se como o `links.kunangacourse.com`: o DNS do domínio está no
 Namecheap, com um CNAME `terminal` → `kunanga-terminal.pages.dev`, e o domínio
