@@ -160,16 +160,35 @@ section { padding: clamp(72px, 10vw, 128px) 0; }
 .func h3 { margin-bottom: 8px; }
 .func p { color: var(--mute); font-size: 15.5px; }
 
-.destaque { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
-.destaque + .destaque { margin-top: clamp(64px, 9vw, 112px); }
-.destaque.inv { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-.destaque.inv .txt { order: 2; }
-.destaque h2 { font-size: clamp(30px, 3.6vw, 44px); margin: 14px 0 16px; }
-.destaque ul { list-style: none; margin-top: 22px; display: grid; gap: 12px; }
-.destaque li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; color: var(--mute); font-size: 16px; }
-.destaque li::before { content: ""; width: 12px; height: 12px; margin-top: 7px; transform: rotate(45deg); border: 2px solid var(--brand-2); border-radius: 2px; }
-.destaque li b { color: var(--ink); font-weight: 600; }
-.moldura { border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgba(13, 27, 62, .1), 0 40px 80px -40px rgba(13, 40, 100, .55); }
+
+/* A montra: a serra por trás, dois cartões com um pedaço do terminal em cima. */
+.vitrine { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 24px);
+  padding: clamp(14px, 2.4vw, 32px); border-radius: 32px; box-shadow: 0 40px 80px -50px rgba(8, 40, 110, .7); }
+.vit-fundo { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 35% 40%; }
+.vitrine::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 40, 110, .05), rgba(6, 22, 60, .35)); }
+.vc { display: flex; flex-direction: column; padding: 10px; border-radius: 24px; background: rgba(255, 255, 255, .96); box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 24px 50px -30px rgba(4, 16, 48, .8);
+  transition: transform .5s var(--suave), box-shadow .5s var(--suave); }
+.vc-img { overflow: hidden; border-radius: 16px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
+.vc-img img { display: block; width: 100%; height: auto; transition: transform .7s var(--suave); }
+.vc-ic { position: relative; display: grid; place-items: center; width: 50px; height: 50px; margin: -25px 0 0 16px; border-radius: 14px; background: #101828; color: #fff;
+  box-shadow: 0 0 0 5px #fff, 0 12px 22px -8px rgba(16, 24, 40, .65); }
+.vc-ic svg { width: 22px; height: 22px; }
+.vc-corpo { display: flex; flex-direction: column; flex: 1; padding: 14px 14px 0; }
+.vc-rot { font-size: 12.5px; color: var(--faint); margin: 0 0 2px; }
+.vc h3 { font-size: clamp(20px, 1.9vw, 24px); line-height: 1.2; letter-spacing: -.015em; margin: 0 0 8px; }
+.vc-corpo > p { font-size: 14.5px; color: var(--mute); line-height: 1.55; margin: 0 0 12px; }
+.vc ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.vc li { position: relative; padding-left: 18px; font-size: 13.5px; color: var(--mute); line-height: 1.45; }
+.vc li::before { content: ""; position: absolute; left: 1px; top: 7px; width: 7px; height: 7px; transform: rotate(45deg); background: var(--brand-2); }
+.vc li b { color: var(--ink); font-weight: 600; }
+.vc-pe { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink); }
+.vc-chip { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 4px; border-radius: 99px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; color: var(--mute); }
+.vc-chip b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(180deg, #2B7BF5, #0849B0); color: #fff; font-size: 10px; font-weight: 650; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vc:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(255, 255, 255, .7), 0 34px 60px -30px rgba(4, 16, 48, .9); }
+  .vc:hover .vc-img img { transform: scale(1.03); }
+}
+@media (max-width: 860px) { .vitrine { grid-template-columns: 1fr; border-radius: 24px; } }
 
 /* Para quem: a tabela que compara à esquerda, os dois cartões com o "ou" no meio à direita. */
 .quem { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.45fr); gap: clamp(24px, 3vw, 44px); align-items: start; }
@@ -365,8 +384,6 @@ a { text-underline-offset: .2em; }
   .pac.vip { grid-column: auto; }
   .proc-linha { display: none; }
   .motivo { width: 300px; right: -90px; top: 0; opacity: .35; }
-  .destaque, .destaque.inv { grid-template-columns: 1fr; }
-  .destaque.inv .txt { order: 0; }
   .hero-img .tel { display: none; }
 }
 @media (max-width: 520px) {
@@ -860,31 +877,44 @@ footer { border-top: 0; position: relative; }
     </div>
   </section>
 
-  <section class="padrao suave">
+  <section class="suave">
     <div class="wrap">
-      <div class="destaque">
-        <div class="txt surge">
-          <h2>A conta confere o que escreves.</h2>
-          <p class="lead">Liga o MT5, o MT4, o cTrader ou o NinjaTrader com um robô gratuito que só lê o histórico. Escolhes: as operações entram sozinhas no journal, ou registas tu e a conta só confere.</p>
-          <ul>
-            <li><span><b>Operações fora do journal.</b> As que nunca registaste, com o resultado que deram.</span></li>
-            <li><span><b>Stops afastados ou ausentes.</b> Com a data e o preço de cada um.</span></li>
-            <li><span><b>Journal contra conta.</b> A mesma amostra somada duas vezes, para veres a diferença.</span></li>
-          </ul>
-        </div>
-        <div class="moldura surge"><img src="img/journal-conta.webp" alt="Comparação entre o journal e a conta MT5" width="2040" height="1290" loading="lazy"></div>
+      <div class="cab surge">
+        <h2>A conta confere. O terminal faz as contas.</h2>
+        <p class="lead">O journal compara o que escreveste com o que a corretora registou. As contas da mesa fazem-se sozinhas, todos os dias.</p>
       </div>
-      <div class="destaque inv">
-        <div class="txt surge">
-          <h2>Sabes quanto falta para passar, e para sacar.</h2>
-          <p class="lead">Para cada avaliação ou conta financiada, escreves as regras da tua mesa (em percentagem ou em dinheiro) e o terminal faz as contas todos os dias.</p>
-          <ul>
-            <li><span><b>Fases e objetivo.</b> Quanto já ganhaste, quanto falta e quantos dias de operação.</span></li>
-            <li><span><b>Perda diária e máxima.</b> Fixa, móvel no fim do dia ou intradiária.</span></li>
-            <li><span><b>Próximo saque.</b> A data, quanto podes levantar, a tua parte e quanto já recebeste.</span></li>
-          </ul>
-        </div>
-        <div class="moldura surge"><img src="img/contas.webp" alt="O painel de uma avaliação: fases, objetivo e margem até à perda máxima" width="2040" height="1290" loading="lazy"></div>
+      <div class="vitrine">
+        <img class="vit-fundo" src="img/paisagens/serra.webp" alt="" width="2000" height="1250" loading="lazy">
+        <article class="vc surge">
+          <div class="vc-img"><img src="img/vitrine-conta.webp" alt="Uma conta MT5 ligada: operações registadas, as que batem certo, as que só estão na conta e o journal contra a conta" width="1300" height="510" loading="lazy"></div>
+          <i class="vc-ic" aria-hidden="true">%%IC_LIGAR%%</i>
+          <div class="vc-corpo">
+            <p class="vc-rot">MT5, MT4, cTrader ou NinjaTrader</p>
+            <h3>A conta confere o que escreves</h3>
+            <p>Um robô gratuito que só lê o histórico. Escolhes: as operações entram sozinhas no journal, ou registas tu e a conta só confere.</p>
+            <ul>
+              <li><b>Operações fora do journal</b>, com o resultado que deram</li>
+              <li><b>Stops afastados ou ausentes</b>, com a data e o preço</li>
+              <li><b>Journal contra conta</b>: a mesma amostra somada duas vezes</li>
+            </ul>
+            <div class="vc-pe"><span>Cada operação conferida</span><span class="vc-chip"><b>JC</b>Jorge (exemplo)</span></div>
+          </div>
+        </article>
+        <article class="vc surge">
+          <div class="vc-img"><img src="img/vitrine-mesa.webp" alt="Uma avaliação na fase 2: objetivo cumprido, margem até à perda diária e à perda máxima, dias de operação" width="1300" height="510" loading="lazy"></div>
+          <i class="vc-ic" aria-hidden="true">%%IC_COFRE%%</i>
+          <div class="vc-corpo">
+            <p class="vc-rot">Avaliações e contas financiadas</p>
+            <h3>Sabes quanto falta para passar, e para sacar</h3>
+            <p>Escreves as regras da tua mesa, em percentagem ou em dinheiro, e o terminal faz as contas todos os dias.</p>
+            <ul>
+              <li><b>Fases e objetivo</b>: quanto ganhaste, quanto falta e os dias de operação</li>
+              <li><b>Perda diária e máxima</b>: fixa, móvel no fim do dia ou intradiária</li>
+              <li><b>Próximo saque</b>: a data, quanto podes levantar e a tua parte</li>
+            </ul>
+            <div class="vc-pe"><span>As regras da tua mesa</span><span class="vc-chip"><b>MN</b>Marta (exemplo)</span></div>
+          </div>
+        </article>
       </div>
     </div>
   </section>

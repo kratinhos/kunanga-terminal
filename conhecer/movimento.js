@@ -71,7 +71,7 @@
   }
   function titulos() {
     if (calmo) return;
-    $$('h1, .cab h2, .destaque h2, .final h2').forEach(function (h) {
+    $$('h1, .cab h2, .final h2').forEach(function (h) {
       if (h.id) return;                       // o título dos planos muda com os preços
       partir(h);
       var topo = h.getBoundingClientRect().top;
