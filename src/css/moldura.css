@@ -254,6 +254,32 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
 .ab-cab h3 { font-size: 14px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
 .ab-cab span b { color: var(--ink); font-weight: 600; }
 .ab-cab span b.win { color: var(--win); } .ab-cab span b.loss { color: var(--loss); }
+/* Cartão de resultado */
+.cartao-per { margin-bottom: 14px; flex-wrap: wrap; }
+.cartao-per button { padding: 6px 12px; font-size: 12.5px; }
+.cartao-tela { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; border-radius: 14px; border: 1px solid var(--edge); }
+
+/* Notícias da semana */
+.noticias .phead { flex-wrap: wrap; gap: 8px 12px; }
+.noticias .seg button { padding: 6px 12px; font-size: 12.5px; }
+.nt-prox b { color: var(--ink); font-weight: 600; }
+.nt-dias { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 24px; }
+.nt-dia h4 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin-bottom: 8px; }
+.nt-dia.hoje h4 { color: var(--brand-lt); }
+.nt-dia.foi { opacity: .55; }
+.nt-dia ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nt-dia li { display: grid; grid-template-columns: 42px 8px 34px 1fr; grid-template-areas: 'h i m t' '. . . n'; align-items: center; gap: 2px 8px; font-size: 13px; }
+.nt-dia li.passou { opacity: .5; }
+.nt-dia li.proximo .nt-tit { color: var(--ink); font-weight: 600; }
+.nt-hora { grid-area: h; color: var(--mute); }
+.nt-imp { grid-area: i; width: 8px; height: 8px; border-radius: 50%; }
+.nt-imp.forte { background: var(--loss); } .nt-imp.media { background: #E8A33D; }
+.nt-moeda { grid-area: m; font-weight: 600; font-size: 12px; color: var(--ink); }
+.nt-tit { grid-area: t; color: var(--mute); }
+.nt-num { grid-area: n; color: var(--faint); }
+.nt-num:empty { display: none; }
+.ab-fraco { font-size: 12.5px; color: var(--mute); margin-top: auto; line-height: 1.5; }
+.ab-fraco b { color: var(--ink); font-weight: 600; }
 .ab-pratica { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--mute); margin-top: auto; }
 .ab-pratica b { color: var(--ink); font-weight: 600; }
 .ab-pratica .ab-dias i { height: 20px; width: 7px; }

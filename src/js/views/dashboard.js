@@ -9,6 +9,32 @@
 
   /* Mês visível no calendário: 0 = atual, -1 = anterior. */
   let deslocMes = 0;
+  /* Notícias: só as de impacto forte, ou também as médias. */
+  let soFortes = false;
+
+  /** O calendário da semana, por dia, com o que já passou apagado. */
+  function pintarNoticias(el) {
+    const corpo = el.querySelector('[data-nt-corpo]'), prox = el.querySelector('[data-nt-prox]');
+    if (!corpo) return;
+    KA.noticias.carregar().then((x) => {
+      if (!corpo.isConnected) return;
+      if (!x) { corpo.innerHTML = '<p class="small">O calendário não está disponível agora. Tenta mais tarde.</p>'; return; }
+      const s = KA.noticias.porDia(x.semana, new Date(), soFortes ? 'High' : null);
+      if (prox) prox.innerHTML = s.proximo ? `Próxima forte: <b>${u.esc(s.proximo.moeda)} ${u.esc(s.proximo.titulo)}</b>, ${u.dataCurta(s.dias.find((d) => d.eventos.includes(s.proximo)).data)} às ${s.proximo.hora}` : '';
+      if (!s.total) { corpo.innerHTML = '<p class="small">Sem notícias destas para o resto da semana.</p>'; return; }
+      const hoje = u.hoje();
+      corpo.innerHTML = `<div class="nt-dias">${s.dias.map((d) => `<div class="nt-dia${d.data === hoje ? ' hoje' : ''}${d.data < hoje ? ' foi' : ''}">
+          <h4>${d.data === hoje ? 'Hoje' : u.esc(u.dataLonga(d.data).replace(/ de \d{4}$/, ''))}</h4>
+          <ul>${d.eventos.map((e) => `<li class="${e.passou ? 'passou' : ''}${e.proximo ? ' proximo' : ''}">
+            <span class="nt-hora num">${e.hora}</span>
+            <i class="nt-imp ${e.impacto === 'High' ? 'forte' : 'media'}" title="Impacto ${e.impacto === 'High' ? 'forte' : 'médio'}"></i>
+            <span class="nt-moeda">${u.esc(e.moeda)}</span>
+            <span class="nt-tit">${u.esc(e.titulo)}</span>
+            <span class="nt-num small">${e.previsao ? `prev. ${u.esc(e.previsao)}` : ''}${e.previsao && e.anterior ? ' · ' : ''}${e.anterior ? `ant. ${u.esc(e.anterior)}` : ''}</span>
+          </li>`).join('')}</ul></div>`).join('')}</div>
+        <p class="small mt-3">Horas deste aparelho. Fonte: calendário da Forex Factory.</p>`;
+    });
+  }
 
   /** Mensagem escrita a partir da atividade real, não do calendário. */
   function mensagem(m) {
@@ -106,6 +132,7 @@
         ? ` · <button class="lig" data-plano>${KA.dia.temPlano(KA.dia.de()) ? 'Ver o plano de hoje' : 'Escrever o plano de hoje'}</button>` : ''}</p>
     </section>
     <div class="ab-barra"><h3>Desempenho</h3>${temAnalise ? '<button class="lig" data-ir="analise">Análise completa</button>' : ''}
+      <button class="lig" data-acao="cartao">Partilhar resultado</button>
       <button class="btn sm ghost push" data-oculto data-oculto-rot>${KA.colunas.rotuloOculto()}</button></div>
     <div class="ab-tres">
       <article class="ab-cartao"><h3>Ganho por perda${ui.info('Quantas vezes o ganho médio é maior do que a perda média. O fator de lucro divide tudo o que ganhaste por tudo o que perdeste: acima de 1, o conjunto dá lucro.')}</h3>
@@ -150,9 +177,8 @@
     const espaco = (vista && vista.clientWidth || 728) - folga;
     const largura = Math.round(espaco > 780 ? (espaco - 56) * 1.3 / 3.3 : espaco);
 
-    const n = KA.insights.nota(res.lista, st.desempenho(res.lista), m);
-    const CURTO = ['Disciplina', 'Registo', 'Rotina', 'Plano'];
-    const PORQUE = ['Pontos da checklist cumpridos antes de entrar.', 'Operações com capturas e com a lição escrita.', 'Dias com atividade nos últimos 30.', 'Operações que seguiram o plano.'];
+    const s = KA.score.calcular(res.lista);
+    const medidos = s.partes.filter((p) => p.valor != null);
     return `<div class="ab-fila mt-4">
       <section class="ab-bloco ab-curva"><div class="ab-cab"><h3>Evolução</h3><span><b data-priv class="${naJanela >= 0 ? 'win' : 'loss'}">${u.R(naJanela)}</b> em ${sem.length} semanas</span></div>
         ${KA.charts.area(curva, { altura: 230, largura, privado: true, legenda: 'R acumulado por semana', formato: (v) => u.fmt(v, 0) + 'R',
@@ -161,8 +187,11 @@
         ${KA.charts.colunas(dias, 'Resultado por dia desta semana, em R')}
         <div class="ab-pratica"><span><b>${m.streakEstudo}</b> ${m.streakEstudo === 1 ? 'dia seguido' : 'dias seguidos'} de prática</span>
           <div class="ab-dias" aria-hidden="true">${pratica.map((d, i) => `<i class="${d ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div></div></section>
-      <section class="ab-bloco"><div class="ab-cab"><h3>Nota do trader${ui.info('Mede como operas, e não quanto ganhas. Junta a disciplina na entrada (30%), o registo das operações (25%), a rotina de prática (25%) e a aderência ao plano (20%).')}</h3><span><b>${n.valor}</b> de 100 · ${n.letra}</span></div>
-        ${KA.charts.radar(n.partes.map((p, i) => ({ rotulo: CURTO[i], valor: p.valor, dica: PORQUE[i] })), 'Nota do trader')}</section>
+      <section class="ab-bloco ab-score"><div class="ab-cab"><h3>Nota Kunanga${ui.info('Junta cinco eixos com o mesmo peso: acerto (65% dá 100), fator de lucro (2,5 dá 100), R médio por operação (+0,75R dá 100), consistência (dias no positivo entre os dias em que operaste) e disciplina (checklist e plano). Um eixo sem dados fica de fora.')}</h3>
+          <span>${s.valor == null ? `faltam ${u.plural(s.falta, 'operação', 'operações')}` : `<b>${s.valor}</b> de 100 · ${s.letra}`}</span></div>
+        ${KA.charts.radar(medidos.map((p) => ({ rotulo: p.nome === 'Fator de lucro' ? 'Fator' : p.nome, valor: p.valor, dica: p.leitura })), 'Nota Kunanga')}
+        <p class="ab-fraco">${s.fraco ? `Ponto mais fraco: <b>${u.esc(s.fraco.nome.toLowerCase())}</b>, ${s.fraco.valor}. ${u.esc(s.fraco.leitura)}.`
+          : `A nota aparece com ${KA.score.MINIMO} operações fechadas.`}</p></section>
     </div>`;
   }
 
@@ -204,6 +233,15 @@
       ${abertura(res, nv)}
       ${resumo(m, res)}
       <p class="ab-msg">${u.esc(mensagem(m))}</p>
+
+      <section class="panel mt-4 noticias" id="noticias">
+        <div class="phead"><h3>Notícias da semana</h3>
+          <span class="nt-prox small" data-nt-prox></span>
+          <div class="seg push" role="group" aria-label="Que notícias mostrar">
+            <button class="${soFortes ? '' : 'on'}" data-acao="nt:todas">Fortes e médias</button>
+            <button class="${soFortes ? 'on' : ''}" data-acao="nt:fortes">Só fortes</button></div></div>
+        <div class="pbody" data-nt-corpo><p class="small">A carregar o calendário…</p></div>
+      </section>
 
       ${notifs.length ? `<section class="panel mt-4">
         <div class="phead"><h3>Notificações</h3>
@@ -354,7 +392,19 @@
     },
 
     /* --- Registo do dia --------------------------------------------------- */
+    montar(el) { pintarNoticias(el); },
+
     acao(nome) {
+      if (nome === 'cartao') return KA.cartao.abrir(st.resultado().lista);
+      if (nome === 'nt:todas' || nome === 'nt:fortes') {
+        soFortes = nome === 'nt:fortes';
+        const el = u.$('#noticias');
+        if (el) {
+          u.$$('.seg button', el).forEach((b) => b.classList.toggle('on', b.dataset.acao === nome));
+          pintarNoticias(el);
+        }
+        return;
+      }
       if (nome.indexOf('mes:') === 0) {
         deslocMes = Math.min(0, deslocMes + (+nome.split(':')[1]));
         KA.app.render(true);
