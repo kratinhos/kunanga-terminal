@@ -130,7 +130,7 @@ function pagina({ rota, titulo, desc, corpo, migalhas }) {
 <body>
 <header class="topo"><div class="wrap">
   <a class="marca" href="/conhecer/"><img src="/conhecer/img/logo.png" alt="" width="28" height="28">Kunanga Terminal</a>
-  <nav><a href="/guias/"${rota ? '' : ' aria-current="page"'}>Guias</a><a href="/#registo">Criar conta</a><a href="/">Entrar</a></nav>
+  <nav><a href="/guias/"${rota ? '' : ' aria-current="page"'}>Guias</a><a href="/#registo">Criar conta</a><a href="/#entrar">Entrar</a></nav>
 </div></header>
 
 <main><div class="wrap">
@@ -155,7 +155,7 @@ const convite = `<aside class="g-fim"><h2>Ainda não tens conta?</h2>
 
 function guiaPlataforma(rota, g) {
   const p = PLAT[g.p], passos = p.passos();
-  const todos = [{ titulo: 'Gera o teu código de ligação', texto: `Entra no <a href="/">terminal</a>, abre <b>Contas → Ligar conta</b>, escolhe <b>${esc(g.p)}</b> e carrega em <b>Gerar código de ligação</b>. Copia-o logo: só aparece uma vez. O código começa por <code>kt_</code> e serve para todas as tuas contas. Nunca te pedimos a senha da conta de trading.`,
+  const todos = [{ titulo: 'Gera o teu código de ligação', texto: `Entra no <a href="/#entrar">terminal</a>, abre <b>Contas → Ligar conta</b>, escolhe <b>${esc(g.p)}</b> e carrega em <b>Gerar código de ligação</b>. Copia-o logo: só aparece uma vez. O código começa por <code>kt_</code> e serve para todas as tuas contas. Nunca te pedimos a senha da conta de trading.`,
     ilu: '<div class="g-kt"><span>O teu código</span><b>kt_3f9a7c…e21b</b><span>guarda-o como uma senha</span></div>' }, ...passos];
   return pagina({
     rota: rota + '/', titulo: g.titulo, desc: g.desc, migalhas: [['Guias', '/guias/'], [g.curto, `/guias/${rota}/`]],

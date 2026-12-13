@@ -41,6 +41,10 @@ Cada endereço novo do terminal tem de entrar em três sítios: `ORIGENS` nas Ed
 Functions `contas` e `registo`, `DESTINOS` na `registo`, e os Redirect URLs da
 Supabase Auth.
 
+Quem abre a raiz do site sem sessão vai para a apresentação, em `/conhecer/`. O
+formulário de entrada está em `/#entrar`: é esse o endereço a usar nos botões e
+nas mensagens que mandam alguém entrar.
+
 ## Testes
 
 ```bash

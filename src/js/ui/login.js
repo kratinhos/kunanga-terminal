@@ -134,7 +134,7 @@
 
       u.$('[data-registar]').addEventListener('click', () => this.registar());
       /* Vindo da landing page, abre logo o registo. */
-      if (/^#registo/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); this.registar(); return; }
+      if (/^#registo/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search + '#entrar'); this.registar(); return; }
 
       const campo = u.$('#gUtilizador');
       campo.focus();

@@ -3,14 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+/* Quem chega sem sessão vê primeiro a apresentação (/conhecer/). Fica no terminal
+   quem tem sessão ou a demonstração aberta, quem traz um # no endereço (#entrar,
+   #registo, convite da academia, links dos emails, certificados), quem abre a
+   aplicação instalada e quem está sem internet. */
+(function () {
+  try {
+    if (!/^http/.test(location.protocol) || !/^\/(index\.html)?$/.test(location.pathname)) return;
+    if (location.hash.length > 1 || navigator.onLine === false || navigator.standalone === true) return;
+    if (matchMedia("(display-mode: standalone), (display-mode: minimal-ui)").matches) return;
+    var ler = function (k) { return JSON.parse(localStorage.getItem("kunanga:" + k) || "null") || {}; };
+    if (ler("sessao-nuvem").refresh_token || (ler("db").sessao || {}).papel) return;
+  } catch (e) { return; }
+  window.KT_DE_SAIDA = true;
+  document.documentElement.style.visibility = "hidden";
+  location.replace("/conhecer/" + location.search);
+})();
+</script>
 <meta name="description" content="Entra no teu Kunanga Terminal ou cria conta: trading journal, backtesting, análise e contas de mesas proprietárias, em português.">
-<link rel="canonical" href="https://terminal.kunangacourse.com/">
+<link rel="canonical" href="https://terminal.kunangacourse.com/conhecer/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kunanga Terminal">
 <meta property="og:locale" content="pt_AO">
-<meta property="og:title" content="Kunanga Terminal">
-<meta property="og:description" content="Entra no teu Kunanga Terminal ou cria conta: trading journal, backtesting, análise e contas de mesas proprietárias, em português.">
-<meta property="og:url" content="https://terminal.kunangacourse.com/">
+<meta property="og:title" content="Kunanga Terminal · Trading journal em português">
+<meta property="og:description" content="O journal, a conta e a análise do trader, no mesmo sítio. Grátis para traders angolanos a partir de 4 de janeiro de 2027.">
+<meta property="og:url" content="https://terminal.kunangacourse.com/conhecer/">
 <meta property="og:image" content="https://terminal.kunangacourse.com/conhecer/img/partilha.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19224,7 +19242,7 @@ var qrcode = function() {
 
       u.$('[data-registar]').addEventListener('click', () => this.registar());
       /* Vindo da landing page, abre logo o registo. */
-      if (/^#registo/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); this.registar(); return; }
+      if (/^#registo/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search + '#entrar'); this.registar(); return; }
 
       const campo = u.$('#gUtilizador');
       campo.focus();
@@ -27975,7 +27993,7 @@ var qrcode = function() {
     lerLinkAcademia(texto) {
       const m = /academia=([0-9a-f-]{36})/i.exec(texto || '');
       if (!m) return false;
-      if (/academia=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+      if (/academia=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#entrar');
       if (m[1] === KA.nuvem.academiaId()) return false;
       KA.sessao.limpar();
       KA.nuvem.guardarConfig({ academiaId: m[1], academiaNome: '' });
@@ -28337,14 +28355,14 @@ var qrcode = function() {
 
     async sair() {
       await KA.Auth.sair();
-      location.hash = '';
+      history.replaceState(null, '', location.pathname + location.search + '#entrar');
       KA.login.mostrar('Sessão terminada.');
     }
   };
 
   KA.views = KA.views || {};
   KA.app = app;
-  document.addEventListener('DOMContentLoaded', () => app.iniciar());
+  document.addEventListener('DOMContentLoaded', () => { if (!window.KT_DE_SAIDA) app.iniciar(); });
 })(window.KA = window.KA || {});
 
 </script>

@@ -133,7 +133,7 @@
     lerLinkAcademia(texto) {
       const m = /academia=([0-9a-f-]{36})/i.exec(texto || '');
       if (!m) return false;
-      if (/academia=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+      if (/academia=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#entrar');
       if (m[1] === KA.nuvem.academiaId()) return false;
       KA.sessao.limpar();
       KA.nuvem.guardarConfig({ academiaId: m[1], academiaNome: '' });
@@ -495,12 +495,12 @@
 
     async sair() {
       await KA.Auth.sair();
-      location.hash = '';
+      history.replaceState(null, '', location.pathname + location.search + '#entrar');
       KA.login.mostrar('Sessão terminada.');
     }
   };
 
   KA.views = KA.views || {};
   KA.app = app;
-  document.addEventListener('DOMContentLoaded', () => app.iniciar());
+  document.addEventListener('DOMContentLoaded', () => { if (!window.KT_DE_SAIDA) app.iniciar(); });
 })(window.KA = window.KA || {});

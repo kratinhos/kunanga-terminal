@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ler = (f) => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const SITE = 'https://terminal.kunangacourse.com';
-const PAGINAS = { '/': 'index.html', '/conhecer/': 'conhecer/index.html', '/termos/': 'termos/index.html', '/privacidade/': 'privacidade/index.html',
+const PAGINAS = { '/conhecer/': 'conhecer/index.html', '/termos/': 'termos/index.html', '/privacidade/': 'privacidade/index.html',
   ...Object.fromEntries(['', 'mt5/', 'mt4/', 'ctrader/', 'ninjatrader/', 'importar-historico/'].map((g) => [`/guias/${g}`, `guias/${g}index.html`])) };
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
@@ -26,6 +26,12 @@ test('cada página pública tem título, descrição curta e endereço canónico
     assert.ok(!vistos.has(titulo) && !vistos.has(desc), f);
     vistos.add(titulo).add(desc);
   }
+});
+
+test('a raiz aponta para a apresentação, que é o que um visitante vê', () => {
+  const t = ler('index.html');
+  assert.ok(t.includes(`<link rel="canonical" href="${SITE}/conhecer/">`));
+  assert.ok(!ler('sitemap.xml').includes(`<loc>${SITE}/</loc>`));
 });
 
 test('o sitemap tem as páginas públicas, com a data da versão das legais', () => {
