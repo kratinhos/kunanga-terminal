@@ -318,7 +318,7 @@
       texto: `"${bom.nome}" dá ${u.R(bom.r)} por operação em ${bom.n} entradas. "${mau.nome}" dá ${u.R(mau.r)} em ${mau.n}.`,
       sugestao: mau.r < 0
         ? `Suspende "${mau.nome}" no journal e leva-o para backtesting até teres 30 repetições. Concentra as entradas reais em "${bom.nome}".`
-        : `Ambos são positivos. Se tiveres de escolher em que aprofundar, aprofunda "${bom.nome}".`,
+        : `Os dois dão lucro. Se tiveres de escolher um, dá mais entradas a "${bom.nome}".`,
       amostra: bom.n + mau.n
     };
   });
