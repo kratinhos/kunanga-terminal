@@ -292,16 +292,55 @@ section { padding: clamp(72px, 10vw, 128px) 0; }
 .destaque li b { color: var(--ink); font-weight: 600; }
 .moldura { border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgba(13, 27, 62, .1), 0 40px 80px -40px rgba(13, 40, 100, .55); }
 
-.quem { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.quem article { padding: clamp(26px, 3vw, 38px); border-radius: 30px; background: var(--panel); box-shadow: 0 0 0 1px rgba(13, 27, 62, .07), 0 30px 60px -38px rgba(13, 40, 100, .45); }
-.quem article.trader { background: linear-gradient(160deg, #DCE8FF, #fff 55%); }
-.quem .tag { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase;
-  background: rgba(10, 98, 228, .1); color: #0849B0; margin-bottom: 16px; }
-.quem h3 { font-size: 26px; margin-bottom: 10px; }
-.quem p { color: var(--mute); }
-.quem ul { list-style: none; margin: 18px 0 24px; display: grid; gap: 8px; font-size: 15.5px; }
-.quem li { padding-left: 20px; position: relative; color: var(--mute); }
-.quem li::before { content: ""; position: absolute; left: 0; top: 10px; width: 8px; height: 8px; transform: rotate(45deg); background: var(--brand-2); }
+/* Para quem: a tabela que compara à esquerda, os dois cartões com o "ou" no meio à direita. */
+.quem { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.45fr); gap: clamp(24px, 3vw, 44px); align-items: start; }
+.qt { padding: 22px 22px 14px; border-radius: 22px; background: var(--panel); box-shadow: 0 0 0 1px rgba(13, 27, 62, .07), 0 24px 50px -36px rgba(13, 40, 100, .45); }
+.qt-tit { font-weight: 600; font-size: 15px; margin: 0 0 12px; }
+.qt table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.qt th, .qt td { text-align: left; padding: 10px 8px; vertical-align: top; border-top: 1px solid var(--line); }
+.qt thead th { border-top: 0; font-size: 12px; font-weight: 500; color: var(--faint); padding-bottom: 8px; }
+.qt tbody th { font-weight: 400; color: var(--faint); width: 38%; }
+.qt td { color: var(--ink); }
+.qt .re { background: #F4F8FF; border-left: 1.5px solid var(--brand); border-right: 1.5px solid var(--brand); }
+.qt thead .re { color: var(--brand-2); border-top: 1.5px solid var(--brand); border-radius: 12px 12px 0 0; padding-top: 10px; }
+.qt tbody tr:last-child .re { border-bottom: 1.5px solid var(--brand); border-radius: 0 0 12px 12px; }
+.qt-nota { font-size: 12.5px; color: var(--faint); margin: 16px 2px 0; line-height: 1.5; }
+
+.qc-par { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.qc { position: relative; display: flex; flex-direction: column; padding: 22px 22px 20px; border-radius: 22px; background: linear-gradient(180deg, #fff, #F8FAFE);
+  box-shadow: 0 0 0 1px rgba(13, 27, 62, .08), 0 26px 50px -34px rgba(13, 40, 100, .5); }
+.qc.trader { transform: rotate(-.8deg); }
+.qc.aluno { transform: rotate(.8deg); box-shadow: 0 0 0 1.5px rgba(10, 98, 228, .55), 0 26px 50px -30px rgba(10, 80, 220, .55), 0 0 40px -10px rgba(10, 98, 228, .25); }
+.qc-nome { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+.qc-nome span { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: #0849B0; background: rgba(10, 98, 228, .1); padding: 3px 9px; border-radius: 99px; }
+.qc h3 { font-size: clamp(21px, 2vw, 25px); line-height: 1.15; letter-spacing: -.01em; margin: 0 0 8px; }
+.qc h3 em { font-style: normal; color: var(--brand-2); }
+.qc > p { font-size: 13.5px; color: var(--mute); margin: 0 0 14px; line-height: 1.5; }
+.qc-rot { font-size: 12px; color: var(--faint); margin: 4px 0 8px; }
+.qc ul { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 9px; }
+.qc li { display: flex; gap: 10px; align-items: center; font-size: 13.5px; line-height: 1.35; }
+.qc li i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: #101828; color: #fff; box-shadow: 0 3px 8px -3px rgba(16, 24, 40, .6); }
+.qc li svg { width: 15px; height: 15px; }
+.qc .btn { margin-top: auto; align-self: flex-start; padding: 11px 18px; font-size: 14px; }
+.qc-vs { position: absolute; left: 50%; top: 46%; z-index: 2; translate: -50% -50%; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: linear-gradient(180deg, #2B7BF5, #0849B0); color: #fff; font-size: 12px; font-weight: 650; box-shadow: 0 0 0 4px var(--bg), 0 8px 18px -6px rgba(10, 70, 180, .7); }
+
+/* O percurso do estudante, em pequeno: módulos feitos, o atual e o certificado no fim. */
+.perc { margin: 0 0 16px; padding: 12px 12px 10px; border-radius: 14px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
+.perc-cab { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--faint); margin-bottom: 8px; }
+.perc-cab b { color: var(--ink); font-weight: 600; }
+.perc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.perc li { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; color: var(--mute); }
+.perc li::before { content: ""; width: 10px; height: 10px; margin: 0 3px; border-radius: 3px; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px rgba(13, 27, 62, .25); }
+.perc li.feito::before { background: var(--brand-2); box-shadow: none; }
+.perc li.agora { color: var(--ink); font-weight: 600; }
+.perc li.agora::before { box-shadow: inset 0 0 0 2px var(--brand-2); }
+.perc li small { font-size: 11px; color: var(--faint); font-weight: 400; }
+.perc .barra { height: 4px; margin-top: 10px; border-radius: 99px; background: rgba(13, 27, 62, .08); overflow: hidden; }
+.perc .barra span { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0A56CC, #01B4F9); }
+
+@media (max-width: 1020px) { .quem { grid-template-columns: 1fr; } .quem .qt { order: 2; } }
+@media (max-width: 640px) { .qc-par { grid-template-columns: 1fr; } .qc.trader, .qc.aluno { transform: none; } .qc-vs { top: 50%; } }
 
 .planos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: center; }
 .plano { position: relative; padding: 30px; border-radius: 30px; background: var(--panel); box-shadow: 0 0 0 1px rgba(13, 27, 62, .07), 0 30px 60px -38px rgba(13, 40, 100, .45); display: flex; flex-direction: column;
@@ -1023,29 +1062,51 @@ footer { border-top: 0; position: relative; }
         <h2>Uma conta para quem opera. Outra para quem está a aprender.</h2>
       </div>
       <div class="quem">
-        <article class="trader surge">
-          <span class="tag">Trader</span>
-          <h3>Para quem já opera a sua conta</h3>
-          <p data-gratis="Crias a conta tu mesmo e usas o terminal completo, sem pagar.">Crias a conta tu mesmo e usas o terminal completo durante o período de teste. No fim escolhes um plano e continuas no mesmo sítio.</p>
-          <ul>
-            <li>Trading Journal, Contas, Backtesting, Análise e Modelos</li>
-            <li>Ligação ao MT5, MT4, cTrader ou NinjaTrader e comparação com a conta</li>
-            <li>Estatísticas da conta, resultado por mês e risco de ruína</li>
-            <li>Avaliações e contas financiadas com saques</li>
-          </ul>
-          <a class="btn pri" href="../#registo" data-registo>Criar conta de trader</a>
-        </article>
-        <article class="surge">
-          <span class="tag">Estudante</span>
-          <h3>Para os alunos da Kunanga Academy</h3>
-          <p>A conta de estudante é criada pela academia quando te inscreves num curso. Recebes o utilizador e a senha do teu mentor.</p>
-          <ul>
-            <li>Percurso do curso, aulas e agenda</li>
-            <li>Journal, backtesting e análise desde o primeiro dia</li>
-            <li>Certificado com código de verificação no fim</li>
-          </ul>
-          <a class="btn sec" href="../#entrar">Já tenho conta: entrar</a>
-        </article>
+        <div class="qt surge">
+          <p class="qt-tit">O mesmo terminal, duas portas</p>
+          <table>
+            <thead><tr><th></th><th>Trader</th><th class="re">Estudante</th></tr></thead>
+            <tbody>
+              <tr><th>Quem cria a conta</th><td>Tu</td><td class="re">A academia</td></tr>
+              <tr><th>Como entras</th><td>Email e senha</td><td class="re">Utilizador do mentor</td></tr>
+              <tr><th>Curso e aulas</th><td>Não</td><td class="re">Percurso e agenda</td></tr>
+              <tr><th>Acompanhamento</th><td>Por tua conta</td><td class="re">Mentor vê o journal</td></tr>
+              <tr><th>No fim</th><td data-gratis="Sem pagar">Escolhes plano</td><td class="re">Certificado</td></tr>
+            </tbody>
+          </table>
+          <p class="qt-nota">Não há registo aberto para estudantes. As credenciais de estudante só se geram dentro da plataforma, quando a academia te inscreve num curso.</p>
+        </div>
+        <div class="qc-par">
+          <article class="qc trader surge">
+            <p class="qc-nome">Trader</p>
+            <h3>Já operas a tua conta. <em>Crias tu a conta.</em></h3>
+            <p data-gratis="O terminal completo, sem pagar.">O terminal completo durante o período de teste. No fim escolhes um plano e continuas no mesmo sítio.</p>
+            <p class="qc-rot">O que tens</p>
+            <ul>
+              <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6"/></svg></i>Journal, Contas, Backtesting, Análise e Modelos</li>
+              <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></i>MT5, MT4, cTrader ou NinjaTrader, conferidos com o journal</li>
+              <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i>Avaliações e contas financiadas com saques</li>
+            </ul>
+            <a class="btn pri" href="../#registo" data-registo>Criar conta de trader</a>
+          </article>
+          <span class="qc-vs" aria-hidden="true">ou</span>
+          <article class="qc aluno surge">
+            <p class="qc-nome">Estudante <span>Kunanga Academy</span></p>
+            <h3>Estás num curso. <em>A academia cria a conta.</em></h3>
+            <p>Recebes o utilizador e a senha do teu mentor. O curso, o journal e o certificado ficam no mesmo sítio.</p>
+            <div class="perc" aria-label="Exemplo do percurso de um curso">
+              <div class="perc-cab"><b>Percurso do curso</b><span>exemplo</span></div>
+              <ol>
+                <li class="feito">Fundamentos e gestão de risco<small>feito</small></li>
+                <li class="feito">Estrutura do mercado<small>feito</small></li>
+                <li class="agora">Liquidez<small>a decorrer</small></li>
+                <li>Certificado com código de verificação<small></small></li>
+              </ol>
+              <div class="barra"><span></span></div>
+            </div>
+            <a class="btn sec" href="../#entrar">Já tenho conta: entrar</a>
+          </article>
+        </div>
       </div>
     </div>
   </section>
