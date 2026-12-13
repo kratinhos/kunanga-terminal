@@ -1,7 +1,7 @@
 {
   "_leia": [
     "Lista das mesas e corretoras que aparecem em /conhecer/ e na página Mesas do terminal. Depois de mudar, correr: node conhecer/gerar.mjs && node build.mjs",
-    "Para juntar uma afiliação, acrescentar a uma empresa o bloco 'afiliado' com link, codigo, desconto e cor (fundo escuro, o texto é branco). O botão aparece sozinho.",
+    "Para juntar uma afiliação, acrescentar a uma empresa o bloco 'afiliado' com link, codigo, desconto e cor (fundo escuro, o texto é branco). O botão aparece sozinho. Sem desconto, mostra só o código.",
     "Sem link, o botão aparece na mesma mas não leva a lado nenhum. 'brevemente': a afiliação ainda não começou, e não se escreve código nem link. 'parceira': escreve PARCEIRA em vez de AFILIADA.",
     "Os botões de /conhecer/ seguem a ordem desta lista, e o do meio abre primeiro.",
     "logo: ficheiro quadrado em conhecer/img/parceiros.",
@@ -19,7 +19,7 @@
     { "nome": "E8 Markets", "plataformas": ["mt5", "ctrader"], "logo": "e8-markets.webp" },
     { "nome": "Tradeify", "plataformas": ["ninjatrader", "tradovate"], "logo": "tradeify.webp" },
     { "nome": "FundedNext", "plataformas": ["mt5", "mt4", "ctrader"], "logo": "fundednext.webp", "parceira": true,
-      "afiliado": { "cor": "#4A16D0" } },
+      "afiliado": { "link": "https://fundednext.com/?fpr=KUNANGA", "codigo": "KUNANGA", "cor": "#4A16D0" } },
     { "nome": "MyFundedFutures", "plataformas": ["ninjatrader", "tradovate"], "logo": "my-funded-futures.webp" },
     { "nome": "FXIFY", "plataformas": ["mt5"], "logo": "fxify.webp" },
     { "nome": "Blue Guardian", "plataformas": ["mt5", "ninjatrader", "tradovate"], "logo": "blue-guardian.webp",

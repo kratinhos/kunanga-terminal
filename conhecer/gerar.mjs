@@ -54,9 +54,10 @@ const SETA = '<i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="
 const botao = (p) => {
   const a = p.afiliado;
   if (a.link && !/^https:\/\//.test(a.link)) throw new Error('O link de afiliado tem de ser https: ' + p.nome);
-  if (a.link ? !a.codigo || !a.desconto : a.codigo) throw new Error('Link, código e desconto andam juntos: ' + p.nome);
+  if (!a.link !== !a.codigo) throw new Error('O link e o código andam juntos: ' + p.nome);
   if (a.brevemente && a.link) throw new Error('Com link já não é brevemente: ' + p.nome);
   const [longo, curto] = a.brevemente ? ['Brevemente', 'Brevemente']
+    : a.codigo && !a.desconto ? [`Código ${a.codigo}`, `Código ${a.codigo}`]
     : a.codigo ? [`Menos ${a.desconto}, código ${a.codigo}`, `${a.desconto}, ${a.codigo}`] : ['Mesa parceira da Kunanga', 'Parceira'];
   const dentro = `<img src="img/parceiros/${p.logo}" alt="" width="160" height="160" loading="lazy"><span class="afil-mais"><span class="afil-txt"><span><b>${esc(p.nome)}</b><small><span class="longo">${esc(longo)}</span><span class="curto">${esc(curto)}</span></small></span>${a.link ? SETA : ''}</span></span>`;
   const comum = `class="afil" style="--cor:${esc(a.cor)}" aria-label="${esc(`${p.nome}. ${longo}`)}"`;

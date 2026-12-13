@@ -27,7 +27,7 @@
     const a = m.afiliado, ja = tens(m);
     const codigo = a.brevemente ? `<p class="ms-codigo"><i></i><span>Brevemente</span></p>`
       : a.codigo ? `<button type="button" class="ms-codigo" data-codigo="${u.esc(a.codigo)}" aria-label="Copiar o código ${u.esc(a.codigo)} da ${u.esc(m.nome)}">
-        <i></i><span>Código <b>${u.esc(a.codigo)}</b> · menos ${u.esc(a.desconto)}</span><em>Copiar</em></button>` : plataformas(m);
+        <i></i><span>Código <b>${u.esc(a.codigo)}</b>${a.desconto ? ` · menos ${u.esc(a.desconto)}` : ''}</span><em>Copiar</em></button>` : plataformas(m);
     return `<article class="ms-cartao ms-afil" style="--cor:${u.esc(a.cor)}">
       <span class="ms-laco">${m.parceira ? 'Parceira' : 'Afiliada'}</span>
       ${simbolo(m)}

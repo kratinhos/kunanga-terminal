@@ -89,6 +89,8 @@
       "logo": "fundednext.webp",
       "parceira": true,
       "afiliado": {
+        "link": "https://fundednext.com/?fpr=KUNANGA",
+        "codigo": "KUNANGA",
         "cor": "#4A16D0"
       }
     },
