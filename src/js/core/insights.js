@@ -867,5 +867,22 @@
     };
   }
 
-  KA.insights = { analisar, nota, indicadores, leituraSqn, avancadas, zScore, riscoDeRuina, normalCdf };
+  /**
+   * As mesmas contas em três recortes: tudo, os últimos `dias` e o que veio antes.
+   * É o que deixa o painel dizer se a taxa de acerto está a subir ou a descer.
+   */
+  function recente(lista, dias) {
+    const corte = u.diasAtras((dias || 30) - 1);
+    const medir = (l) => {
+      const g = l.filter((t) => (t.r || 0) > 0), p = l.filter((t) => (t.r || 0) < 0);
+      const ganho = u.media(g, (t) => t.r), perda = Math.abs(u.media(p, (t) => t.r));
+      return { n: l.length, ganhos: g.length, perdas: p.length, ganho, perda,
+        acerto: l.length ? g.length / l.length * 100 : null,
+        rr: g.length && p.length ? ganho / perda : null,
+        fator: p.length ? u.soma(g, (t) => t.r) / Math.abs(u.soma(p, (t) => t.r)) : null };
+    };
+    return { total: medir(lista), dentro: medir(lista.filter((t) => t.data >= corte)), antes: medir(lista.filter((t) => t.data < corte)) };
+  }
+
+  KA.insights = { analisar, nota, recente, indicadores, leituraSqn, avancadas, zScore, riscoDeRuina, normalCdf };
 })(window.KA = window.KA || {});

@@ -140,9 +140,10 @@ header#top .topact { margin-left: auto; display: flex; gap: var(--sp-2); align-i
   header#top { padding: var(--sp-3) var(--sp-4); }
   header#top h2 { font-size: 19px; }
   .view { padding: var(--sp-4) var(--sp-4) 80px; }
-  #railscrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 25; opacity: 0; pointer-events: none; transition: opacity var(--t-mid); }
-  #railscrim.on { opacity: 1; pointer-events: auto; }
 }
+/* O véu por trás das gavetas. */
+#railscrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 25; opacity: 0; pointer-events: none; transition: opacity var(--t-mid); }
+@media (max-width: 1339px) { #railscrim.on { opacity: 1; pointer-events: auto; } }
 
 /* Num ecrã estreito, os botões do cabeçalho apertam o cinto. Não é estética: a
    Turma tem quatro ações e, no tamanho normal, nenhum par cabia lado a lado —

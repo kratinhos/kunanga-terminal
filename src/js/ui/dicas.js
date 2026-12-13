@@ -21,7 +21,8 @@
 
   function mostrar(alvo) {
     const texto = alvo.dataset.dica;
-    if (!texto) return;
+    /* Com os valores escondidos, a dica também não os diz. */
+    if (!texto || (alvo.hasAttribute('data-dica-priv') && document.body.classList.contains('oculto'))) return;
     const b = garantir();
     b.textContent = texto;
     b.classList.add('on');

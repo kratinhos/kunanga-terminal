@@ -17,6 +17,11 @@
    * Não é estética: uma entrada registada e nunca fechada é a única coisa
    * nesta lista que exige uma ação, e enterrada por data desaparecia.
    */
+  /* A lista cresce à medida que se desce: centenas de linhas de uma vez
+     travavam a entrada na página em telemóveis modestos. */
+  const PASSO = 40;
+  let mostradas = PASSO;
+
   const abertasPrimeiro = (lista) => [
     ...lista.filter((t) => t.aberta),
     ...lista.filter((t) => !t.aberta)
@@ -80,6 +85,9 @@
       const conciliacao = KA.contaUi.preparar();
       const lista = abertasPrimeiro(filtradas());
       const d = st.desempenho(lista);
+      // Ao entrar na página recomeça; um redesenho no mesmo sítio guarda o que já se via.
+      if (KA.app._entrada) mostradas = PASSO;
+      const faltam = lista.length - mostradas;
 
       const corpo = lista.length ? `
         <div class="tablewrap"><table>
@@ -87,8 +95,9 @@
             <th>Data</th><th>Ativo</th><th>Direção</th><th>Resultado</th>
             <th>Modelo</th><th>Janela</th><th>Processo</th><th>Registo</th>
           </tr></thead>
-          <tbody>${lista.map(linha).join('')}</tbody>
-        </table></div>`
+          <tbody>${lista.slice(0, mostradas).map(linha).join('')}</tbody>
+        </table></div>
+        ${faltam > 0 ? `<div class="mais-linhas"><button class="btn ghost sm" data-mais-linhas>Mostrar mais ${Math.min(PASSO, faltam)}</button></div>` : ''}`
         : ui.vazio({
             titulo: st.db.trades.length ? 'Nenhuma operação corresponde ao filtro' : 'O journal está vazio',
             texto: st.db.trades.length
@@ -139,6 +148,7 @@
         if (!c) return;
         const aplicar = () => {
           filtro[campo] = c.value;
+          mostradas = PASSO;
           KA.app.render(true);
           const novo = u.$('#' + id);
           if (novo && novo.tagName !== 'SELECT') {
@@ -169,6 +179,26 @@
       el.addEventListener('click', abrir);
       el.addEventListener('keydown', abrir);
       KA.contaUi.montarJournal(el);
+
+      const mais = u.$('[data-mais-linhas]', el);
+      if (!mais) return;
+      const acrescentar = () => {
+        const lista = abertasPrimeiro(filtradas()), tbody = u.$('tbody', mais.closest('.panel') || el);
+        tbody.insertAdjacentHTML('beforeend', lista.slice(mostradas, mostradas + PASSO).map(linha).join(''));
+        mostradas += PASSO;
+        const faltam = lista.length - mostradas;
+        if (faltam > 0) mais.textContent = `Mostrar mais ${Math.min(PASSO, faltam)}`;
+        else { vigia.disconnect(); mais.parentElement.remove(); }
+      };
+      const vigia = new IntersectionObserver((l) => {
+        if (!mais.isConnected) return vigia.disconnect();
+        if (!l.some((x) => x.isIntersecting)) return;
+        acrescentar();
+        /* Observar de novo obriga a avisar outra vez se o botão continuar à vista. */
+        if (mais.isConnected) { vigia.unobserve(mais); vigia.observe(mais); }
+      }, { root: u.$('#main'), rootMargin: '600px 0px' });
+      vigia.observe(mais);
+      mais.addEventListener('click', acrescentar);
     },
 
     acao(nome) {

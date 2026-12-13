@@ -26,7 +26,7 @@
   const u = KA.u, st = KA.state;
 
   /* O que pertence a cada lado. Esta lista é a regra de fusão. */
-  const DO_ALUNO  = ['trades', 'sessoes', 'dias', 'ativos', 'modelos', 'perfil', 'metas', 'ultimoAcesso', 'pedidos', 'tarefasFeitas'];
+  const DO_ALUNO  = ['trades', 'sessoes', 'dias', 'ativos', 'modelos', 'perfil', 'metas', 'ultimoAcesso', 'pedidos', 'tarefasFeitas', 'diario'];
   /* O percurso é escrito pelos dois: o aluno marca "Em prática", o mentor
      valida "Dominado". Por isso funde-se em vez de se substituir. */
   /* O tipo da conta - aluno ou trader - e decisao do mentor, como a
@@ -107,6 +107,7 @@
       DO_ALUNO.forEach((campo) => {
         if (recebido[campo] !== undefined) existente[campo] = recebido[campo];
       });
+      if (recebido.contasTrading) existente.contasTrading = recebido.contasTrading;
       if (existente.perfil && !nomeReal(existente.perfil.nome) && nomeReal(nomeAntes)) existente.perfil.nome = nomeAntes;
       if (recebido.progresso) {
         existente.progresso = this.fundirProgresso(existente.progresso, recebido.progresso);
@@ -261,6 +262,9 @@
         const objeto = recebido[c] && typeof recebido[c] === 'object' && !Array.isArray(recebido[c]);
         eu[c] = virgem && objeto ? recebido[c] : this.juntarCampo(eu[c], recebido[c]);
       });
+      /* As contas só voltam a um aparelho sem trabalho nenhum: juntá-las sempre
+         fazia reaparecer, a cada sincronização, a conta que se acabou de apagar. */
+      if (virgem && !(eu.contasTrading || []).length && recebido.contasTrading) eu.contasTrading = recebido.contasTrading;
       if (recebido.progresso) eu.progresso = this.fundirProgresso(eu.progresso, recebido.progresso);
       return true;
     },

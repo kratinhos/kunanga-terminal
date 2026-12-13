@@ -188,7 +188,7 @@
       if (visto !== false) KA.Store.set(this.chave(), { visto: u.hoje() });
       const el = u.$('#guia');
       if (el) el.remove();
-      u.$$('.nav.guia-alvo').forEach((n) => n.classList.remove('guia-alvo'));
+      u.$$('.guia-alvo').forEach((n) => n.classList.remove('guia-alvo'));
       document.removeEventListener('keydown', this._teclas);
       this.i = -1;
     },
@@ -222,10 +222,12 @@
       }
 
       // A secção de que se fala abre por trás do cartão, e o menu marca-a.
-      u.$$('.nav.guia-alvo').forEach((n) => n.classList.remove('guia-alvo'));
+      u.$$('.guia-alvo').forEach((n) => n.classList.remove('guia-alvo'));
       if (p.id) {
         if (KA.app.atual !== p.id) KA.app.ir(p.id);
-        const nav = u.$(`#navlist .nav[data-ir="${p.id}"]`);
+        let nav = u.$(`#navlist .nav[data-ir="${p.id}"]`);
+        /* No menu de cima, o que não cabe está dentro de Mais ou do teu nome. */
+        if (nav && !nav.offsetHeight) nav = nav.classList.contains('da-conta') ? u.$('#railfoot .eu') : u.$('#navlist [data-mais]');
         if (nav) nav.classList.add('guia-alvo');
       }
 
@@ -252,7 +254,7 @@
             <li><b>Testa</b><span>os modelos em backtesting</span></li>
             <li><b>Revê</b><span>a análise e o plano da semana</span></li>`}
           </ol>
-          <p class="small">São ${total} zonas, um minuto no total. Podes rever este guia quando quiseres, na barra lateral.</p>
+          <p class="small">São ${total} zonas, um minuto no total. Podes rever este guia quando quiseres: está no menu.</p>
           <div class="row mt-4">
             <button class="btn pri" data-g-seg autofocus>Começar a visita</button>
             <button class="btn ghost" data-g-sair>Agora não</button>

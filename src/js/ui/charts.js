@@ -86,7 +86,8 @@
     if (pontos.length < 2) return '<p class="small">Faltam dados para desenhar a curva.</p>';
     const o = Object.assign({ altura: 200, cor: null, id: 'ar' + Math.random().toString(36).slice(2, 7) }, opcoes);
     const cor = o.cor || css('--brand-lt');
-    const W = 680, H = o.altura, padT = 16, padB = 28, padL = 44, padR = 10;
+    /* Com `largura` o gráfico desenha-se à medida do sítio e as letras não encolhem. */
+    const W = o.largura || 680, H = o.altura, padT = 16, padB = 28, padL = 44, padR = o.largura ? 22 : 10;
 
     const vals = pontos.map((p) => p.valor);
     let max = Math.max(...vals), min = Math.min(...vals, 0);
@@ -113,12 +114,13 @@
       const yy = y(v);
       return `<line x1="${padL}" x2="${W - padR}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}"
                 stroke="${css('--line')}" stroke-dasharray="3 4"/>
-              <text x="${padL - 8}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="${css('--faint')}"
+              <text x="${padL - 8}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" ${o.privado ? 'data-priv ' : ''}fill="${css('--faint')}"
                 font-size="10.5" font-family="${css('--mono')}">${o.formato ? o.formato(v) : u.fmt(v, 0)}</text>`;
     }).join('');
 
-    const passo = Math.max(1, Math.ceil(pontos.length / 8));
-    const rotulos = pontos.map((p, i) => (i % passo === 0 || i === pontos.length - 1)
+    const passo = Math.max(1, Math.ceil(pontos.length / Math.min(8, W / 62)));
+    const fim = pontos.length - 1;
+    const rotulos = pontos.map((p, i) => (i === fim || (i % passo === 0 && fim - i >= Math.max(passo * .8, o.largura ? 62 / ((W - padL) / fim) : 0)))
       ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="${css('--faint')}"
            font-size="10.5" font-family="${css('--mono')}">${u.esc(p.rotulo)}</text>` : '').join('');
 
@@ -183,6 +185,58 @@
       </svg>
       <span class="small">${u.esc(legenda)}</span>
     </div>`;
+  };
+
+  /**
+   * Radar com o valor escrito em cada ponta. Serve para 3 a 6 partes de uma
+   * só nota, todas de 0 a 100.
+   * @param {Array} partes — [{ rotulo, valor, dica }]
+   */
+  charts.radar = function (partes, legenda) {
+    const W = 280, H = 208, X = 140, Y = 102, R = 66, n = partes.length;
+    const em = (i, f) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [X + Math.cos(a) * R * f, Y + Math.sin(a) * R * f]; };
+    const forma = (f) => partes.map((p, i) => em(i, f(p)).map((v) => v.toFixed(1)).join(',')).join(' ');
+    const ancora = (x) => (Math.abs(x - X) < 4 ? 'middle' : x > X ? 'start' : 'end');
+    return `<div class="radar"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${u.esc(legenda)}: ${
+        u.esc(partes.map((p) => `${p.rotulo} ${Math.round(p.valor)}`).join(', '))}">
+      ${[.25, .5, .75, 1].map((f) => `<polygon class="r-grelha" points="${forma(() => f)}"/>`).join('')}
+      ${partes.map((p, i) => { const [x, y] = em(i, 1); return `<line class="r-grelha" x1="${X}" y1="${Y}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('')}
+      <g class="r-area" style="transform-origin:${X}px ${Y}px"><polygon points="${forma((p) => Math.max(2, u.clamp(p.valor, 0, 100)) / 100)}"/>
+        ${partes.map((p, i) => { const [x, y] = em(i, Math.max(2, u.clamp(p.valor, 0, 100)) / 100); return `<circle class="r-ponto" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`; }).join('')}</g>
+      ${partes.map((p, i) => {
+        const [x, y] = em(i, 1.17), cima = y < Y - 20, baixo = y > Y + 20;
+        const yy = cima ? y - 12 : baixo ? y + 10 : y - 2;
+        return `<g data-dica="${u.esc(p.dica || '')}"><rect x="${(ancora(x) === 'middle' ? x - 40 : x > X ? x - 6 : x - 64).toFixed(1)}" y="${(yy - 14).toFixed(1)}" width="${ancora(x) === 'middle' ? 80 : 70}" height="34" fill="transparent"/>
+          <text class="r-nome" x="${x.toFixed(1)}" y="${yy.toFixed(1)}" text-anchor="${ancora(x)}">${u.esc(p.rotulo)}</text>
+          <text class="r-valor" x="${x.toFixed(1)}" y="${(yy + 15).toFixed(1)}" text-anchor="${ancora(x)}">${Math.round(p.valor)}</text></g>`;
+      }).join('')}
+    </svg></div>`;
+  };
+
+  /**
+   * Colunas por dia a partir de uma linha de zero: ganho para cima, perda para
+   * baixo. O valor só se escreve na melhor e na pior; as outras têm dica.
+   * @param {Array} dias — [{ rotulo, valor, texto, hoje }]
+   */
+  charts.colunas = function (dias, legenda) {
+    const W = 280, H = 132, topo = 18, fundo = 34, passo = W / dias.length, L = Math.min(22, passo * .56);
+    const max = Math.max(0, ...dias.map((d) => d.valor)), min = Math.min(0, ...dias.map((d) => d.valor));
+    const alto = H - topo - fundo - (min < 0 ? 12 : 0), escala = alto / ((max - min) || 1), zero = topo + max * escala + (max || min ? 0 : alto);
+    const coluna = (x, v) => {
+      const h = Math.max(3, Math.abs(v) * escala), r = Math.min(4, h), s = v >= 0 ? -1 : 1, y = zero + s * h;
+      return `M${x} ${zero} V${(y - s * r).toFixed(1)} Q${x} ${y.toFixed(1)} ${(x + r).toFixed(1)} ${y.toFixed(1)} H${(x + L - r).toFixed(1)} Q${(x + L).toFixed(1)} ${y.toFixed(1)} ${(x + L).toFixed(1)} ${(y - s * r).toFixed(1)} V${zero} Z`;
+    };
+    return `<div class="colunas-g"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${u.esc(legenda)}">
+      <line class="r-grelha" x1="0" x2="${W}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}"/>
+      ${dias.map((d, i) => {
+        const x = +(i * passo + (passo - L) / 2).toFixed(1), meio = (x + L / 2).toFixed(1);
+        const escrever = d.valor && (d.valor === max || d.valor === min);
+        return `<g data-dica="${u.esc(d.texto)}" data-dica-priv><rect x="${(i * passo).toFixed(1)}" y="0" width="${passo.toFixed(1)}" height="${H}" fill="transparent"/>
+          ${d.valor ? `<path class="c-col ${d.valor > 0 ? 'win' : 'loss'}" style="transform-origin:0 ${zero.toFixed(1)}px" d="${coluna(x, d.valor)}"/>` : ''}
+          ${escrever ? `<text class="c-val" data-priv x="${meio}" y="${(d.valor > 0 ? zero - d.valor * escala - 6 : zero - d.valor * escala + 14).toFixed(1)}" text-anchor="middle">${u.R(d.valor)}</text>` : ''}
+          <text class="c-dia ${d.hoje ? 'hoje' : ''}" x="${meio}" y="${H - 4}" text-anchor="middle">${u.esc(d.rotulo)}</text></g>`;
+      }).join('')}
+    </svg></div>`;
   };
 
   /** Barras horizontais simples — usado nas estatísticas de backtesting. */

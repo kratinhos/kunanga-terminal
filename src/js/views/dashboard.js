@@ -80,35 +80,89 @@
     </section>`;
   }
 
+  /** O que os últimos 30 dias dizem, e se é mais ou menos do que antes deles. */
+  function trinta(rec, valor, formato, passo, unidade) {
+    const { dentro, antes } = rec, v = valor(dentro), a = valor(antes);
+    if (dentro.n < 3 || v == null) return `<p class="ab-30">30 dias: ${dentro.n ? u.plural(dentro.n, 'operação', 'operações') : 'sem operações'}</p>`;
+    if (antes.n < 3 || a == null) return `<p class="ab-30">30 dias: <b>${formato(v)}</b></p>`;
+    const d = v - a, igual = Math.abs(d) < passo;
+    return `<p class="ab-30">30 dias: <b>${formato(v)}</b>
+      <span class="${igual ? '' : d > 0 ? 'win' : 'loss'}" title="Comparado com as operações anteriores">${igual ? 'igual a antes'
+        : `${d > 0 ? '↑' : '↓'} ${u.fmt(Math.abs(d), unidade ? 0 : 2)}${unidade || ''}`}</span></p>`;
+  }
+
   /** O topo do painel: o resultado em grande e os três números que o explicam. */
-  function abertura(m, res, nv) {
+  function abertura(res, nv) {
     if (!res.n) return comecar();
-    const ganhos = res.lista.filter((t) => (t.r || 0) > 0), perdas = res.lista.filter((t) => (t.r || 0) < 0);
-    const acerto = Math.round(ganhos.length / res.n * 100);
-    const g = u.media(ganhos, (t) => t.r), p = Math.abs(u.media(perdas, (t) => t.r));
-    const maior = Math.max(g, p) || 1, C = 2 * Math.PI * 30;
-    const dias = Array.from({ length: 14 }, (_, i) => st.atividade(u.diasAtras(13 - i)).ativo);
+    const rec = KA.insights.recente(res.lista), T = rec.total;
+    const maior = Math.max(T.ganho, T.perda) || 1, C = 2 * Math.PI * 30, acerto = Math.round(T.acerto);
+    const temColunas = KA.colunas.existe(), temAnalise = KA.app.menu().some((x) => x.id === 'analise');
+    const vezes = (v) => (v == null ? '—' : u.fmt(v, 2));
     return `<section class="abertura">
       <p class="ab-rot">Resultado acumulado${ui.info('Soma de todas as operações em múltiplos de risco (R). 1R é o que arriscas por operação. Pensar em R, e não em kwanzas, mantém a cabeça no processo.'
         + (res.fonte === 'conta' ? ' Com a conta ligada, usa os números que a conta confirmou, os mesmos da Análise e das Contas.' : ''))}</p>
-      <div class="ab-num ${res.rTotal >= 0 ? 'win' : 'loss'}" data-conta>${u.R(res.rTotal)}</div>
-      <p class="ab-sub">${u.plural(res.n, 'operação', 'operações')} · ${u.R(res.expectativa)} por operação${res.fonte === 'conta' ? ' · pela conta' : ''} · nível ${u.esc(nv.nome)}</p>
-      <p class="ab-msg">${u.esc(mensagem(m))}</p>
+      <div class="ab-num ${res.rTotal >= 0 ? 'win' : 'loss'}" data-conta data-priv>${u.R(res.rTotal)}</div>
+      <p class="ab-sub"><b class="win">${T.ganhos}</b> com ganho · <b class="loss">${T.perdas}</b> com perda${res.fonte === 'conta' ? ' · pela conta' : ''} · nível ${u.esc(nv.nome)}${temColunas
+        ? ` · <button class="lig" data-plano>${KA.dia.temPlano(KA.dia.de()) ? 'Ver o plano de hoje' : 'Escrever o plano de hoje'}</button>` : ''}</p>
     </section>
+    <div class="ab-barra"><h3>Desempenho</h3>${temAnalise ? '<button class="lig" data-ir="analise">Análise completa</button>' : ''}
+      <button class="btn sm ghost push" data-oculto data-oculto-rot>${KA.colunas.rotuloOculto()}</button></div>
     <div class="ab-tres">
+      <article class="ab-cartao"><h3>Ganho por perda${ui.info('Quantas vezes o ganho médio é maior do que a perda média. O fator de lucro divide tudo o que ganhaste por tudo o que perdeste: acima de 1, o conjunto dá lucro.')}</h3>
+        <div class="ab-linha"><div><div class="val" data-conta>${vezes(T.rr)}</div><p>ganho médio a dividir pela perda média</p></div></div>
+        <div class="ab-pe"><span>Fator de lucro <b>${vezes(T.fator)}</b></span>${trinta(rec, (x) => x.rr, (v) => u.fmt(v, 2), .01)}</div></article>
       <article class="ab-cartao"><h3>Taxa de acerto${ui.info('Percentagem de operações fechadas com resultado positivo. Sozinha não diz se ganhas: lê-a com o ganho e a perda médios.')}</h3>
         <div class="ab-linha"><svg class="ab-anel" viewBox="0 0 76 76" aria-hidden="true">
             <circle cx="38" cy="38" r="30" fill="none" stroke="var(--panel-3)" stroke-width="8"/>
             <circle cx="38" cy="38" r="30" fill="none" stroke="var(--brand-lt)" stroke-width="8" stroke-linecap="round"
               stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - acerto / 100)).toFixed(1)}" transform="rotate(-90 38 38)"/></svg>
-          <div><div class="val" data-conta>${acerto}%</div><p>${ganhos.length} de ${res.n} com ganho</p></div></div></article>
+          <div><div class="val" data-conta>${acerto}%</div><p>${T.ganhos} de ${res.n} com ganho</p></div></div>
+        <div class="ab-pe"><span>${u.plural(res.n, 'operação', 'operações')}</span>${trinta(rec, (x) => x.acerto, (v) => Math.round(v) + '%', .5, ' pontos')}</div></article>
       <article class="ab-cartao"><h3>Ganho e perda médios${ui.info('Quanto ganhas, em média, quando ganhas, e quanto perdes quando perdes. Perdas acima de 1R querem dizer que o stop não foi respeitado.')}</h3>
         <div class="ab-barras">
-          <div><span class="bar win"><i style="width:${(g / maior * 100).toFixed(1)}%"></i></span><b>${u.R(g)}</b></div>
-          <div><span class="bar loss"><i style="width:${(p / maior * 100).toFixed(1)}%"></i></span><b>${u.R(-p)}</b></div></div></article>
-      <article class="ab-cartao"><h3>Prática${ui.info('Dias seguidos com estudo, backtesting ou operações. As faixas são os últimos 14 dias.')}</h3>
-        <div class="ab-linha"><div><div class="val" data-conta>${m.streakEstudo}</div><p>${m.streakEstudo === 1 ? 'dia seguido' : 'dias seguidos'}</p></div>
-          <div class="ab-dias" aria-hidden="true">${dias.map((d, i) => `<i class="${d ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div></div></article>
+          <div><span class="bar win"><i style="width:${(T.ganho / maior * 100).toFixed(1)}%"></i></span><b data-priv>${u.R(T.ganho)}</b></div>
+          <div><span class="bar loss"><i style="width:${(T.perda / maior * 100).toFixed(1)}%"></i></span><b data-priv>${u.R(-T.perda)}</b></div></div>
+        <div class="ab-pe"><span><b data-priv>${u.R(res.expectativa)}</b> por operação</span></div></article>
+    </div>`;
+  }
+
+  /** A curva, a semana e a nota, lado a lado. */
+  function resumo(m, res) {
+    if (!res.n) return '';
+    const sem = semanas(10, res.lista);
+    // A curva parte do que já estava acumulado antes destas semanas,
+    // para acabar exatamente no total do topo (e não num número mais pequeno).
+    const naJanela = u.soma(sem, (x) => x.r);
+    let acc = res.rTotal - naJanela;
+    const curva = sem.map((x) => { acc += x.r; return { rotulo: x.rotulo, valor: acc }; });
+
+    const hoje = new Date(), seg = (hoje.getDay() + 6) % 7;
+    const dias = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((rotulo, i) => {
+      const data = u.diasAtras(seg - i), ops = res.lista.filter((t) => t.data === data), valor = u.soma(ops, (t) => t.r || 0);
+      return { rotulo, valor: Math.round(valor * 100) / 100, ops, hoje: i === seg,
+        texto: `${u.dataCurta(data)}: ${ops.length ? `${u.R(valor)} em ${u.plural(ops.length, 'operação', 'operações')}` : i > seg ? 'ainda não chegou' : 'sem operações'}` };
+    });
+    const daSemana = dias.flatMap((d) => d.ops), ganhas = daSemana.filter((t) => (t.r || 0) > 0).length;
+    const pratica = Array.from({ length: 14 }, (_, i) => st.atividade(u.diasAtras(13 - i)).ativo);
+
+    /* Três blocos lado a lado só onde cabem (a mesma conta do css/moldura.css). */
+    const vista = u.$('#view'), folga = vista ? parseFloat(getComputedStyle(vista).paddingLeft) * 2 : 0;
+    const espaco = (vista && vista.clientWidth || 728) - folga;
+    const largura = Math.round(espaco > 780 ? (espaco - 56) * 1.3 / 3.3 : espaco);
+
+    const n = KA.insights.nota(res.lista, st.desempenho(res.lista), m);
+    const CURTO = ['Disciplina', 'Registo', 'Rotina', 'Plano'];
+    const PORQUE = ['Pontos da checklist cumpridos antes de entrar.', 'Operações com capturas e com a lição escrita.', 'Dias com atividade nos últimos 30.', 'Operações que seguiram o plano.'];
+    return `<div class="ab-fila mt-4">
+      <section class="ab-bloco ab-curva"><div class="ab-cab"><h3>Evolução</h3><span><b data-priv class="${naJanela >= 0 ? 'win' : 'loss'}">${u.R(naJanela)}</b> em ${sem.length} semanas</span></div>
+        ${KA.charts.area(curva, { altura: 230, largura, privado: true, legenda: 'R acumulado por semana', formato: (v) => u.fmt(v, 0) + 'R',
+          cor: res.rTotal >= 0 ? null : getComputedStyle(document.documentElement).getPropertyValue('--loss').trim() })}</section>
+      <section class="ab-bloco"><div class="ab-cab"><h3>Esta semana</h3><span>${daSemana.length ? `${u.plural(daSemana.length, 'operação', 'operações')} · ${Math.round(ganhas / daSemana.length * 100)}% de acerto` : 'sem operações ainda'}</span></div>
+        ${KA.charts.colunas(dias, 'Resultado por dia desta semana, em R')}
+        <div class="ab-pratica"><span><b>${m.streakEstudo}</b> ${m.streakEstudo === 1 ? 'dia seguido' : 'dias seguidos'} de prática</span>
+          <div class="ab-dias" aria-hidden="true">${pratica.map((d, i) => `<i class="${d ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div></div></section>
+      <section class="ab-bloco"><div class="ab-cab"><h3>Nota do trader${ui.info('Mede como operas, e não quanto ganhas. Junta a disciplina na entrada (30%), o registo das operações (25%), a rotina de prática (25%) e a aderência ao plano (20%).')}</h3><span><b>${n.valor}</b> de 100 · ${n.letra}</span></div>
+        ${KA.charts.radar(n.partes.map((p, i) => ({ rotulo: CURTO[i], valor: p.valor, dica: PORQUE[i] })), 'Nota do trader')}</section>
     </div>`;
   }
 
@@ -146,7 +200,11 @@
         <div class="am">${u.esc(recado.autor)} · ${u.dataCurta(recado.data)}</div>
       </div>` : ''}
 
-      ${notifs.length ? `<section class="panel mb-3">
+      ${abertura(res, nv)}
+      ${resumo(m, res)}
+      <p class="ab-msg">${u.esc(mensagem(m))}</p>
+
+      ${notifs.length ? `<section class="panel mt-4">
         <div class="phead"><h3>Notificações</h3>
           ${porLer ? `<span class="tag b">${porLer} por ler</span>` : ''}
           <button class="btn sm ghost push" data-acao="lidas">Marcar como lidas</button></div>
@@ -177,7 +235,7 @@
           </div>
         </div>`;
 
-        return `<section class="panel mb-3">
+        return `<section class="panel mt-4">
           <div class="phead"><h3>Tarefas do mentor</h3>
             <span class="tag ${tf.atrasadas.length ? 'r' : tf.porFazer.length ? 'w' : 'g'}">
               ${tf.concluidas} de ${tf.dadas} feitas</span>
@@ -193,56 +251,10 @@
         </section>`;
       })()}
 
-      ${abertura(m, res, nv)}
 
       <div class="kpis k3 mt-4">${kpis}</div>
 
-      <section class="panel mt-4">
-        <div class="phead"><h3>Trader Diagnostics</h3><span class="tag b">15 perguntas</span></div>
-        <div class="pbody row">
-          <p class="small">Avalia a tua técnica, gestão de risco, psicologia e processo. Recebes a nota de cada pilar,
-            a dificuldade que mais pesa nos teus resultados e um plano de quatro semanas.</p>
-          <a class="btn sm pri push" href="https://www.kunangacourse.com/diagnostico" target="_blank" rel="noopener">Fazer o diagnóstico</a>
-        </div>
-      </section>
-
       <div class="grid g-main mt-4">
-        ${(() => {
-          const sem = semanas(10, res.lista);
-          // A curva parte do que já estava acumulado antes destas semanas,
-          // para acabar exatamente no total do cartão (e não num número mais pequeno).
-          const naJanela = u.soma(sem, (x) => x.r);
-          let acc = res.rTotal - naJanela;
-          const curva = sem.map((x) => { acc += x.r; return { rotulo: x.rotulo, valor: acc }; });
-          return ui.panel({
-            titulo: 'Resultado acumulado',
-            meta: `${u.R(res.rTotal)} · ${u.R(naJanela)} nas últimas ${sem.length} semanas`,
-            corpo: KA.charts.area(curva, {
-              cor: res.rTotal >= 0 ? null : getComputedStyle(document.documentElement).getPropertyValue('--loss').trim(),
-              legenda: 'R acumulado por semana',
-              formato: (v) => u.fmt(v, 0) + 'R'
-            }) + `<p class="small mt-3">Em múltiplos de risco. A forma da curva diz mais do que o número no fim.
-              Uma subida com quedas fundas é frágil, mesmo que acabe em positivo.</p>`
-          });
-        })()}
-        ${ui.panel({
-          titulo: 'Meta desta semana',
-          corpo: KA.charts.anel(m.meta, 'Média das três metas') + `
-            <div class="mt-4">
-              ${ui.meta({ nome: 'Horas de prática', feito: m.semana.horas, alvo: st.db.metas.horasSemana,
-                          pct: u.clamp(m.semana.horas / st.db.metas.horasSemana * 100, 0, 100),
-                          done: m.semana.horas >= st.db.metas.horasSemana, unidade: 'h' })}
-              ${ui.meta({ nome: 'Operações', feito: m.semana.trades, alvo: st.db.metas.tradesSemana,
-                          pct: u.clamp(m.semana.trades / st.db.metas.tradesSemana * 100, 0, 100),
-                          done: m.semana.trades >= st.db.metas.tradesSemana })}
-              ${ui.meta({ nome: 'Sessões de backtesting', feito: m.semana.sessoes, alvo: st.db.metas.sessoesSemana,
-                          pct: u.clamp(m.semana.sessoes / st.db.metas.sessoesSemana * 100, 0, 100),
-                          done: m.semana.sessoes >= st.db.metas.sessoesSemana })}
-            </div>`
-        })}
-      </div>
-
-      <div class="mt-4">
         ${(() => {
           const base = new Date();
           base.setDate(1);
@@ -278,6 +290,21 @@
             </div>`
           });
         })()}
+        ${ui.panel({
+          titulo: 'Meta desta semana',
+          corpo: KA.charts.anel(m.meta, 'Média das três metas') + `
+            <div class="mt-4">
+              ${ui.meta({ nome: 'Horas de prática', feito: m.semana.horas, alvo: st.db.metas.horasSemana,
+                          pct: u.clamp(m.semana.horas / st.db.metas.horasSemana * 100, 0, 100),
+                          done: m.semana.horas >= st.db.metas.horasSemana, unidade: 'h' })}
+              ${ui.meta({ nome: 'Operações', feito: m.semana.trades, alvo: st.db.metas.tradesSemana,
+                          pct: u.clamp(m.semana.trades / st.db.metas.tradesSemana * 100, 0, 100),
+                          done: m.semana.trades >= st.db.metas.tradesSemana })}
+              ${ui.meta({ nome: 'Sessões de backtesting', feito: m.semana.sessoes, alvo: st.db.metas.sessoesSemana,
+                          pct: u.clamp(m.semana.sessoes / st.db.metas.sessoesSemana * 100, 0, 100),
+                          done: m.semana.sessoes >= st.db.metas.sessoesSemana })}
+            </div>`
+        })}
       </div>
 
       <div class="mt-4">
@@ -292,7 +319,16 @@
               </span>
             </div>`
         })}
-      </div>`;
+      </div>
+
+      <section class="panel mt-4">
+        <div class="phead"><h3>Trader Diagnostics</h3><span class="tag b">15 perguntas</span></div>
+        <div class="pbody row">
+          <p class="small">Avalia a tua técnica, gestão de risco, psicologia e processo. Recebes a nota de cada pilar,
+            a dificuldade que mais pesa nos teus resultados e um plano de quatro semanas.</p>
+          <a class="btn sm pri push" href="https://www.kunangacourse.com/diagnostico" target="_blank" rel="noopener">Fazer o diagnóstico</a>
+        </div>
+      </section>`;
     },
 
     /** O aluno fecha uma tarefa e pode deixar uma nota ao mentor. */

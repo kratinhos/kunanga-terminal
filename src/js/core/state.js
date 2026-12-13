@@ -92,7 +92,7 @@
     tipo: 'aluno',     // 'aluno' faz o curso; 'trader' só usa a mesa de trabalho
     criado: u.hoje(),
     perfil: { nome: nome || 'Estudante', foto: null, entrada: u.hoje(), objetivo: '' },
-    ativos: [], modelos: [], trades: [], sessoes: [], dias: [], materiais: [],
+    ativos: [], modelos: [], trades: [], sessoes: [], dias: [], diario: [], contasTrading: [], materiais: [],
     metas: { horasSemana: 10, tradesSemana: 5, sessoesSemana: 3 },
     notas: [],         // feedback escrito pelo mentor
     username: '', ultimoAcesso: null,

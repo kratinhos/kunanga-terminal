@@ -18,7 +18,7 @@
   const SAIDA = 110, PASSO = 35, NITIDO = [{ opacity: 0, filter: 'blur(10px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }];
   const NUMEROS = '[data-conta], .kpi .val, .hero-num .v, .stat .v';
   /* Caixas que só arrumam: quem entra são os blocos lá dentro. */
-  const ARRUMA = '.grid, .kpis, .ab-tres, .view > div:only-child';
+  const ARRUMA = '.grid, .kpis, .ab-tres, .ab-fila, .view > div:only-child';
   const LINHAS = 'tbody tr, .timeline > li, .distr-l, .tarefa, .av-l';
   const UM_NUMERO = /^([^\d]*)(\d(?:[\d\s.]*\d)?)(?:,(\d+))?([^\d]*)$/;
 
@@ -84,6 +84,10 @@
           if (c.animate) c.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 1100 });
         });
       });
+      u.$$('.radar .r-area', raiz).forEach((g) => g.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 900, delay: 220, easing: SUAVE, fill: 'backwards' }));
+      u.$$('.c-col', raiz).forEach((c, i) => c.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }],
+        { duration: 520, delay: 200 + i * 45, easing: SUAVE, fill: 'backwards' }));
       u.$$('circle[stroke-dashoffset]', raiz).forEach((c) => {
         if (c.animate) c.animate([{ strokeDashoffset: c.getAttribute('stroke-dasharray') }, { strokeDashoffset: c.getAttribute('stroke-dashoffset') }],
           { duration: 1000, easing: SUAVE });
@@ -252,6 +256,13 @@
       });
     },
 
+    /** Onde fica a pastilha de um item: no menu de cima anda para o lado, no da esquerda para baixo. */
+    lugar(b) {
+      const deitado = u.$('#shell').classList.contains('tres') && matchMedia('(min-width: 861px)').matches;
+      return { height: b.offsetHeight + 'px', width: deitado ? b.offsetWidth + 'px' : '',
+        transform: `translate(${deitado ? b.offsetLeft : 0}px, ${b.offsetTop}px)` };
+    },
+
     /** A pastilha que segue o rato no menu. */
     ligarMenu() {
       const lista = u.$('#navlist');
@@ -267,8 +278,7 @@
         }
         /* Ao entrar no menu aparece já no sítio; de uma linha para a outra desliza. */
         if (!m.classList.contains('on')) { m.style.transition = 'opacity .16s'; } else { m.style.transition = ''; }
-        m.style.height = b.offsetHeight + 'px';
-        m.style.transform = `translateY(${b.offsetTop}px)`;
+        Object.assign(m.style, this.lugar(b));
         void m.offsetWidth;
         m.classList.add('on');
       });
@@ -276,6 +286,30 @@
         const m = lista.querySelector('.nav-rato');
         if (m) m.classList.remove('on');
       });
+    },
+
+    /** Uma coluna que aparece pela primeira vez: os blocos entram e os números contam. */
+    coluna(el) {
+      if (this.calmo()) return;
+      [...el.querySelectorAll('.col-corpo > *, .col-pe')].forEach((b, i) => b.animate(
+        [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 320, delay: 120 + Math.min(i, 8) * 45, easing: SUAVE, fill: 'backwards' }));
+      u.$$('[data-conta]', el).forEach((x) => this.contar(x, 1100));
+    },
+
+    /** Um menu cai do botão: abre do canto e as opções seguem-no. */
+    cair(el, deBaixo) {
+      if (this.calmo()) return;
+      const s = deBaixo ? 1 : -1;
+      el.animate([{ opacity: 0, transform: `translateY(${s * 8}px) scale(.97)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: SUAVE });
+      [...el.children].forEach((x, i) => x.animate([{ opacity: 0, transform: `translateY(${s * 5}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 220, delay: 30 + i * 22, easing: SUAVE, fill: 'backwards' }));
+    },
+
+    recolher(el) {
+      if (this.calmo()) { el.remove(); return; }
+      el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-4px) scale(.985)' }], { duration: 130, easing: 'ease-in', fill: 'forwards' })
+        .finished.catch(() => {}).then(() => el.remove());
     },
 
     /**
@@ -295,8 +329,8 @@
       f.scrollTop = topo;
       if (meio) meio.scrollTop = desceu;
       folha.style.animation = 'none';
-      folha.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
-      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: 'ease-in', fill: 'forwards' })
+      folha.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(44px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 230, easing: 'ease-in', fill: 'forwards' })
         .finished.catch(() => {}).then(() => f.remove());
     },
 
@@ -304,9 +338,9 @@
     marcarMenu() {
       const lista = u.$('#navlist');
       if (!lista) return;
-      const ativo = lista.querySelector('.nav.on');
+      const ativo = u.$$('.nav.on', lista).find((b) => b.offsetHeight);
       let m = lista.querySelector('.nav-marca');
-      if (!ativo || !ativo.offsetHeight) { if (m) m.style.opacity = 0; return; }
+      if (!ativo) { if (m) m.style.opacity = 0; return; }
       const novo = !m;
       if (novo) {
         m = document.createElement('i');
@@ -315,11 +349,9 @@
         m.style.transition = 'none';
         lista.prepend(m);
       }
-      const altura = ativo.offsetHeight + 'px', lugar = `translateY(${ativo.offsetTop}px)`;
-      if (m.style.height === altura && m.style.transform === lugar && m.style.opacity === '1') return;
-      m.style.opacity = 1;
-      m.style.height = altura;
-      m.style.transform = lugar;
+      const la = this.lugar(ativo);
+      if (m.style.opacity === '1' && Object.keys(la).every((k) => m.style[k] === la[k])) return;
+      Object.assign(m.style, la, { opacity: 1 });
       if (novo) { void m.offsetWidth; m.style.transition = ''; }
     }
   };

@@ -17,12 +17,12 @@
     { id: 'dashboard',   nome: 'Dashboard',        icone: 'dashboard', tecla: '1' },
     { id: 'percurso',    nome: 'Percurso',         icone: 'mapa',      tecla: '8' },
     { id: 'agenda',      nome: 'Agenda',           icone: 'calendar',  tecla: '9' },
-    { id: 'journal',     nome: 'Trading Journal',  icone: 'journal',   tecla: '2', recurso: 'journal' },
+    { id: 'journal',     nome: 'Trading Journal',  curto: 'Journal', icone: 'journal',   tecla: '2', recurso: 'journal' },
     { id: 'contas',      nome: 'Contas',           icone: 'cofre',     tecla: '',  recurso: 'journal' },
     { id: 'ligar',       nome: 'Ligar conta',      icone: 'ligar',     tecla: '',  recurso: 'journal', oculto: true },
     { id: 'backtesting', nome: 'Backtesting',      icone: 'backtest',  tecla: '3', recurso: 'backtest' },
     { id: 'analise',     nome: 'Análise',          icone: 'insight',   tecla: '4', recurso: 'analise' },
-    { id: 'modelos',     nome: 'Modelos e Ativos', icone: 'target',    tecla: '5', recurso: 'modelos' },
+    { id: 'modelos',     nome: 'Modelos e Ativos', curto: 'Modelos', icone: 'target',    tecla: '5', recurso: 'modelos' },
     { id: 'biblioteca',  nome: 'Biblioteca',       icone: 'library',   tecla: '6', recurso: 'pdfs' },
     { id: 'perfil',      nome: 'Perfil',           icone: 'user',      tecla: '7' },
     { id: 'pagamentos',  nome: 'Pagamentos',       icone: 'carteira',  tecla: '0', nuvem: true }
@@ -33,12 +33,12 @@
      assistir. Fica-lhe a mesa de trabalho, que é todo o objetivo da conta. */
   const MENU_TRADER = [
     { id: 'dashboard',   nome: 'Painel',           icone: 'dashboard', tecla: '1' },
-    { id: 'journal',     nome: 'Trading Journal',  icone: 'journal',   tecla: '2', recurso: 'journal' },
+    { id: 'journal',     nome: 'Trading Journal',  curto: 'Journal', icone: 'journal',   tecla: '2', recurso: 'journal' },
     { id: 'contas',      nome: 'Contas',           icone: 'cofre',     tecla: '9', recurso: 'journal' },
     { id: 'ligar',       nome: 'Ligar conta',      icone: 'ligar',     tecla: '',  recurso: 'journal', oculto: true },
     { id: 'backtesting', nome: 'Backtesting',      icone: 'backtest',  tecla: '3', recurso: 'backtest' },
     { id: 'analise',     nome: 'Análise',          icone: 'insight',   tecla: '4', recurso: 'analise' },
-    { id: 'modelos',     nome: 'Modelos e Ativos', icone: 'target',    tecla: '5', recurso: 'modelos' },
+    { id: 'modelos',     nome: 'Modelos e Ativos', curto: 'Modelos', icone: 'target',    tecla: '5', recurso: 'modelos' },
     { id: 'perfil',      nome: 'Perfil',           icone: 'user',      tecla: '6' },
     { id: 'planos',      nome: 'Planos',           icone: 'selo',      tecla: '8', nuvem: true },
     { id: 'pagamentos',  nome: 'Pagamentos',       icone: 'carteira',  tecla: '7', nuvem: true }
@@ -196,13 +196,17 @@
     /* --- Navegação -------------------------------------------------------- */
     pintarMenu() {
       /* As vistas ocultas abrem-se de dentro de outra (Ligar conta, a partir de Contas). */
+      /* Com as três colunas o menu vive em cima: nomes curtos, e o que é da conta vai para o menu do nome. */
+      const cima = KA.colunas.existe();
       u.$('#navlist').innerHTML = this.menu().filter((m) => !m.oculto).map((m) => `
-        <button class="nav" data-ir="${m.id}">
-          ${u.icon(m.icone)}<span>${u.esc(m.nome)}</span><span class="k">${m.tecla || ''}</span>
-        </button>`).join('') + (st.root.sessao.papel === 'aluno' && !st.root.sessao.bloqueado
+        <button class="nav${cima && KA.colunas.DA_CONTA.includes(m.id) ? ' da-conta' : ''}" data-ir="${m.id}">
+          ${u.icon(m.icone)}<span>${u.esc(cima && m.curto || m.nome)}</span><span class="k">${m.tecla || ''}</span>
+        </button>`).join('') + (cima ? `<button class="nav fora" data-mais aria-haspopup="menu" aria-expanded="false">${u.icon('reticencias')}<span>Mais</span></button>` : '') + (st.root.sessao.papel === 'aluno' && !st.root.sessao.bloqueado
         ? `<button class="nav guia-nav" data-guia>${u.icon('mapa')}<span>Guia do terminal</span></button>` : '')
         + `<button class="nav guia-nav" data-instalar hidden>${u.icon('download')}<span>Instalar aplicação</span></button>`;
       if (KA.instalar) KA.instalar.pintar();
+      this.pintarRodape();
+      KA.colunas.arrumar();
     },
 
     ir(id) {
@@ -218,8 +222,10 @@
       location.hash = '#/' + id;
       const noMenu = id === 'ligar' ? 'contas' : id;
       u.$$('#navlist .nav').forEach((b) => b.classList.toggle('on', b.dataset.ir === noMenu));
+      KA.colunas.marcarFora();
       u.$('#rail').classList.remove('open');
       u.$('#railscrim').classList.remove('on');
+      KA.colunas.fecharGavetas();
       KA.movimento.marcarMenu();
       /* A secção antiga apaga-se e só depois se desenha a nova. O menu já
          respondeu ao clique. Se entretanto alguém redesenhar (a nuvem que
@@ -302,6 +308,7 @@
       KA.imagens.pintar(el);   // <img data-ref> → imagem real
 
       this.pintarRodape();
+      KA.colunas.pintar();
       const nb = u.$('#nuvemBtn');
       if (nb) nb.innerHTML = KA.nuvemUI.botao();
       KA.tema.pintarBotoes();
@@ -388,17 +395,25 @@
         ? `<img class="ava" src="${u.src(p.foto)}" alt="">`
         : `<div class="ava">${u.esc((p.nome || 'E').trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase())}</div>`;
 
-      u.$('#railfoot').innerHTML = `${foto}
+      const quem = `${foto}
         <div class="who">
           <b>${u.esc(p.nome)}</b>
           <span>${u.esc(legenda)}</span>
-        </div>
+        </div>`;
+      const html = `${KA.colunas.existe()
+        ? `<button class="eu" data-menu-conta aria-haspopup="menu" aria-expanded="false" aria-label="A tua conta: ${u.esc(p.nome)}">${quem}
+            <svg class="seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`
+        : quem}
         <button class="sair" data-sair title="Sair" aria-label="Sair">${u.icon('sair', 15)}</button>`;
+      /* Só se mexe no botão quando muda: um menu aberto a partir dele perdia o dono. */
+      if (this._rodape !== html) { this._rodape = html; u.$('#railfoot').innerHTML = html; }
+      KA.colunas.marcarFora();
     },
 
     /* --- Eventos globais -------------------------------------------------- */
     ligarEventos() {
       KA.movimento.ligarMenu();
+      KA.colunas.iniciar();
       KA.movimento.ligarSeparadores();
       document.addEventListener('click', (e) => {
         if (e.target.closest('[data-voltar-turma]')) { this.voltarATurma(); return; }
@@ -427,12 +442,14 @@
       });
 
       u.$('#burger').addEventListener('click', () => {
+        KA.colunas.fecharGavetas();
         u.$('#rail').classList.toggle('open');
         u.$('#railscrim').classList.toggle('on');
       });
       u.$('#railscrim').addEventListener('click', () => {
         u.$('#rail').classList.remove('open');
         u.$('#railscrim').classList.remove('on');
+        KA.colunas.fecharGavetas();
       });
 
       window.addEventListener('hashchange', () => {
