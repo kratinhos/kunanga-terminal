@@ -3209,6 +3209,189 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
 .mais-linhas { display: flex; justify-content: center; padding: 14px; }
 
 </style>
+<style>
+/* === css/registo.css === */
+/* ==========================================================================
+   REGISTO: a janela de registar operação (ui/registo-ui.js) e o que dela
+   aparece no journal, os rascunhos e os dias sem operar.
+   ========================================================================== */
+
+/* --- A janela ------------------------------------------------------------- */
+.sheet.registo {
+  width: min(980px, 100%); height: calc(100dvh - 80px); max-height: 900px; display: flex; flex-direction: column; border-radius: 20px;
+}
+.registo .shead { align-items: center; padding: 18px 22px 16px; }
+.registo .shead .eyebrow { display: block; margin-bottom: 3px; }
+.registo .shead .btn { margin-left: auto; gap: 7px; }
+.registo .shead .btn:not([hidden]) + .x { margin-left: 4px; }
+.registo .sbody { flex: 1; min-height: 0; max-height: none; padding: 18px 22px 26px; scrollbar-gutter: stable; }
+.registo .sfoot { padding: 14px 22px; }
+.rg-estado { margin-left: auto; font-size: 12.5px; color: var(--faint); }
+.registo .sfoot .err:not(:empty) + .rg-estado { display: none; }
+
+.rg { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.rg [hidden] { display: none !important; }
+.rg-dir { position: sticky; top: 0; }
+.rg[data-modo="basico"] .rg-av { display: none; }
+.rg-abas { margin-bottom: 14px; }
+[data-area] { display: grid; gap: 12px; }
+
+.rg-cartao { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.rg-cartao h4 { display: flex; justify-content: space-between; align-items: baseline; font-size: 14.5px; font-weight: 650; letter-spacing: -.015em; margin-bottom: 14px; }
+.rg-cartao h4 span { font-size: 12px; font-weight: 500; color: var(--faint); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.rg-cartao .fgroup { margin-bottom: 14px; min-width: 0; }
+.rg-cartao > :last-child, .rg-cartao > :last-child > .fgroup:last-child, .rg-fecho > div > :last-child, .rg-av > .fgroup:last-child { margin-bottom: 0; }
+.rg-cartao .inp { background: var(--panel); }
+.rg-cartao .num .inp, .rg-cartao .inp[type="date"], .rg-cartao .inp[type="time"] { font-variant-numeric: tabular-nums; }
+.rg-cartao .calc { background: none; margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
+.rg-cartao .small { margin-top: 8px; line-height: 1.5; }
+.rg .three, .rg .two, .rg-linha { gap: 10px; }
+.rg-cartao > .small + .rg-av { margin-top: 16px; }
+.rg-fecho .rg-av { margin-bottom: 16px; }
+.rg-linha { display: grid; grid-template-columns: 1.1fr 1.1fr .9fr; }
+.rg-linha .inp { padding-inline: 11px; }
+#rg-ativo { text-transform: uppercase; } #rg-ativo::placeholder { text-transform: none; }
+.rg .mal { border-color: var(--loss) !important; box-shadow: 0 0 0 3px var(--loss-soft); border-radius: var(--r-sm); }
+
+/* Grupos que ocupam a largura toda, com as partes iguais. */
+.seg.cheio { display: flex; background: var(--panel); }
+.seg.cheio button { flex: 1; min-width: 0; padding: 9px 8px; white-space: nowrap; text-align: center; }
+.rg-abas.seg.cheio { background: var(--panel-2); border-radius: 12px; padding: 4px; }
+.rg-abas.seg.cheio button { padding: 10px 8px; border-radius: 9px; }
+.rg-abas .desliza { border-radius: 9px; }
+
+/* Compra e Venda, com a cor de cada uma. */
+.seg.rg-sentido { margin-bottom: 14px; }
+.seg.rg-sentido button { padding: 12px 8px; font-size: 14.5px; font-weight: 600; border-radius: var(--r-xs); }
+.rg-sentido i:not(.desliza) { font-style: normal; margin-right: 7px; }
+.rg-sentido { --tom: var(--win); --tom-fundo: var(--win-soft); }
+.rg-sentido:has([data-v="Venda"].on) { --tom: var(--loss); --tom-fundo: var(--loss-soft); }
+.seg.rg-sentido button.on { color: var(--tom); background: var(--tom-fundo); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tom) 45%, transparent); }
+.seg.rg-sentido .desliza { background: var(--tom-fundo); }
+.seg.rg-sentido.a-deslizar button.on { background: none; box-shadow: none; }
+
+.rg-aviso { font-size: 12.5px; line-height: 1.5; color: var(--mute); padding: 9px 12px; border-radius: var(--r-sm); background: var(--brand-soft); margin-bottom: 14px; }
+.rg-aviso.contra { color: var(--warn); background: var(--warn-soft); }
+
+/* --- Pastilhas ------------------------------------------------------------ */
+.rg-pils { display: flex; flex-wrap: wrap; gap: 6px; }
+.rg-pils button {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 500; color: var(--mute);
+  background: var(--panel); border: 1px solid var(--edge); transition: background-color .18s, border-color .18s, color .18s, transform .12s var(--ease);
+}
+.rg-pils button:hover { color: var(--ink); border-color: var(--faint); }
+.rg-pils button:active { transform: scale(.96); }
+.rg-pils button.on { color: var(--brand-lt); border-color: var(--brand-lt); background: var(--brand-soft); }
+.rg-pils button.neg.on { color: var(--loss); border-color: var(--loss); background: var(--loss-soft); }
+.rg-emo + .rg-emo { margin-top: 12px; }
+.rg-emo > small { display: block; font-size: 12px; color: var(--faint); margin-bottom: 7px; }
+
+/* A escolha de conta usa as pastilhas; a lista e o formulário de conta nova são os de sempre. */
+.rg-conta { margin-bottom: 14px; }
+.rg-conta .conta-escolha { margin: 0; }
+.rg-conta .conta-escolha > label, .rg-conta .conta-escolha > select { display: none; }
+.rg-conta .conta-nova { margin-top: 12px; }
+
+.rg-checks { display: grid; gap: 2px; margin: 0 -8px; }
+.rg-checks .check { padding: 8px; }
+.rg-checks .check:hover { background: var(--panel-3); }
+.rg-cartao input[type="range"] { margin-top: 6px; }
+.rg-cartao label b { color: var(--ink); font-weight: 600; }
+
+/* O fecho abre por baixo da pergunta. */
+.rg-fecho { display: grid; grid-template-rows: 0fr; opacity: 0; margin: 0 -4px; transition: grid-template-rows .32s var(--ease), opacity .22s; }
+.rg-fecho.aberto { grid-template-rows: 1fr; opacity: 1; }
+.rg-fecho > div { overflow: hidden; min-height: 0; padding: 0 4px; transition: padding .32s var(--ease); }
+.rg-fecho.aberto > div { padding: 16px 4px 4px; }
+
+/* --- Imagens -------------------------------------------------------------- */
+.rg-fases { margin-bottom: 4px; }
+.rg-fases .seg button { font-size: 12.5px; padding-inline: 4px; }
+.rg-fases button.tem::after { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; margin: 0 0 2px 5px; background: var(--win); }
+.rg-fases button.on.tem::after { background: #fff; }
+.rg-zona {
+  display: grid; place-content: center; justify-items: center; gap: 5px; min-height: 230px; margin-top: 12px; padding: 22px; text-align: center; cursor: pointer;
+  border: 1.5px dashed color-mix(in srgb, var(--faint) 55%, transparent); border-radius: 14px; background: var(--panel); color: var(--faint); font-size: 13px; line-height: 1.5;
+  transition: border-color .2s, background-color .2s, color .2s;
+}
+.rg-zona svg { margin-bottom: 6px; transition: transform .3s var(--ease); }
+.rg-zona b { color: var(--ink); font-size: 14.5px; font-weight: 600; }
+.rg-zona:hover, .rg-zona.over { border-color: var(--brand-lt); color: var(--brand-lt); }
+.rg-zona:hover svg, .rg-zona.over svg { transform: translateY(-4px); }
+.rg-zona.over { background: var(--brand-soft); }
+.rg-toque { display: none; } .rg-rato { display: contents; }
+@media (hover: none) and (pointer: coarse) { .rg-rato { display: none; } .rg-toque { display: contents; } }
+.rg-zona.a-carregar { opacity: .55; pointer-events: none; }
+.rg-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.rg-thumbs:empty { display: none; }
+.rg-thumbs .thumb { width: auto; height: auto; aspect-ratio: 16 / 10; border-radius: 10px; }
+.rg-thumbs .thumb button { top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 7px; }
+
+/* --- Dia sem operar ------------------------------------------------------- */
+.rg-ops { display: grid; gap: 8px; border-radius: 10px; }
+.rg-ops button {
+  display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge); color: var(--ink);
+  transition: border-color .18s, background-color .18s;
+}
+.rg-ops button:hover { border-color: var(--faint); }
+.rg-ops button.on { border-color: var(--brand-lt); background: var(--brand-soft); }
+.rg-ops b { font-size: 14px; font-weight: 600; }
+.rg-ops small { font-size: 12.5px; color: var(--mute); }
+
+.rg-retomado { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: space-between; font-size: 13px; color: var(--mute); padding: 10px 14px; margin-bottom: 14px; border-radius: 10px; background: var(--brand-soft); }
+
+/* --- No journal ----------------------------------------------------------- */
+.rascunhos { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 14px 16px; margin-bottom: var(--sp-4); border: 1px dashed var(--edge); border-radius: 14px; }
+.rascunhos h3 { font-size: 14px; font-weight: 650; }
+.rascunhos small, .sem-op small { font-size: 12.5px; color: var(--faint); }
+.rascunhos ul { list-style: none; width: 100%; display: grid; gap: 6px; margin-top: 6px; }
+.rascunhos li { display: flex; align-items: center; gap: 8px; }
+.rascunhos li span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.rascunhos li b { font-size: 13.5px; font-weight: 600; }
+
+.sem-op { margin-bottom: var(--sp-4); }
+.sem-op summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 14px 18px; cursor: pointer; list-style: none; }
+.sem-op summary::-webkit-details-marker { display: none; }
+.sem-op summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; align-self: center; border: solid var(--faint); border-width: 0 1.8px 1.8px 0; rotate: 45deg; transition: rotate .25s var(--ease); }
+.sem-op[open] summary::after { rotate: 225deg; }
+.sem-op h3 { font-size: 14px; font-weight: 650; }
+.sem-op summary i { display: inline-block; width: 14px; }
+.sem-op ul { list-style: none; border-top: 1px solid var(--line); max-height: 340px; overflow-y: auto; }
+.sem-op li { display: flex; align-items: center; gap: 12px; padding: 10px 18px; font-size: 13.5px; }
+.sem-op li + li { border-top: 1px solid var(--line); }
+.sem-op li > .num { flex: none; width: 62px; color: var(--mute); }
+.sem-op li > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.sem-op li b { font-weight: 600; }
+.sem-op li small { overflow-wrap: anywhere; }
+
+.cd-parado { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 12.5px; margin-top: 11px; }
+
+/* --- Ecrãs estreitos ------------------------------------------------------ */
+@media (max-width: 860px) {
+  .rg { grid-template-columns: minmax(0, 1fr); }
+  .rg-dir { position: static; }
+  .rg-zona { min-height: 130px; }
+}
+@media (max-width: 620px) {
+  #modal:has(> .registo) { padding: 14px 0 0; }
+  .sheet.registo { height: calc(100dvh - 14px); max-height: none; border-radius: 20px 20px 0 0; border-width: 1px 0 0; }
+  .registo .shead, .registo .sbody, .registo .sfoot { padding-inline: 16px; }
+  .registo .shead .btn { display: none; } .registo .shead .btn:not([hidden]) + .x { margin-left: auto; }
+  .rg .three, .rg .two { grid-template-columns: 1fr 1fr; }
+  .rg .two.rg-res { grid-template-columns: 1.6fr 1fr; }
+  .rg-abas.seg.cheio button { flex: 1 1 auto; }
+  .rg-linha { grid-template-columns: 1fr 1fr; } .rg-linha .fgroup:first-child { grid-column: 1 / -1; }
+  .rg .inp { font-size: 16px; }  /* abaixo disto o iPhone aproxima a página ao tocar no campo */
+  .registo .sfoot { flex-wrap: wrap; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .registo .sfoot .btn { flex: 1; justify-content: center; }
+  .registo .sfoot .err { order: -1; width: 100%; } .registo .sfoot .err:empty, .rg-estado { display: none; }
+  .modal-sai:has(> .registo) { padding: 14px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-fecho, .rg-fecho > div, .rg-zona svg, .sem-op summary::after { transition: none; }
+}
+
+</style>
 </head>
 
 <body>
@@ -4066,7 +4249,7 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
    trades[]  { id, aberta,
                -- entrada, gravada antes de haver resultado
                data, hora, ativo, direcao, modelo, janela, condicao,
-               contratos, precoEntrada, precoStop,
+               contratos, precoEntrada, precoStop, precoAlvo, motivo,
                checklist[], emocao, confianca,
                -- fecho, gravado depois
                precoSaida, r, usd, tempo, emocaoSaida, plano, licao,
@@ -10692,7 +10875,8 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
    O DIA: o plano antes do mercado, a checklist e a sessão.
 
    Vive na pasta do aluno (db.diario), um registo por dia:
-     { id: '2026-12-12', vies, niveis, regra, checks[], inicio, fim }
+     { id: '2026-12-12', vies, niveis, regra, checks[], inicio, fim,
+       semOperar: { como, motivos[], emocao, nota, imagens[] } }
    O `id` é a data. Com ele, dois aparelhos juntam os dias um do outro sem
    perder nenhum (core/sync.js, juntarPorId).
    ========================================================================== */
@@ -10702,8 +10886,19 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
   const u = KA.u, st = KA.state;
   const VIES = ['Alta', 'Baixa', 'Neutro'];
 
+  /* Um dia sem operações pode ser disciplina, medo ou descanso. São três
+     coisas diferentes e só quem lá esteve as distingue. */
+  const COMO = [
+    ['regras', 'Segui as regras', 'Não apareceu nada do meu plano e fiquei de fora.'],
+    ['perdido', 'Deixei passar', 'A entrada apareceu e eu não a fiz.'],
+    ['folga', 'Dia de folga', 'Não era dia de operar.']
+  ];
+  const MOTIVOS = ['Nenhuma entrada válida', 'Hesitei', 'Esperei e passou', 'Mercado lateral', 'Notícias',
+                   'Já tinha a meta cumprida', 'Fora da minha janela', 'Assunto pessoal'];
+
   const dia = {
-    VIES,
+    VIES, COMO, MOTIVOS,
+    como: (v) => (COMO.find(([id]) => id === v) || ['', 'Dia sem operar'])[1],
 
     lista(db) {
       db = db || st.db;
@@ -10723,6 +10918,20 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
       if (!this.lista().includes(d)) this.lista().push(d);
       st.guardar();
       return d;
+    },
+
+    /** Os dias sem operar, do mais recente para trás. Se depois se registou uma operação nesse dia, deixa de contar. */
+    semOperar() {
+      const comTrades = new Set(st.db.trades.map((t) => t.data));
+      return this.lista().filter((d) => d.semOperar && !comTrades.has(d.id)).sort((a, b) => b.id.localeCompare(a.id));
+    },
+
+    /* Fica a null em vez de sair do registo: sem marca nenhuma, o outro aparelho voltava a trazê-lo. */
+    apagarSemOperar(data) {
+      const d = this.de(data);
+      if (!d.semOperar) return;
+      st._libertarImagens({ fases: { dia: d.semOperar.imagens } });
+      this.guardar({ semOperar: null }, data);
     },
 
     temPlano: (d) => !!(d.vies || d.niveis || d.regra),
@@ -10757,6 +10966,197 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
   };
 
   KA.dia = dia;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/core/registo.js === */
+/* ==========================================================================
+   REGISTO: o que a janela de registar operação sabe, sem nada de ecrã.
+
+   A janela trabalha sobre um `estado` simples, em que cada campo é o que a
+   pessoa escreveu. Uma operação nova, uma que se corrige e um rascunho são o
+   mesmo estado, por isso abrem todos pelo mesmo caminho.
+
+   Os rascunhos ficam neste aparelho e numa pasta por aluno. Não seguem para a
+   nuvem: ainda não são registos.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, st = KA.state;
+  const PRECOS = ['entrada', 'stop', 'alvo', 'saida', 'usd', 'risco'];
+
+  /** Número escrito à portuguesa, ou null. */
+  const num = (v) => { const n = u.num(v == null ? '' : v); return isNaN(n) ? null : n; };
+  const dec = (n) => (n == null || n === '' ? '' : String(n).replace('.', ','));
+  const agora = () => { const d = new Date(); return [d.getHours(), d.getMinutes()].map((x) => String(x).padStart(2, '0')).join(':'); };
+  const copia = (o) => JSON.parse(JSON.stringify(o));
+
+  const registo = {
+    num,
+
+    /* --- Estados ----------------------------------------------------------- */
+    novo(o) {
+      const e = {
+        aba: 'operacao', modo: 'basico', fechada: false,
+        data: u.hoje(), hora: agora(), janela: '', janelaManual: false, conta: '',
+        ativo: '', direcao: 'Compra', contratos: '1', modelo: '', condicao: '',
+        entrada: '', stop: '', alvo: '', risco: '',
+        checks: KA.acesso.checklist(st.db).map(() => true), confianca: '', emocao: '', motivo: '',
+        saida: '', usd: '', res: 'ganho', r: '', plano: 'seguido', tempo: '', emocaoSaida: '', licao: '',
+        fases: KA.fasesVazias(),
+        dData: u.hoje(), dComo: '', dMotivos: [], dEmocao: '', dNota: '', dImagens: []
+      };
+      Object.assign(e, o);
+      e.janela = e.janela || this.janelaDaHora(e.data, e.hora);
+      return e;
+    },
+
+    /**
+     * O estado de uma operação que já existe. A que está por fechar abre no
+     * fecho, que é a única coisa que lhe falta.
+     */
+    deOperacao(t, o) {
+      const r = t.r || 0;
+      return this.novo(Object.assign({
+        fechada: true, data: t.data || u.hoje(), hora: t.hora || '', janela: t.janela || '', janelaManual: true, conta: t.contaId || '',
+        ativo: t.ativo || '', direcao: t.direcao || 'Compra', contratos: t.contratos == null ? '1' : String(t.contratos),
+        modelo: t.modelo || '', condicao: t.condicao || '',
+        entrada: dec(t.precoEntrada), stop: dec(t.precoStop), alvo: dec(t.precoAlvo), risco: dec(t.riscoPct),
+        checks: (t.checklist || []).map(Boolean), confianca: t.confianca == null ? '' : String(t.confianca),
+        emocao: t.emocao || '', motivo: t.motivo || '',
+        saida: dec(t.precoSaida), usd: dec(t.usd),
+        res: r < 0 ? 'perda' : r > 0 || t.aberta ? 'ganho' : 'nulo', r: t.aberta ? '' : dec(Number(Math.abs(r).toFixed(2))),
+        plano: t.plano || (t.aberta ? 'seguido' : ''), tempo: t.tempo == null ? '' : String(t.tempo),
+        emocaoSaida: t.emocaoSaida || '', licao: t.licao || '',
+        fases: Object.assign(KA.fasesVazias(), copia(t.fases || {}))
+      }, o));
+    },
+
+    deDia(d, o) {
+      const s = d.semOperar || {};
+      return this.novo(Object.assign({ aba: 'dia', dData: d.id, dComo: s.como || '', dMotivos: (s.motivos || []).slice(),
+        dEmocao: s.emocao || '', dNota: s.nota || '', dImagens: (s.imagens || []).slice() }, o));
+    },
+
+    /* --- Contas ------------------------------------------------------------ */
+    /**
+     * A janela do mercado a que pertence uma hora deste aparelho. Os limites
+     * contam-se em Nova Iorque, que é por onde as bolsas de futuros acertam o
+     * dia, e assim a mudança de hora de lá não baralha quem opera de Luanda.
+     */
+    janelaDaHora(data, hora) {
+      const d = new Date(`${data}T${hora || ''}`);
+      if (!hora || isNaN(d)) return '';
+      const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23' }).format(d));
+      return KA.JANELAS[h >= 18 || h < 2 ? 0 : h < 8 ? 1 : h < 12 ? 2 : 3];
+    },
+
+    /** Risco, R planeado e R do fecho. `erro` diz o que não bate certo. */
+    calcular(e) {
+      const en = num(e.entrada), s = num(e.stop), a = num(e.alvo), x = e.fechada ? num(e.saida) : null;
+      const sinal = e.direcao === 'Compra' ? 1 : -1, nome = sinal > 0 ? 'compra' : 'venda';
+      if (en == null || s == null) return { risco: null };
+      const risco = (en - s) * sinal;
+      if (risco <= 0) return { risco: null, erro: `O stop está do lado errado da entrada para uma ${nome}. Confirma os preços.` };
+      const c = { risco, planeado: null, movimento: null, r: null };
+      if (a != null) {
+        const ganho = (a - en) * sinal;
+        if (ganho <= 0) c.erro = `O alvo está do lado errado da entrada para uma ${nome}. Confirma os preços.`;
+        else c.planeado = ganho / risco;
+      }
+      if (x != null) { c.movimento = (x - en) * sinal; c.r = c.movimento / risco; }
+      return c;
+    },
+
+    /** O campo do R leva só o tamanho, porque num telemóvel falta a tecla de menos. */
+    rAssinado(e) {
+      if (e.res === 'nulo') return 0;
+      const n = num(e.r);
+      return n == null ? null : (e.res === 'perda' ? -1 : 1) * Math.abs(n);
+    },
+
+    /* --- Guardar ----------------------------------------------------------- */
+    /** O primeiro problema que impede de guardar, ou null. */
+    validar(e) {
+      if (e.aba === 'dia') {
+        if (!e.dData) return { campo: 'dData', texto: 'Escolhe o dia.' };
+        const n = st.db.trades.filter((t) => t.data === e.dData).length;
+        if (n) return { campo: 'dData', texto: `Nesse dia tens ${u.plural(n, 'operação registada', 'operações registadas')}. Escolhe outro dia.` };
+        return e.dComo ? null : { campo: 'dComo', texto: 'Diz como foi o dia.' };
+      }
+      if (!e.ativo.trim()) return { campo: 'ativo', texto: 'Indica o ativo.' };
+      if (!e.fechada && num(e.entrada) == null) return { campo: 'entrada', texto: 'Indica o preço de entrada. Sem ele a operação aberta não diz nada.' };
+      if (e.fechada && this.rAssinado(e) == null) {
+        return num(e.saida) != null && num(e.stop) == null
+          ? { campo: 'r', texto: 'Sem stop não há como calcular o R. Preenche o stop ou escreve o tamanho em R.' }
+          : { campo: 'r', texto: 'Falta o resultado. Escreve o preço de saída ou o tamanho em R, por exemplo 1,5.' };
+      }
+      return null;
+    },
+
+    /**
+     * A operação pronta a guardar. `base` é a que se corrige: mantém o que a
+     * janela não mostra, como a origem (importada, ligação MT5) e a posição
+     * da conta a que está ligada.
+     */
+    operacao(e, base) {
+      const p = PRECOS.reduce((o, c) => { o[c] = num(e[c]); return o; }, {}), f = e.fechada;
+      return Object.assign({}, base || {}, {
+        id: base ? base.id : null, contaId: e.conta, data: e.data || u.hoje(), hora: e.hora,
+        ativo: e.ativo.trim().toUpperCase(), direcao: e.direcao, modelo: e.modelo, janela: e.janela, condicao: e.condicao,
+        contratos: num(e.contratos) || 1, precoEntrada: p.entrada, precoStop: p.stop, precoAlvo: p.alvo, riscoPct: p.risco,
+        checklist: e.checks.slice(), confianca: e.confianca === '' ? null : +e.confianca, emocao: e.emocao, motivo: e.motivo.trim(),
+        aberta: !f, precoSaida: f ? p.saida : null, usd: f ? p.usd : null, r: f ? this.rAssinado(e) : null,
+        tempo: f && e.tempo !== '' ? num(e.tempo) : null, plano: f ? e.plano : '', emocaoSaida: f ? e.emocaoSaida : '', licao: f ? e.licao.trim() : '',
+        /* Registada de uma assentada, nasceu com o resultado à vista. Não se
+           proíbe (há quem registe a semana ao sábado) mas fica marcado,
+           porque nessas o estado à entrada vale menos. */
+        emDiferido: base ? base.emDiferido : f,
+        fases: e.fases
+      });
+    },
+
+    semOperar: (e) => ({ como: e.dComo, motivos: e.dMotivos.slice(), emocao: e.dEmocao, nota: e.dNota.trim(), imagens: e.dImagens.slice() }),
+
+    /* --- Rascunhos --------------------------------------------------------- */
+    rascunhos: {
+      _chave: () => 'rascunhos:' + (st.alunoAtivo() || {}).id,
+
+      /** Do mais recente para o mais antigo. O de uma operação que já não existe não conta. */
+      lista() {
+        return (KA.Store.get(this._chave()) || [])
+          .filter((x) => x.id === 'novo' || x.id.startsWith('dia:') || st.db.trades.some((t) => t.id === x.id))
+          .sort((a, b) => b.alterado.localeCompare(a.alterado));
+      },
+
+      ler(id) { return this.lista().find((x) => x.id === id) || null; },
+
+      guardar(id, estado) {
+        const e = copia(estado), curtas = (l) => (l || []).filter((v) => !/^data:/.test(v));
+        /* Uma imagem por extenso encheria o armazenamento dos registos. */
+        Object.keys(e.fases).forEach((f) => { e.fases[f] = curtas(e.fases[f]); });
+        e.dImagens = curtas(e.dImagens);
+        const r = { id, alterado: new Date().toISOString(), estado: e };
+        KA.Store.set(this._chave(), this.lista().filter((x) => x.id !== id).concat(r));
+        return r;
+      },
+
+      apagar(id) {
+        const l = this.lista().filter((x) => x.id !== id);
+        if (l.length) KA.Store.set(this._chave(), l); else KA.Store.remove(this._chave());
+      },
+
+      titulo(x) {
+        const e = x.estado;
+        return e.aba === 'dia' ? `Dia sem operar · ${u.dataCurta(e.dData)}`
+          : `${e.ativo.trim().toUpperCase() || 'Operação sem ativo'} · ${e.direcao} · ${u.dataCurta(e.data)}`;
+      }
+    }
+  };
+
+  KA.registo = registo;
 })(window.KA = window.KA || {});
 
 </script>
@@ -11151,12 +11551,14 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
   /* --- Modal --------------------------------------------------------------*/
   let aoFechar = null;
 
-  ui.modal = ({ titulo, sub, corpo, rodape, aoMontar }) => {
+  ui.modal = ({ titulo, sub, corpo, rodape, aoMontar, classe, olho, acoes, aoFechar: depois }) => {
     const m = u.$('#modal');
+    aoFechar = depois || null;
     m.innerHTML = `
-      <div class="sheet" role="dialog" aria-modal="true" aria-label="${u.esc(titulo)}">
+      <div class="sheet ${classe || ''}" role="dialog" aria-modal="true" aria-label="${u.esc(titulo)}">
         <div class="shead">
-          <div><h3>${u.esc(titulo)}</h3>${sub ? `<p>${u.esc(sub)}</p>` : ''}</div>
+          <div>${olho ? `<span class="eyebrow">${u.esc(olho)}</span>` : ''}<h3>${u.esc(titulo)}</h3>${sub ? `<p>${u.esc(sub)}</p>` : ''}</div>
+          ${acoes || ''}
           <button class="x" data-fechar aria-label="Fechar">${u.icon('x', 15)}</button>
         </div>
         <div class="sbody">${corpo}</div>
@@ -15281,6 +15683,14 @@ var qrcode = function() {
         .finished.catch(() => {}).then(() => el.remove());
     },
 
+    /** Os cartões de uma janela sobem um a um, atrás dela. */
+    cartoes(folha) {
+      if (this.calmo()) return;
+      const l = u.$$('.rg-abas, .rg-cartao, .rg-retomado', folha).filter((el) => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight; });
+      l.slice(0, 8).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 380, delay: 130 + i * 50, easing: SUAVE, fill: 'backwards' }));
+    },
+
     /**
      * A janela que se fechou apaga-se. O conteúdo já saiu do `#modal`; aqui só
      * fica a imagem dele, sem identificadores e sem receber cliques.
@@ -15408,6 +15818,10 @@ var qrcode = function() {
     const d = KA.dia.de(), lista = KA.dia.checklist(), feitos = lista.filter((x) => x.feito).length, rg = KA.dia.regras();
     const ult = st.db.trades.slice().sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || ''))).slice(0, 4);
     const temJournal = KA.app.menu().some((m) => m.id === 'journal');
+    const parado = d.semOperar && !KA.dia.semOperar().every((x) => x.id !== d.id);
+    const semOperar = !temJournal || st.db.trades.some((t) => t.data === d.id) ? ''
+      : parado ? `<p class="cd-parado"><span>Dia sem operar: ${u.esc(KA.dia.como(d.semOperar.como).toLowerCase())}</span><button class="lig" data-dia-ver="${d.id}">Abrir</button></p>`
+        : '<p class="cd-parado"><span>Hoje não vais operar?</span><button class="lig" data-registo="dia">Registar o dia</button></p>';
     const bloco = (id, titulo, lado, corpo) => `<section class="cd ${fechados()[id] ? 'fechado' : ''}" data-bloco="${id}">
       <div class="cd-t"><button data-dobrar="${id}" aria-expanded="${!fechados()[id]}"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>${titulo}</button>${lado}</div>
       <div class="cd-c"><div>${corpo}</div></div></section>`;
@@ -15427,7 +15841,8 @@ var qrcode = function() {
         `<span class="bar ${feitos === lista.length ? 'win' : ''}"><i style="width:${lista.length ? feitos / lista.length * 100 : 0}%"></i></span>
         <div class="cd-checks">${lista.map((x, i) => `<label class="check"><input type="checkbox" data-ponto="${i}" ${x.feito ? 'checked' : ''}><span>${u.esc(x.texto)}</span></label>`).join('')}</div>`)}
       ${bloco('sessao', 'Sessão', '', `${estado}
-        <p class="cd-regras"><span>Operações de hoje dentro do plano</span><b>${rg.total ? `${rg.seguidas} de ${rg.total}` : 'nenhuma ainda'}</b></p>`)}
+        <p class="cd-regras"><span>Operações de hoje dentro do plano</span><b>${rg.total ? `${rg.seguidas} de ${rg.total}` : 'nenhuma ainda'}</b></p>
+        ${semOperar}`)}
       ${temJournal ? bloco('ultimas', 'Últimas operações', '<button class="lig" data-ir="journal">Todas</button>',
         ult.length ? `<ul class="cd-ops">${ult.map((t) => `<li><b>${u.esc(t.ativo || '')}</b><small>${u.dataCurta(t.data)}</small>
           ${t.aberta ? '<span class="tag w">aberta</span>' : `<span data-priv class="${(t.r || 0) >= 0 ? 'win' : 'loss'}">${u.R(t.r || 0)}</span>`}</li>`).join('')}</ul>`
@@ -15729,6 +16144,448 @@ var qrcode = function() {
   };
 
   KA.colunas = colunas;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/ui/registo-ui.js === */
+/* ==========================================================================
+   JANELA DE REGISTO: uma operação, ou um dia em que não se operou.
+
+   À esquerda os cartões, à direita as imagens, o botão de guardar sempre à
+   vista. Básico e Avançado mostram a mesma operação com menos ou mais campos.
+
+   Tudo o que se escreve vai para o estado `e` (core/registo.js) e daí para o
+   rascunho. Fechar a janela não perde nada. Os campos ligam-se pelo atributo
+   `data-c`; os botões de escolha levam também `data-v`.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, ui = KA.ui, st = KA.state, rg = KA.registo;
+  const MODO = 'registo-modo', MAX_IMAGENS = 4;
+  const AREA = /^(operacao|dia)$/;
+
+  const checks = () => KA.acesso.checklist(st.db);
+  const quando = (iso) => {
+    const d = new Date(iso), h = [d.getHours(), d.getMinutes()].map((x) => String(x).padStart(2, '0')).join(':');
+    return `${u.iso(d) === u.hoje() ? 'hoje' : u.dataCurta(u.iso(d))} às ${h}`;
+  };
+
+  /* --- Peças --------------------------------------------------------------- */
+  const cartao = (titulo, corpo, o) => `<section class="rg-cartao ${(o && o.classe) || ''}">
+    ${titulo ? `<h4>${titulo}</h4>` : ''}${corpo}</section>`;
+
+  const campo = (c, rotulo, attr, classe) => `<div class="fgroup ${classe || ''}"><label for="rg-${c}">${rotulo}</label>
+    <input id="rg-${c}" data-c="${c}" class="inp" autocomplete="off" ${attr || ''}></div>`;
+  const numero = (c, rotulo, exemplo, classe) => campo(c, rotulo, `type="text" inputmode="decimal" placeholder="${exemplo}"`, 'num ' + (classe || ''));
+  const texto = (c, rotulo, exemplo, classe) => `<div class="fgroup ${classe || ''}"><label for="rg-${c}">${rotulo}</label>
+    <textarea id="rg-${c}" data-c="${c}" class="inp" placeholder="${exemplo}"></textarea></div>`;
+  const lista = (c, rotulo, vazio, opcoes, classe) => `<div class="fgroup ${classe || ''}"><label for="rg-${c}">${rotulo}</label>
+    <select id="rg-${c}" data-c="${c}" class="inp"><option value="">${vazio}</option>${ui.opcoes(opcoes)}</select></div>`;
+
+  /** Um grupo de botões em que se escolhe. `opcoes` são pares [valor, texto]. */
+  const escolha = (c, rotulo, opcoes, classe) => `<div class="${classe || 'seg'}" role="group" aria-label="${u.esc(rotulo)}">
+    ${opcoes.map(([v, t, extra]) => `<button type="button" class="${extra || ''}" data-c="${c}" data-v="${u.esc(v)}">${t}</button>`).join('')}</div>`;
+  const pastilhas = (c, rotulo, nomes) => escolha(c, rotulo, nomes.map((n) => [n, u.esc(n)]), 'rg-pils');
+
+  /** As emoções em dois grupos: as que ajudam e as que pedem cuidado. */
+  const emocoes = (c, l) => [[0, 'Bem'], [1, 'Com cuidado']].map(([neg, nome]) => `<div class="rg-emo">
+    <small>${nome}</small>${escolha(c, nome, l.filter((x) => +x[1] === neg).map(([n]) => [n, u.esc(n), neg ? 'neg' : '']), 'rg-pils')}</div>`).join('');
+
+  /* --- Os cartões ---------------------------------------------------------- */
+  function cartoesOperacao(edicao) {
+    const modelos = st.nomesModelos(), contas = KA.contasTrading.lista();
+    const fecho = cartao(edicao && !edicao.aberta ? 'O resultado' : 'Como está a operação', `
+      ${escolha('fechada', 'Estado da operação', [['', 'Ainda está aberta'], ['1', 'Já fechou']], 'seg cheio')}
+      <div class="rg-fecho" data-fecho><div>
+        <div class="two">${numero('saida', 'Preço de saída', '17281,50')}${numero('usd', 'Resultado em USD', 'opcional')}</div>
+        <div class="two rg-res">
+          <div class="fgroup"><span class="flabel">Ganho ou perda</span>
+            ${escolha('res', 'Ganho ou perda', [['ganho', 'Ganho'], ['perda', 'Perda'], ['nulo', 'Nulo']], 'seg cheio')}</div>
+          ${numero('r', 'Tamanho em R', '1,5')}
+        </div>
+        <div class="calc" data-calc-r aria-live="polite"></div>
+        <div class="fgroup"><span class="flabel">Seguiste o plano?</span>
+          ${escolha('plano', 'Seguiste o plano', [['seguido', 'Sim'], ['parcial', 'Em parte'], ['abandonado', 'Não']], 'seg cheio')}
+          <p class="small">"Em parte" é para quando entraste bem e geriste mal: alargaste o stop, cortaste antes do alvo ou acrescentaste a uma perda.</p></div>
+        <div class="rg-av">${campo('tempo', 'Tempo em posição (min)', 'type="text" inputmode="numeric" placeholder="30"')}
+          <div class="fgroup"><span class="flabel">Como ficaste à saída</span>${emocoes('emocaoSaida', KA.EMOCOES_SAIDA)}</div></div>
+        ${texto('licao', 'O que aconteceu', 'Uma frase. Exemplo: saí antes do alvo por medo de devolver o lucro.')}
+      </div></div>`);
+
+    const resto = [
+      cartao('A operação', `
+        <div class="rg-linha">
+          ${campo('ativo', 'Ativo', 'list="rgAtivos" placeholder="MNQ" autocapitalize="characters"')}
+          <datalist id="rgAtivos">${st.codigosAtivos().map((a) => `<option value="${u.esc(a)}">`).join('')}</datalist>
+          ${campo('data', 'Data', 'type="date"')}${campo('hora', 'Hora', 'type="time"')}
+        </div>
+        ${escolha('direcao', 'Direção', [['Compra', '<i aria-hidden="true">↑</i>Compra'], ['Venda', '<i aria-hidden="true">↓</i>Venda']], 'seg cheio rg-sentido')}
+        <p class="rg-aviso" data-plano-dia hidden></p>
+        <div class="fgroup"><span class="flabel">Janela do mercado</span>${pastilhas('janela', 'Janela do mercado', KA.JANELAS)}
+          <p class="small" data-janela-nota></p></div>
+        <div class="${contas.length ? 'rg-conta' : ''}">
+          ${contas.length ? `<span class="flabel">Conta</span><div class="rg-pils" role="group" aria-label="Conta" data-contas></div>` : ''}
+          ${KA.contaEscolha.html('rg', '')}</div>
+        ${modelos.length ? lista('modelo', 'Modelo operacional', 'Sem modelo definido', modelos)
+          : '<p class="small">Ainda não tens modelos escritos. Cria-os em Modelos e Ativos para comparares o desempenho de cada um.</p>'}
+        ${lista('condicao', 'Condição de mercado', 'Escolher', KA.CONDICOES, 'rg-av')}`),
+      cartao('Preços', `
+        <div class="three">${numero('entrada', 'Entrada', '17250,25')}${numero('stop', 'Stop', '17235,00')}${numero('contratos', 'Contratos', '1')}</div>
+        <div class="two rg-av">${numero('alvo', 'Alvo', '17281,00')}${numero('risco', 'Risco (% da conta)', '0,5')}</div>
+        <div class="calc" data-calc-risco aria-live="polite"></div>`),
+      cartao(`Checklist de disciplina<span data-checks-n></span>`, `<div class="rg-checks">
+        ${checks().map((c, i) => `<label class="check"><input type="checkbox" data-chk="${i}"><span>${u.esc(c)}</span></label>`).join('')}</div>`),
+      cartao('Como estás à entrada', `${emocoes('emocao', KA.EMOCOES)}
+        <p class="small">Uma só. Se hesitares entre duas, escolhe a que te teria feito não entrar.</p>
+        <div class="rg-av"><div class="fgroup"><label for="rg-confianca">Confiança: <b data-conf></b></label>
+          <input type="range" id="rg-confianca" data-c="confianca" min="1" max="10"></div>
+          ${texto('motivo', 'Porque entras', 'Uma frase. Exemplo: varrimento da liquidez de venda e confirmação no 1m.')}</div>`)
+    ];
+    /* À operação que está por fechar só falta o fecho: vem primeiro. */
+    return edicao && edicao.aberta ? [fecho, ...resto] : [...resto, fecho];
+  }
+
+  const cartoesDia = () => [
+    cartao('O dia', `${campo('dData', 'Data', 'type="date"')}
+      <span class="flabel">Como foi?</span>
+      ${escolha('dComo', 'Como foi o dia', KA.dia.COMO.map(([v, t, d]) => [v, `<b>${t}</b><small>${d}</small>`]), 'rg-ops')}`),
+    cartao('Porque não operaste', `${pastilhas('dMotivos', 'Motivos', KA.dia.MOTIVOS)}<p class="small">Podes marcar mais do que um.</p>`, { classe: 'rg-motivos' }),
+    cartao('Como te sentiste', emocoes('dEmocao', KA.EMOCOES)),
+    cartao('', texto('dNota', 'Notas do dia', 'O que viste no mercado e o que decidiste.'))
+  ];
+
+  const direita = () => `<aside class="rg-dir"><div class="rg-cartao rg-imagens">
+      <h4>Imagens<span data-img-n></span></h4>
+      <div class="rg-fases">${escolha('fase', 'Fase da operação', KA.FASES.map(([n]) => [n, u.esc(n)]), 'seg cheio')}</div>
+      <p class="small" data-fase-nota></p>
+      <label class="rg-zona" data-zona tabindex="0">${u.icon('image', 26)}
+        <span class="rg-rato"><b>Larga aqui os teus gráficos</b><span>ou escolhe no aparelho. Ctrl+V também cola.</span></span>
+        <span class="rg-toque"><b>Junta os teus gráficos</b><span>Toca para escolher as imagens.</span></span>
+        <input type="file" accept="image/*" multiple hidden></label>
+      <div class="rg-thumbs" data-thumbs></div>
+    </div></aside>`;
+
+  /* --- A janela ------------------------------------------------------------ */
+  function abrir(o) {
+    const edicao = o.operacao || null, dia = o.dia || null, nova = !edicao && !dia;
+    const id = edicao ? edicao.id : dia ? 'dia:' + dia.id : 'novo';
+    const base = () => (edicao ? rg.deOperacao(edicao) : dia ? rg.deDia(dia) : rg.novo({ conta: KA.contasTrading.ultima() }));
+    const rascunho = rg.rascunhos.ler(id);
+    let e = rascunho ? rg.novo(rascunho.estado) : base();
+    let fase = edicao && edicao.aberta ? 'Saída' : KA.FASES[0][0], aCarregar = 0, folha = null;
+    /* `mudou`: há rascunho por guardar. `rever`: a página de trás ficou desatualizada. */
+    let mudou = !!rascunho, rever = false;
+    if (o.aba) e.aba = o.aba;
+    e.modo = KA.Store.get(MODO) === 'avancado' ? 'avancado' : 'basico';
+
+    const $ = (s) => folha.querySelector(s), $$ = (s) => [...folha.querySelectorAll(s)];
+    const viva = () => folha.closest('#modal');
+    const imagens = () => (e.aba === 'dia' ? e.dImagens : e.fases[fase]);
+
+    /* --- Pintar: do estado para o ecrã --- */
+    const valor = (c) => (c === 'fase' ? fase : c === 'fechada' ? (e.fechada ? '1' : '') : e[c]);
+    const pintarEscolha = (c) => $$(`button[data-c="${c}"]`).forEach((b) => {
+      const v = valor(c), on = Array.isArray(v) ? v.includes(b.dataset.v) : v === b.dataset.v;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    const porCampo = (c) => { const x = $(`#rg-${c}`); if (x) x.value = c === 'confianca' ? e[c] || 5 : e[c]; };
+
+    const pintarJanela = () => {
+      const auto = rg.janelaDaHora(e.data, e.hora);
+      pintarEscolha('janela');
+      $('[data-janela-nota]').textContent = !auto ? '' : e.janela === auto ? `Às ${e.hora} é esta a janela aberta.` : `Às ${e.hora} a janela aberta é ${auto}.`;
+    };
+    const pintarPlanoDia = () => {
+      const d = KA.dia.de(e.data), p = $('[data-plano-dia]'), contra = { Alta: 'Venda', Baixa: 'Compra' }[d.vies] === e.direcao;
+      p.hidden = !d.vies && !d.regra;
+      p.classList.toggle('contra', contra);
+      p.textContent = contra ? `No plano deste dia escreveste viés de ${d.vies.toLowerCase()}. Esta operação vai contra ele.`
+        : [d.vies && `Viés do dia: ${d.vies.toLowerCase()}`, d.regra && `Regra: ${d.regra}`].filter(Boolean).join(' · ');
+    };
+    const pintarContas = () => {
+      const onde = $('[data-contas]');
+      if (!onde) return;
+      onde.innerHTML = [['', 'Sem conta'], ...KA.contasTrading.lista().map((c) => [c.id, c.nome])].map(([v, t]) =>
+        `<button type="button" data-conta="${u.esc(v)}" class="${v === e.conta ? 'on' : ''}" aria-pressed="${v === e.conta}">${u.esc(t)}</button>`).join('')
+        + `<button type="button" data-conta="__nova">${u.icon('plus', 13)}Nova conta</button>`;
+    };
+    const pintarChecks = () => {
+      $$('[data-chk]').forEach((x) => { x.checked = !!e.checks[x.dataset.chk]; });
+      $('[data-checks-n]').textContent = `${e.checks.filter(Boolean).length} de ${checks().length}`;
+    };
+    /** `escrever`: só quando um preço muda. Abrir uma operação antiga não lhe mexe no R guardado. */
+    const pintarContasDoR = (escrever) => {
+      const c = rg.calcular(e), risco = $('[data-calc-risco]'), res = $('[data-calc-r]');
+      risco.className = 'calc' + (c.erro ? ' erro' : '');
+      risco.innerHTML = c.erro ? u.esc(c.erro) : c.risco == null ? 'Com a entrada e o stop, o terminal calcula o risco e o R.'
+        : `Risco de <b>${u.fmt(c.risco, 2)}</b> pontos por contrato${c.planeado ? ` · alvo a <b>${u.R(c.planeado)}</b>` : ''}`;
+      if (escrever && c.r != null) {
+        e.r = u.fmt(Math.abs(c.r), 2).replace(/\s/g, ''); e.res = c.r > 0 ? 'ganho' : c.r < 0 ? 'perda' : 'nulo';
+        porCampo('r'); pintarEscolha('res');
+      }
+      res.className = 'calc' + (c.r == null ? '' : c.r >= 0 ? ' bom' : ' mau');
+      res.innerHTML = c.r == null ? 'Escreve o preço de saída e o resultado em R marca-se sozinho. Se o escreveres à mão, vai só o tamanho, sem sinal.'
+        : `Movimento de <b>${u.fmt(Math.abs(c.movimento), 2)}</b> pontos · resultado <b>${u.R(c.r)}</b>`;
+    };
+    const pintarFecho = () => {
+      pintarEscolha('fechada');
+      $('[data-fecho]').classList.toggle('aberto', e.fechada);
+      $('[data-fecho] > div').inert = !e.fechada;
+    };
+    const pintarConfianca = () => { $('[data-conf]').textContent = e.confianca ? `${e.confianca} em 10` : 'por dizer'; };
+    const pintarImagens = () => {
+      const l = imagens(), cheio = l.length >= MAX_IMAGENS;
+      pintarEscolha('fase');
+      $('.rg-fases').hidden = e.aba === 'dia';
+      $('[data-fase-nota]').textContent = e.aba === 'dia' ? 'O gráfico de um dia parado também ensina.' : KA.FASES.find(([n]) => n === fase)[1];
+      $$('.rg-fases button').forEach((b) => b.classList.toggle('tem', e.fases[b.dataset.v].length > 0));
+      $('[data-img-n]').textContent = l.length ? `${l.length} de ${MAX_IMAGENS}` : '';
+      $('[data-zona]').hidden = cheio;
+      $('[data-thumbs]').innerHTML = l.map((src, i) => `<div class="thumb">${KA.imagens.tag(src, `Imagem ${i + 1}`)}
+        <button type="button" data-rm="${i}" aria-label="Remover a imagem ${i + 1}">${u.icon('x', 12)}</button></div>`).join('');
+      KA.imagens.pintar($('[data-thumbs]'));
+    };
+    const pintarMotivos = () => { $('.rg-motivos').hidden = e.dComo === 'folga'; };
+    const pintarPe = () => {
+      $('[data-guardar]').textContent = e.aba === 'dia' ? 'Guardar o dia'
+        : edicao && (!edicao.aberta || !e.fechada) ? 'Guardar alterações'
+          : e.fechada ? (edicao ? 'Fechar operação' : 'Guardar operação') : 'Guardar entrada';
+      $('[data-sair-registo]').textContent = mudou ? 'Continuar depois' : 'Cancelar';
+      $('[data-estado]').textContent = mudou ? 'Rascunho guardado neste aparelho' : '';
+      const hist = $('[data-importar-hist]');
+      if (hist) hist.hidden = e.aba === 'dia';
+      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.aberta ? 'Fechar operação' : 'Corrigir operação') : 'Registar operação';
+      folha.setAttribute('aria-label', $('.shead h3').textContent);
+    };
+    const pintarAbas = () => {
+      const aba = e.aba === 'dia' ? 'dia' : e.modo;
+      $$('[data-aba]').forEach((b) => { b.classList.toggle('on', b.dataset.aba === aba); b.setAttribute('aria-pressed', String(b.dataset.aba === aba)); });
+      $('.rg').dataset.modo = e.modo;
+      $$('[data-area]').forEach((x) => { x.hidden = x.dataset.area !== e.aba; });
+    };
+
+    const desenhar = (retomado) => {
+      const abas = [['basico', 'Básico'], ['avancado', 'Avançado']].concat(nova ? [['dia', 'Dia sem operar']] : []);
+      $('.sbody').innerHTML = `
+        ${retomado ? `<div class="rg-retomado"><span>Retomaste o rascunho de ${quando(rascunho.alterado)}.</span>
+          <button type="button" class="lig" data-zero>${nova ? 'Começar do zero' : 'Voltar ao que estava registado'}</button></div>` : ''}
+        <div class="rg"><div class="rg-esq">
+          ${dia ? '' : `<div class="seg cheio rg-abas">${abas.map(([v, t]) => `<button type="button" data-aba="${v}">${t}</button>`).join('')}</div>`}
+          <div data-area="operacao">${dia ? '' : cartoesOperacao(edicao).join('')}</div>
+          <div data-area="dia">${edicao ? '' : cartoesDia().join('')}</div>
+        </div>${direita()}</div>`;
+      $$('input[data-c], select[data-c], textarea[data-c]').forEach((x) => porCampo(x.dataset.c));
+      new Set($$('button[data-c]').map((b) => b.dataset.c)).forEach(pintarEscolha);
+      if (!dia) {
+        $('#rgConta').value = e.conta;
+        KA.contaEscolha.ligar(folha, 'rg', (c) => { e.conta = c; pintarContas(); guardarRascunho(); });
+        pintarJanela(); pintarPlanoDia(); pintarContas(); pintarChecks(); pintarContasDoR(false); pintarFecho(); pintarConfianca();
+        /* Um modelo ou uma condição que já não está na lista continua a ser o que ficou registado. */
+        ['modelo', 'condicao'].forEach((c) => { const s = $(`#rg-${c}`); if (s && e[c] && s.value !== e[c]) { s.add(new Option(e[c], e[c])); s.value = e[c]; } });
+      }
+      if (!edicao) pintarMotivos();
+      if (!dia) pintarAbas();
+      pintarImagens(); pintarPe();
+    };
+
+    /* --- Do ecrã para o estado --- */
+    const guardarRascunho = () => {
+      rg.rascunhos.guardar(id, e);
+      rever = true;
+      if (!mudou) { mudou = true; pintarPe(); }
+    };
+    const limparErro = () => { $('[data-erro]').textContent = ''; $$('.mal').forEach((x) => x.classList.remove('mal')); };
+
+    const reagir = (c) => {
+      if (c === 'data' || c === 'hora') {
+        if (!e.janelaManual) e.janela = rg.janelaDaHora(e.data, e.hora) || e.janela;
+        pintarJanela(); pintarPlanoDia();
+      }
+      if (c === 'janela') { e.janelaManual = true; pintarJanela(); }
+      if (c === 'direcao') pintarPlanoDia();
+      if (/^(entrada|stop|alvo|saida|direcao|fechada)$/.test(c)) pintarContasDoR(!/^(alvo|fechada)$/.test(c));
+      if (c === 'res' && e.res === 'nulo') { e.r = '0'; porCampo('r'); }
+      if (c === 'fechada') { pintarFecho(); pintarPe(); if (e.fechada) mostrarFecho(); }
+      if (c === 'confianca') pintarConfianca();
+      if (c === 'dComo') pintarMotivos();
+    };
+    const mostrarFecho = () => setTimeout(() => {
+      if (viva()) $('[data-fecho]').closest('.rg-cartao').scrollIntoView({ block: 'nearest', behavior: KA.movimento.calmo() ? 'auto' : 'smooth' });
+    }, 300);
+
+    const escolher = (b) => {
+      const c = b.dataset.c, v = b.dataset.v;
+      if (c === 'fase') { fase = v; pintarImagens(); KA.movimento.trocar($('[data-thumbs]')); return; }
+      if (c === 'dMotivos') e.dMotivos = e.dMotivos.includes(v) ? e.dMotivos.filter((x) => x !== v) : e.dMotivos.concat(v);
+      else if (c === 'fechada') e.fechada = v === '1';
+      /* Quem não sabe o que sentiu não é obrigado a inventar: tocar outra vez desmarca. */
+      else if (/^(emocao|emocaoSaida|dEmocao)$/.test(c)) e[c] = e[c] === v ? '' : v;
+      else e[c] = v;
+      limparErro(); pintarEscolha(c); reagir(c); guardarRascunho();
+    };
+
+    const mudarAba = (v) => {
+      const antes = e.aba;
+      e.aba = v === 'dia' ? 'dia' : 'operacao';
+      if (v !== 'dia') { e.modo = v; KA.Store.set(MODO, v); }
+      limparErro(); pintarAbas(); pintarPe();
+      if (antes !== e.aba) { pintarImagens(); KA.movimento.trocar($('.rg-imagens')); if (mudou) guardarRascunho(); }
+      $('.sbody').scrollTop = 0;
+      KA.movimento.trocar($(`[data-area="${e.aba}"]`));
+    };
+
+    /* --- Imagens --- */
+    const receber = async (ficheiros) => {
+      const l = imagens(), fotos = [...ficheiros].filter((f) => /^image\//.test(f.type)), cabem = MAX_IMAGENS - l.length;
+      if (!fotos.length) return;
+      if (fotos.length > cabem) u.toast(`Cabem ${MAX_IMAGENS} imagens em cada sítio.`);
+      aCarregar++;
+      $('[data-zona]').classList.add('a-carregar');
+      for (const f of fotos.slice(0, Math.max(0, cabem))) {
+        try { l.push(await KA.imagens.guardar(await u.lerImagem(f, 900))); } catch (err) { u.toast(err.message); }
+      }
+      aCarregar--;
+      if (!viva()) return;
+      $('[data-zona]').classList.toggle('a-carregar', aCarregar > 0);
+      pintarImagens(); guardarRascunho();
+      KA.movimento.trocar($('[data-thumbs]'));
+    };
+    const colar = (ev) => {
+      if (!viva()) return document.removeEventListener('paste', colar);
+      const f = (ev.clipboardData || {}).files;
+      if (f && f.length) { ev.preventDefault(); receber(f); }
+      return undefined;
+    };
+
+    /* --- Guardar --- */
+    const falhar = (mal) => {
+      $('[data-erro]').textContent = mal.texto;
+      const x = mal.campo && ($(`#rg-${mal.campo}`) || $(`[data-c="${mal.campo}"]`));
+      if (!x) return;
+      (x.matches('button') ? x.parentElement : x).classList.add('mal');
+      x.focus();
+    };
+    const guardar = () => {
+      limparErro();
+      if (aCarregar) return falhar({ texto: 'Ainda há uma imagem a entrar. Tenta outra vez daqui a um instante.' });
+      const mal = rg.validar(e);
+      if (mal) return falhar(mal);
+      const aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação corrigida.'
+        : e.fechada ? 'Operação guardada.' : 'Entrada guardada. Fecha-a no journal quando a operação acabar.';
+      if (e.aba === 'dia') {
+        if (dia && dia.id !== e.dData) KA.dia.apagarSemOperar(dia.id);
+        KA.dia.guardar({ semOperar: rg.semOperar(e) }, e.dData);
+      } else {
+        if (e.conta) KA.contasTrading.lembrar(e.conta);
+        st.guardarTrade(rg.operacao(e, edicao));
+      }
+      rg.rascunhos.apagar(id);
+      rever = true;
+      ui.fechar();
+      u.toast(aviso);
+      return undefined;
+    };
+
+    ui.modal({
+      titulo: 'Registar operação', classe: 'registo', olho: 'Journal', corpo: '',
+      acoes: nova ? `<button type="button" class="btn ghost sm" data-importar-hist>${u.icon('download', 14)}Importar histórico</button>` : '',
+      rodape: `<button type="button" class="btn pri" data-guardar></button><button type="button" class="btn ghost" data-sair-registo data-fechar></button>
+        <span class="err" data-erro role="alert"></span><span class="rg-estado" data-estado></span>`,
+      /* Ao fechar, o rascunho e a operação têm de aparecer na página de trás. */
+      aoFechar: () => { document.removeEventListener('paste', colar); if (rever) KA.app.render(true); },
+      aoMontar: (m) => {
+        folha = m.querySelector('.sheet');
+        desenhar(!!rascunho);
+        KA.movimento.cartoes(folha);
+        document.addEventListener('paste', colar);
+
+        folha.addEventListener('input', (ev) => {
+          const x = ev.target, c = x.dataset.c;
+          if (x.dataset.chk) {
+            e.checks = checks().map((_, i) => (i === +x.dataset.chk ? x.checked : !!e.checks[i]));
+            pintarChecks();
+          } else if (c) { e[c] = x.value; limparErro(); reagir(c); } else return;
+          guardarRascunho();
+        });
+        folha.addEventListener('change', (ev) => {
+          if (ev.target.type !== 'file') return;
+          receber(ev.target.files);
+          ev.target.value = '';
+        });
+        folha.addEventListener('click', (ev) => {
+          const em = (s) => ev.target.closest(s);
+          const aba = em('[data-aba]'), b = em('button[data-c]'), rm = em('[data-rm]'), conta = em('[data-conta]');
+          if (aba) mudarAba(aba.dataset.aba);
+          else if (b) escolher(b);
+          else if (rm) { imagens().splice(+rm.dataset.rm, 1); pintarImagens(); guardarRascunho(); }
+          else if (conta) { const s = $('#rgConta'); s.value = conta.dataset.conta; s.dispatchEvent(new Event('change')); }
+          else if (em('[data-guardar]')) guardar();
+          else if (em('[data-zero]')) {
+            rg.rascunhos.apagar(id); const aqui = e.aba, modo = e.modo;
+            e = Object.assign(base(), { aba: aqui, modo }); mudou = false; rever = true; desenhar();
+            KA.movimento.trocar($('.rg'));
+          } else if (em('[data-importar-hist]')) { ui.fechar(); KA.views.journal.importar(); }
+        });
+        folha.addEventListener('keydown', (ev) => {
+          if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-zona]')) { ev.preventDefault(); $('[data-zona] input').click(); }
+        });
+        /* Largar em qualquer parte da janela serve: fora dela o navegador abria a imagem. */
+        const zona = (on) => $('[data-zona]').classList.toggle('over', on);
+        folha.addEventListener('dragover', (ev) => { if ([...ev.dataTransfer.types].includes('Files')) { ev.preventDefault(); zona(true); } });
+        folha.addEventListener('dragleave', (ev) => { if (!folha.contains(ev.relatedTarget)) zona(false); });
+        folha.addEventListener('drop', (ev) => { if (!ev.dataTransfer.files.length) return; ev.preventDefault(); zona(false); receber(ev.dataTransfer.files); });
+      }
+    });
+  }
+
+  /* --- O que aparece fora da janela ---------------------------------------- */
+
+  /** Os rascunhos por guardar, no topo do journal. */
+  function rascunhos() {
+    const l = rg.rascunhos.lista();
+    if (!l.length) return '';
+    return `<section class="rascunhos"><h3>Rascunhos</h3><small>por guardar, só neste aparelho</small>
+      <ul>${l.map((x) => `<li><span><b>${u.esc(rg.rascunhos.titulo(x))}</b><small>Alterado ${quando(x.alterado)}</small></span>
+        <button class="btn sm" data-rascunho="${u.esc(x.id)}">Continuar</button>
+        <button class="btn sm ghost" data-rascunho-rm="${u.esc(x.id)}" aria-label="Apagar o rascunho ${u.esc(rg.rascunhos.titulo(x))}">${u.icon('trash', 15)}</button></li>`).join('')}</ul></section>`;
+  }
+
+  /** Os dias em que se escolheu não operar, ou em que se ficou a ver passar. */
+  function diasSemOperar() {
+    const l = KA.dia.semOperar();
+    if (!l.length) return '';
+    const conta = KA.dia.COMO.map(([v, t]) => [l.filter((d) => d.semOperar.como === v).length, t.toLowerCase()]).filter(([n]) => n);
+    return `<details class="panel sem-op"><summary><h3>Dias sem operar</h3>
+        <span class="small">${conta.map(([n, t]) => `${n} · ${t}`).join('<i></i>')}</span></summary>
+      <ul>${l.map((d) => `<li><span class="num">${u.dataCurta(d.id)}</span><span><b>${u.esc(KA.dia.como(d.semOperar.como))}</b>
+        <small>${u.esc([...(d.semOperar.motivos || []), d.semOperar.nota].filter(Boolean).join(' · '))}</small></span>
+        ${(d.semOperar.imagens || []).length ? `<span class="tag b">${u.icon('image', 12)} ${d.semOperar.imagens.length}</span>` : ''}
+        <button class="btn sm ghost" data-dia-ver="${d.id}">Abrir</button>
+        <button class="btn sm ghost" data-dia-rm="${d.id}" aria-label="Apagar o registo de ${u.dataCurta(d.id)}">${u.icon('trash', 15)}</button></li>`).join('')}</ul></details>`;
+  }
+
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-rascunho], [data-rascunho-rm], [data-dia-ver], [data-dia-rm], [data-registo]');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.registo) abrir({ aba: AREA.test(d.registo) ? d.registo : 'operacao' });
+    else if (d.rascunho) {
+      if (d.rascunho === 'novo') abrir({});
+      else if (d.rascunho.startsWith('dia:')) abrir({ dia: KA.dia.de(d.rascunho.slice(4)) });
+      else abrir({ operacao: st.db.trades.find((t) => t.id === d.rascunho) });
+    } else if (d.diaVer) abrir({ dia: KA.dia.de(d.diaVer) });
+    else if (d.rascunhoRm) {
+      const x = rg.rascunhos.ler(d.rascunhoRm);
+      ui.confirmar('Apagar rascunho', x ? rg.rascunhos.titulo(x) : '', () => { rg.rascunhos.apagar(d.rascunhoRm); KA.app.render(true); });
+    } else if (d.diaRm) {
+      ui.confirmar('Apagar dia sem operar', u.dataLonga(d.diaRm), () => { KA.dia.apagarSemOperar(d.diaRm); KA.app.render(true); u.toast('Registo apagado.'); });
+    }
+  });
+
+  KA.registoUi = { abrir, rascunhos, diasSemOperar };
 })(window.KA = window.KA || {});
 
 </script>
@@ -20457,10 +21314,8 @@ var qrcode = function() {
 /* === js/views/journal.js === */
 /* ==========================================================================
    VISTA — TRADING JOURNAL
-   Tabela de operações, painel de registo em dois passos e ficha completa.
-
-   O formulário separa execução de revisão: a execução regista-se no momento,
-   a revisão pode esperar pelo fim do dia. São dois estados mentais diferentes.
+   Rascunhos por guardar, tabela de operações e ficha completa. O registo tem
+   janela própria, em ui/registo-ui.js.
    ========================================================================== */
 (function (KA) {
   'use strict';
@@ -20486,9 +21341,6 @@ var qrcode = function() {
 
   /* A checklist depende do programa do aluno: o Prime Setup 2 traz a sua. */
   const checks = () => KA.acesso.checklist(st.db);
-
-  /* Rascunho do formulário aberto. */
-  let rascunho = null;
 
   function filtradas() {
     return KA.contasTrading.filtrar(st.db.trades, filtro.conta).filter((t) => {
@@ -20564,6 +21416,7 @@ var qrcode = function() {
           });
 
       return `
+        ${KA.registoUi.rascunhos()}
         <div class="filters">
           <input type="search" id="fTexto" placeholder="Procurar modelo, ativo ou nota" value="${u.esc(filtro.texto)}" style="min-width:230px">
           <select id="fAtivo"><option value="">Todos os ativos</option>${ui.opcoes(st.codigosAtivos(), filtro.ativo)}</select>
@@ -20595,6 +21448,8 @@ var qrcode = function() {
         </div>
 
         ${KA.contaUi.faixa(conciliacao)}
+
+        ${KA.registoUi.diasSemOperar()}
 
         ${ui.panel({ titulo: 'Operações', corpo, flush: true })}`;
     },
@@ -20732,6 +21587,8 @@ var qrcode = function() {
       const t = st.db.trades.find((x) => x.id === id);
       if (!t) return;
       const imgs = st.imagensDe(t);
+      /* O journal é de quem opera: o mentor lê-o, não o corrige. */
+      const meu = st.root.sessao.papel !== 'mentor';
       const disc = (t.checklist || []).filter(Boolean).length;
 
       const galeria = imgs.length
@@ -20750,8 +21607,10 @@ var qrcode = function() {
         sub: `${u.dataLonga(t.data)}${t.hora ? ' · ' + t.hora : ''}${t.janela ? ' · ' + t.janela : ''}`,
         corpo: `
           <div class="dl mb-3">
-            <div><dt>Resultado</dt><dd>${ui.etiquetaR(t.r || 0)}${t.usd ? ` <span class="num small">${u.usd(t.usd)}</span>` : ''}</dd></div>
+            <div><dt>Resultado</dt><dd>${t.aberta ? '<span class="tag w">por fechar</span>' : ui.etiquetaR(t.r || 0)}${t.usd ? ` <span class="num small">${u.usd(t.usd)}</span>` : ''}</dd></div>
             <div><dt>Modelo</dt><dd>${u.esc(t.modelo || '—')}</dd></div>
+            ${t.precoAlvo != null ? `<div><dt>Alvo</dt><dd class="num">${u.esc(String(t.precoAlvo))}${t.precoEntrada != null && t.precoStop != null && t.precoEntrada !== t.precoStop
+              ? ` · ${u.R(Math.abs((t.precoAlvo - t.precoEntrada) / (t.precoEntrada - t.precoStop)))} planeado` : ''}</dd></div>` : ''}
             <div><dt>Entrada / stop / saída</dt><dd class="num">${
               [t.precoEntrada, t.precoStop, t.precoSaida].every((x) => x != null && x !== '')
                 ? `${t.precoEntrada} · ${t.precoStop} · ${t.precoSaida}` : '—'}</dd></div>
@@ -20779,17 +21638,19 @@ var qrcode = function() {
 
           ${KA.contaUi.fichaHtml(t)}
 
+          ${t.motivo ? `<div class="fgroup"><span class="flabel">Porque entraste</span><p>${u.esc(t.motivo)}</p></div>` : ''}
           <div class="fgroup"><span class="flabel">O que aconteceu</span><p>${u.esc(t.licao || '—')}</p></div>
 
           <div class="fgroup" style="margin-bottom:0">
             <span class="flabel">Registo visual</span>
             ${galeria}
           </div>`,
-        rodape: `<button class="btn pri" data-corrigir>${u.icon('edit')}Corrigir</button>
-                 <button class="btn ghost" data-fechar>Fechar</button>
-                 <button class="btn danger push" data-apagar>${u.icon('trash')}Apagar operação</button>`,
+        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.aberta ? 'Fechar operação' : 'Corrigir'}</button>` : ''}
+                 <button class="btn ghost" data-fechar>${t.aberta ? 'Voltar' : 'Fechar'}</button>
+                 ${meu ? `<button class="btn danger push" data-apagar>${u.icon('trash')}Apagar operação</button>` : ''}`,
         aoMontar: (m) => {
           KA.contaUi.montarFicha(m, t);
+          if (!meu) return;
           /* Corrigir abre o mesmo formulário do registo, já preenchido. */
           m.querySelector('[data-corrigir]').addEventListener('click', () => {
             ui.fechar();
@@ -20807,410 +21668,8 @@ var qrcode = function() {
       });
     },
 
-    /* ====================== FORMULÁRIO ======================= */
-    formulario(existente) {
-      /* O mesmo formulário serve para registar e para corrigir. O HTML é um
-         só; os valores de uma operação existente entram depois de montado,
-         em `preencher()`. */
-      rascunho = existente
-        ? { fases: JSON.parse(JSON.stringify(existente.fases || KA.fasesVazias())),
-            emocao: existente.emocao || '', emocaoSaida: existente.emocaoSaida || '',
-            plano: existente.plano || '' }
-        : { fases: KA.fasesVazias(), emocao: '', emocaoSaida: '', plano: '' };
-      const agora = new Date();
-      const hora = String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
-      const modelos = st.nomesModelos();
-      const ativos = st.codigosAtivos();
-
-      ui.modal({
-        titulo: existente ? 'Corrigir operação' : 'Nova operação',
-        sub: existente
-          ? 'O que mudares aqui substitui o que estava registado.'
-          : 'Grava a entrada agora. O fecho preenche-se quando a operação acabar, para o que escreves sobre o teu estado não ser influenciado pelo resultado.',
-        corpo: `
-        <div class="seg mb-3" id="passos">
-          <button type="button" class="on" data-passo="1">1 · Entrada</button>
-          <button type="button" data-passo="2">2 · Fecho</button>
-        </div>
-
-        <!-- ---------- PASSO 1 · ENTRADA ----------
-             Tudo o que se sabe antes de existir resultado. Grava-se sozinho. -->
-        <div id="pane1">
-          ${KA.contaEscolha.html('tc', existente ? (existente.contaId || '') : KA.contasTrading.ultima())}
-          <div class="three">
-            <div class="fgroup"><label for="tData">Data</label>
-              <input type="date" id="tData" class="inp" value="${u.hoje()}"></div>
-            <div class="fgroup"><label for="tHora">Hora</label>
-              <input type="time" id="tHora" class="inp" value="${hora}"></div>
-            <div class="fgroup"><label for="tJanela">Janela</label>
-              <select id="tJanela" class="inp">${ui.opcoes(KA.JANELAS, 'Nova Iorque manhã')}</select></div>
-          </div>
-
-          <div class="three">
-            <div class="fgroup"><label for="tAtivo">Ativo</label>
-              <input list="dlAtivos" id="tAtivo" class="inp" placeholder="MNQ" autocomplete="off">
-              <datalist id="dlAtivos">${ativos.map((a) => `<option value="${u.esc(a)}">`).join('')}</datalist>
-              ${ativos.length ? '' : '<span class="small">Regista os teus ativos em Modelos e Ativos.</span>'}</div>
-            <div class="fgroup"><label for="tDirecao">Direção</label>
-              <select id="tDirecao" class="inp">${ui.opcoes(['Compra', 'Venda'])}</select></div>
-            <div class="fgroup"><label for="tContratos">Contratos</label>
-              <input type="number" min="1" step="1" id="tContratos" class="inp num" value="1"></div>
-          </div>
-
-          <div class="two">
-            <div class="fgroup"><label for="tModelo">Modelo operacional</label>
-              <select id="tModelo" class="inp">
-                <option value="">Sem modelo definido</option>
-                ${ui.opcoes(modelos)}
-              </select>
-              ${modelos.length ? '' : '<span class="small">Ainda não tens modelos escritos. Cria-os em Modelos e Ativos para poderes comparar desempenho.</span>'}
-            </div>
-            <div class="fgroup"><label for="tCondicao">Condição de mercado</label>
-              <select id="tCondicao" class="inp"><option value="">Selecionar</option>${ui.opcoes(KA.CONDICOES)}</select></div>
-          </div>
-
-          <span class="flabel">Preços de entrada</span>
-          <div class="three">
-            <div class="fgroup"><label for="tEntrada">Entrada</label>
-              <input type="text" inputmode="decimal" id="tEntrada" class="inp num" placeholder="17250,25"></div>
-            <div class="fgroup"><label for="tStop">Stop</label>
-              <input type="text" inputmode="decimal" id="tStop" class="inp num" placeholder="17235,00"></div>
-            <div class="fgroup"><label for="tRisco">Risco (% da conta)</label>
-              <input type="text" inputmode="decimal" id="tRisco" class="inp num" placeholder="0,5"></div>
-          </div>
-
-          <div class="calc" id="tCalc"></div>
-
-          <div class="fgroup"><span class="flabel">Checklist de disciplina</span>
-            <div class="checks" id="tChecks">
-              ${checks().map((c, i) => `<label class="check"><input type="checkbox" id="tC${i}" checked><span>${u.esc(c)}</span></label>`).join('')}
-            </div>
-          </div>
-
-          <div class="fgroup"><label for="tConfianca">Confiança à entrada: <span id="tConfVal" class="num accent">5/10</span></label>
-            <input type="range" id="tConfianca" min="1" max="10" value="5"></div>
-
-          <div class="fgroup"><span class="flabel">Como estás agora</span>
-            <div class="emos" id="tEmos">
-              ${KA.EMOCOES.map(([n, neg]) => `<button type="button" class="emo ${neg ? 'neg' : ''}" data-e="${u.esc(n)}"><b></b>${u.esc(n)}</button>`).join('')}
-            </div>
-            <p class="small mt-3">Uma só. Se hesitares entre duas, escolhe a que te teria feito não entrar.</p>
-          </div>
-
-          <div class="fgroup" style="margin-bottom:0"><label for="tMotivo">Porque entras</label>
-            <textarea id="tMotivo" class="inp" placeholder="Uma frase. Exemplo: varrimento da liquidez de venda e confirmação no 1m."></textarea></div>
-        </div>
-
-        <!-- ---------- PASSO 2 · FECHO ----------
-             Só se preenche depois de a operação ter acabado. -->
-        <div id="pane2" style="display:none">
-          <span class="flabel">Como acabou</span>
-          <div class="three">
-            <div class="fgroup"><label for="tSaida">Preço de saída</label>
-              <input type="text" inputmode="decimal" id="tSaida" class="inp num" placeholder="17281,50"></div>
-            <div class="fgroup"><label for="tUsd">Resultado em USD</label>
-              <input type="text" inputmode="decimal" id="tUsd" class="inp num" placeholder="opcional"></div>
-            <div class="fgroup"><label for="tTempo">Tempo em posição (min)</label>
-              <input type="number" min="0" step="1" id="tTempo" class="inp num" placeholder="30"></div>
-          </div>
-
-          <div class="two">
-            <div class="fgroup"><span class="flabel">Ganho ou perda</span>
-              <div class="seg" id="tRes">
-                <button type="button" data-res="ganho">Ganho</button>
-                <button type="button" data-res="perda">Perda</button>
-                <button type="button" data-res="nulo">Nulo</button>
-              </div></div>
-            <div class="fgroup"><label for="tR">Tamanho em R</label>
-              <input type="text" inputmode="decimal" id="tR" class="inp num" placeholder="1,5"></div>
-          </div>
-          <p class="small">Preenche o preço de saída e estes dois marcam-se sozinhos. A escrever à mão, o campo do R leva só o tamanho, sem sinal.</p>
-
-          <div class="fgroup mt-4"><span class="flabel">Seguiste o plano?</span>
-            <div class="seg" id="tPlano">
-              <button type="button" data-p="seguido">Sim</button>
-              <button type="button" data-p="parcial">Em parte</button>
-              <button type="button" data-p="abandonado">Não</button>
-            </div>
-            <p class="small mt-3">"Em parte" é para quando entraste bem e geriste mal, por exemplo ao alargar o stop, cortar antes do alvo ou acrescentar a uma perda.</p>
-          </div>
-
-          <div class="fgroup"><span class="flabel">E como saíste</span>
-            <div class="emos" id="tEmosSaida">
-              ${KA.EMOCOES_SAIDA.map(([n, neg]) => `<button type="button" class="emo ${neg ? 'neg' : ''}" data-s="${u.esc(n)}"><b></b>${u.esc(n)}</button>`).join('')}
-            </div>
-          </div>
-
-          <div class="fgroup"><label for="tLicao">O que aconteceu</label>
-            <textarea id="tLicao" class="inp" placeholder="Uma frase. Exemplo: saí antes do alvo por medo de devolver o lucro."></textarea></div>
-
-          <div class="fgroup" style="margin-bottom:0">
-            <span class="flabel">Registo visual por fases</span>
-            <div class="drops" id="tDrops">
-              ${KA.FASES.map(([n, d], i) => `
-                <div class="drop" data-fase="${u.esc(n)}">
-                  <div class="dh"><span class="step">${String(i + 1).padStart(2, '0')}</span><span>${u.esc(n)}</span></div>
-                  <div class="dd">${u.esc(d)}</div>
-                  <label class="zone">
-                    <span><span class="arrow">${u.icon('image', 18)}</span>Clica ou arrasta<br><span class="small">até 4 imagens</span></span>
-                    <input type="file" accept="image/*" multiple hidden>
-                  </label>
-                  <div class="thumbs" data-thumbs="${u.esc(n)}"></div>
-                </div>`).join('')}
-            </div>
-          </div>
-        </div>`,
-
-        rodape: `<button class="btn pri" data-guardar>Guardar entrada</button>
-                 <button class="btn" id="btnRevisao">Já fechei esta operação</button>
-                 <button class="btn ghost" data-fechar>Cancelar</button>
-                 <span class="err push" id="tErro"></span>`,
-
-        aoMontar: (m) => this.ligarFormulario(m, existente)
-      });
-    },
-
-    /* --- Comportamento do formulário -------------------------------------- */
-    ligarFormulario(m, edicao) {
-      const $ = (id) => u.$('#' + id, m);
-      KA.contaEscolha.ligar(m, 'tc');
-
-      /* Passos */
-      const irPasso = (n) => {
-        $('pane1').style.display = n === 1 ? 'block' : 'none';
-        $('pane2').style.display = n === 2 ? 'block' : 'none';
-        u.$$('#passos button', m).forEach((b) => b.classList.toggle('on', +b.dataset.passo === n));
-        $('btnRevisao').style.display = n === 1 ? '' : 'none';
-        /* O botão diz o que vai mesmo acontecer. No passo 1 grava uma
-           entrada e a operação fica aberta; no passo 2 fecha-a. */
-        m.querySelector('[data-guardar]').textContent =
-          n === 1 ? (edicao && !edicao.aberta ? 'Guardar alterações' : 'Guardar entrada')
-                  : (edicao && !edicao.aberta ? 'Guardar alterações' : 'Fechar operação');
-        m.querySelector('.sbody').scrollTop = 0;
-      };
-      $('passos').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-passo]');
-        if (b) irPasso(+b.dataset.passo);
-      });
-      $('btnRevisao').addEventListener('click', () => irPasso(2));
-      irPasso(1);
-
-          /* O campo do R leva o tamanho; o sinal vem daqui. Assim uma
-             perda regista-se num telemovel, onde nao ha tecla de menos. */
-          const segt = $('tRes');
-          const verRes = () => (segt.querySelector('.on') || {}).dataset ? segt.querySelector('.on').dataset.res : 'ganho';
-          const porRes = (v) => u.$$('[data-res]', segt).forEach((b) => b.classList.toggle('on', b.dataset.res === v));
-          segt.addEventListener('click', (ev) => {
-            const b = ev.target.closest('[data-res]');
-            if (!b) return;
-            porRes(b.dataset.res);
-            if (b.dataset.res === 'nulo') $('tR').value = '0';
-          });
-          /* O R assinado que sai do formulario. */
-          const rAssinado = () => {
-            const res = verRes();
-            if (res === 'nulo') return 0;
-            const n = u.num($('tR').value);
-            return isNaN(n) ? NaN : (res === 'perda' ? -Math.abs(n) : Math.abs(n));
-          };
-      porRes('ganho');
-
-      /* Cálculo automático do R a partir dos preços */
-      const calcular = () => {
-        const e = u.num($('tEntrada').value), s = u.num($('tStop').value), x = u.num($('tSaida').value);
-        const caixa = $('tCalc');
-        if (!isFinite(e) || !isFinite(s)) {
-          caixa.className = 'calc';
-          caixa.innerHTML = '<span class="small">Preenche entrada e stop para o terminal calcular o risco e o R.</span>';
-          return;
-        }
-        const compra = $('tDirecao').value === 'Compra';
-        const risco = Math.abs(e - s);
-        const ladoErrado = compra ? s > e : s < e;
-        if (!risco || ladoErrado) {
-          caixa.className = 'calc erro';
-          caixa.innerHTML = `<span>Stop do lado errado da entrada para uma ${compra ? 'compra' : 'venda'}. Confirma os preços.</span>`;
-          return;
-        }
-        if (!isFinite(x)) {
-          caixa.className = 'calc';
-          caixa.innerHTML = `<span>Risco por contrato: <b class="num">${u.fmt(risco, 2)}</b> pontos. Falta a saída para calcular o R.</span>`;
-          return;
-        }
-        const r = ((x - e) * (compra ? 1 : -1)) / risco;
-        $('tR').value = Math.abs(r).toFixed(2);
-        porRes(r > 0 ? 'ganho' : r < 0 ? 'perda' : 'nulo');
-        caixa.className = 'calc ' + (r >= 0 ? 'bom' : 'mau');
-        caixa.innerHTML = `<span>Risco <b class="num">${u.fmt(risco, 2)}</b> pontos · movimento <b class="num">${u.fmt(Math.abs(x - e), 2)}</b> ·
-          resultado <b class="num">${u.R(r)}</b></span>`;
-      };
-      ['tEntrada', 'tStop', 'tSaida'].forEach((id) => $(id).addEventListener('input', calcular));
-      $('tDirecao').addEventListener('change', calcular);
-      calcular();
-
-      /* Confiança */
-      $('tConfianca').addEventListener('input', (e) => { $('tConfVal').textContent = e.target.value + '/10'; });
-
-      /* Emoções — uma escolha por momento. Clicar na que já está escolhida
-         desmarca-a: quem não sabe o que sentiu não deve ser obrigado a inventar. */
-      const escolhaUnica = (idCaixa, attr, campo) => {
-        $(idCaixa).addEventListener('click', (e) => {
-          const b = e.target.closest('[' + attr + ']');
-          if (!b) return;
-          const n = b.getAttribute(attr);
-          rascunho[campo] = rascunho[campo] === n ? '' : n;
-          u.$$('#' + idCaixa + ' [' + attr + ']', m)
-            .forEach((x) => x.classList.toggle('on', x.getAttribute(attr) === rascunho[campo]));
-        });
-      };
-      escolhaUnica('tEmos', 'data-e', 'emocao');
-      escolhaUnica('tEmosSaida', 'data-s', 'emocaoSaida');
-
-      /* Seguiste o plano? */
-      const pintarPlano = () => u.$$('#tPlano [data-p]', m)
-        .forEach((b) => b.classList.toggle('on', b.dataset.p === rascunho.plano));
-      $('tPlano').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-p]');
-        if (!b) return;
-        rascunho.plano = b.dataset.p;
-        pintarPlano();
-      });
-      if (!edicao) { rascunho.plano = 'seguido'; pintarPlano(); }
-
-      /* Abrir uma operação que está aberta cai direto no fecho: é a
-         única coisa que falta fazer-lhe. */
-      if (edicao && edicao.aberta) irPasso(2);
-
-      /* Fases: seleção, arrastar e largar, remoção */
-      const desenharThumbs = (fase) => {
-        const alvo = m.querySelector(`[data-thumbs="${CSS.escape(fase)}"]`);
-        alvo.innerHTML = rascunho.fases[fase].map((src, i) => `
-          <div class="thumb">${KA.imagens.tag(src, "")}
-            <button type="button" data-rm="${i}" data-fase="${u.esc(fase)}" aria-label="Remover">${u.icon('x', 11)}</button>
-          </div>`).join('');
-      };
-
-      const receber = async (fase, files) => {
-        const espaco = 4 - rascunho.fases[fase].length;
-        if (espaco <= 0) return u.toast('Quatro imagens é o máximo por fase.');
-        for (const f of Array.from(files).slice(0, espaco)) {
-          try {
-            // A imagem vai para o IndexedDB (e para a nuvem, se ligada);
-            // no estado fica só a referência.
-            const dataUrl = await u.lerImagem(f, 900);
-            rascunho.fases[fase].push(await KA.imagens.guardar(dataUrl));
-          } catch (err) { u.toast(err.message); }
-        }
-        desenharThumbs(fase);
-      };
-
-      u.$$('#tDrops .drop', m).forEach((dz) => {
-        const fase = dz.dataset.fase;
-        dz.querySelector('input[type=file]').addEventListener('change', (e) => receber(fase, e.target.files));
-        ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
-        ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, () => dz.classList.remove('over')));
-        dz.addEventListener('drop', (e) => { e.preventDefault(); receber(fase, e.dataTransfer.files); });
-        dz.addEventListener('click', (e) => {
-          const rm = e.target.closest('[data-rm]');
-          if (!rm) return;
-          e.preventDefault();
-          rascunho.fases[rm.dataset.fase].splice(+rm.dataset.rm, 1);
-          desenharThumbs(rm.dataset.fase);
-        });
-      });
-
-      /* --- A corrigir: os valores da operação entram agora, com tudo já
-         ligado, para o cálculo do R e as miniaturas reagirem sozinhos. --- */
-      if (edicao) {
-        const t = edicao;
-        const pv = (id, valor) => { const el = $(id); if (el && valor != null && valor !== '') el.value = valor; };
-        const dec = (n) => (n == null ? '' : String(n).replace('.', ','));
-
-        pv('tData', t.data); pv('tHora', t.hora); pv('tJanela', t.janela);
-        pv('tAtivo', t.ativo); pv('tDirecao', t.direcao); pv('tContratos', t.contratos);
-        pv('tModelo', t.modelo); pv('tCondicao', t.condicao);
-        pv('tEntrada', dec(t.precoEntrada)); pv('tStop', dec(t.precoStop)); pv('tSaida', dec(t.precoSaida));
-        pv('tUsd', dec(t.usd)); pv('tTempo', t.tempo);
-        pv('tLicao', t.licao); pv('tMotivo', t.motivo); pv('tRisco', dec(t.riscoPct));
-
-        /* O R guardado é assinado; no ecrã separa-se em tamanho e resultado. */
-        const rGuardado = t.r || 0;
-        $('tR').value = dec(Math.abs(rGuardado).toFixed(2));
-        porRes(rGuardado > 0 ? 'ganho' : rGuardado < 0 ? 'perda' : 'nulo');
-
-        (t.checklist || []).forEach((marcado, i) => { const c = $('tC' + i); if (c) c.checked = !!marcado; });
-        pintarPlano();
-        if (t.confianca != null) { $('tConfianca').value = t.confianca; $('tConfVal').textContent = t.confianca + '/10'; }
-
-        u.$$('#tEmos [data-e]', m).forEach((b) => b.classList.toggle('on', b.dataset.e === rascunho.emocao));
-        u.$$('#tEmosSaida [data-s]', m).forEach((b) => b.classList.toggle('on', b.dataset.s === rascunho.emocaoSaida));
-        KA.FASES.forEach(([nome]) => desenharThumbs(nome));
-      }
-
-      /* Guardar */
-      m.querySelector('[data-guardar]').addEventListener('click', () => {
-        const v = (id) => $(id).value.trim();
-        const erro = $('tErro');
-        /* Uma operação está fechada quando existe resultado. É o único
-           critério: quem preenche o R ou o preço de saída já sabe como acabou. */
-        const fechada = v('tR') !== '' || v('tSaida') !== '';
-
-        if (!v('tAtivo')) { irPasso(1); $('tAtivo').focus(); erro.textContent = 'Indica o ativo.'; return; }
-        if (!fechada && !v('tEntrada')) {
-          irPasso(1); $('tEntrada').focus();
-          erro.textContent = 'Indica o preço de entrada. Sem ele a operação aberta não diz nada.';
-          return;
-        }
-        if (fechada && isNaN(rAssinado())) {
-          irPasso(2); $('tR').focus();
-          erro.textContent = 'O tamanho em R tem de ser um número, por exemplo 1,5.';
-          return;
-        }
-
-        const contaId = KA.contaEscolha.valor(m, 'tc');
-        if (contaId) KA.contasTrading.lembrar(contaId);
-        /* Corrigir mantém o que o formulário não mostra: a origem da operação
-           (importada, da ligação MT5) e a ligação à posição da conta. */
-        st.guardarTrade(Object.assign({}, edicao || {}, {
-          id: edicao ? edicao.id : null,
-          contaId,
-          data: v('tData') || u.hoje(),
-          hora: v('tHora'),
-          ativo: v('tAtivo').toUpperCase(),
-          direcao: v('tDirecao'),
-          modelo: v('tModelo'),
-          janela: v('tJanela'),
-          contratos: +v('tContratos') || 1,
-          precoEntrada: isNaN(u.num(v('tEntrada'))) ? null : u.num(v('tEntrada')),
-          precoStop: isNaN(u.num(v('tStop'))) ? null : u.num(v('tStop')),
-          precoSaida: isNaN(u.num(v('tSaida'))) ? null : u.num(v('tSaida')),
-          r: rAssinado(),
-          usd: isNaN(u.num(v('tUsd'))) ? null : u.num(v('tUsd')),
-          tempo: v('tTempo') ? +v('tTempo') : null,
-          aberta: !fechada,
-          /* Uma operação registada de uma assentada já nasceu com o resultado
-             à vista. Não se proíbe — há quem registe a semana ao sábado — mas
-             fica marcado, porque nessas o estado à entrada vale menos. */
-          emDiferido: edicao ? edicao.emDiferido : fechada,
-          checklist: checks().map((_, i) => $('tC' + i).checked),
-          plano: fechada ? (rascunho.plano || 'seguido') : '',
-          condicao: v('tCondicao'),
-          riscoPct: isNaN(u.num(v('tRisco'))) ? null : u.num(v('tRisco')),
-          emocao: rascunho.emocao,
-          motivo: v('tMotivo'),
-          emocaoSaida: fechada ? rascunho.emocaoSaida : '',
-          confianca: +$('tConfianca').value,
-          licao: fechada ? v('tLicao') : '',
-          fases: rascunho.fases
-        }));
-
-        ui.fechar();
-        KA.app.render();
-        u.toast(edicao ? 'Operação corrigida.'
-                : fechada ? 'Operação guardada.'
-                : 'Entrada guardada. Fecha-a no journal quando a operação acabar.');
-      });
-    }
+    /** A janela de registo é a mesma para registar, fechar e corrigir (ui/registo-ui.js). */
+    formulario(existente) { KA.registoUi.abrir({ operacao: existente }); }
   };
 })(window.KA = window.KA || {});
 

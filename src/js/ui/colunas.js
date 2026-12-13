@@ -75,6 +75,10 @@
     const d = KA.dia.de(), lista = KA.dia.checklist(), feitos = lista.filter((x) => x.feito).length, rg = KA.dia.regras();
     const ult = st.db.trades.slice().sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || ''))).slice(0, 4);
     const temJournal = KA.app.menu().some((m) => m.id === 'journal');
+    const parado = d.semOperar && !KA.dia.semOperar().every((x) => x.id !== d.id);
+    const semOperar = !temJournal || st.db.trades.some((t) => t.data === d.id) ? ''
+      : parado ? `<p class="cd-parado"><span>Dia sem operar: ${u.esc(KA.dia.como(d.semOperar.como).toLowerCase())}</span><button class="lig" data-dia-ver="${d.id}">Abrir</button></p>`
+        : '<p class="cd-parado"><span>Hoje não vais operar?</span><button class="lig" data-registo="dia">Registar o dia</button></p>';
     const bloco = (id, titulo, lado, corpo) => `<section class="cd ${fechados()[id] ? 'fechado' : ''}" data-bloco="${id}">
       <div class="cd-t"><button data-dobrar="${id}" aria-expanded="${!fechados()[id]}"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>${titulo}</button>${lado}</div>
       <div class="cd-c"><div>${corpo}</div></div></section>`;
@@ -94,7 +98,8 @@
         `<span class="bar ${feitos === lista.length ? 'win' : ''}"><i style="width:${lista.length ? feitos / lista.length * 100 : 0}%"></i></span>
         <div class="cd-checks">${lista.map((x, i) => `<label class="check"><input type="checkbox" data-ponto="${i}" ${x.feito ? 'checked' : ''}><span>${u.esc(x.texto)}</span></label>`).join('')}</div>`)}
       ${bloco('sessao', 'Sessão', '', `${estado}
-        <p class="cd-regras"><span>Operações de hoje dentro do plano</span><b>${rg.total ? `${rg.seguidas} de ${rg.total}` : 'nenhuma ainda'}</b></p>`)}
+        <p class="cd-regras"><span>Operações de hoje dentro do plano</span><b>${rg.total ? `${rg.seguidas} de ${rg.total}` : 'nenhuma ainda'}</b></p>
+        ${semOperar}`)}
       ${temJournal ? bloco('ultimas', 'Últimas operações', '<button class="lig" data-ir="journal">Todas</button>',
         ult.length ? `<ul class="cd-ops">${ult.map((t) => `<li><b>${u.esc(t.ativo || '')}</b><small>${u.dataCurta(t.data)}</small>
           ${t.aberta ? '<span class="tag w">aberta</span>' : `<span data-priv class="${(t.r || 0) >= 0 ? 'win' : 'loss'}">${u.R(t.r || 0)}</span>`}</li>`).join('')}</ul>`

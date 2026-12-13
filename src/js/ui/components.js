@@ -129,12 +129,14 @@
   /* --- Modal --------------------------------------------------------------*/
   let aoFechar = null;
 
-  ui.modal = ({ titulo, sub, corpo, rodape, aoMontar }) => {
+  ui.modal = ({ titulo, sub, corpo, rodape, aoMontar, classe, olho, acoes, aoFechar: depois }) => {
     const m = u.$('#modal');
+    aoFechar = depois || null;
     m.innerHTML = `
-      <div class="sheet" role="dialog" aria-modal="true" aria-label="${u.esc(titulo)}">
+      <div class="sheet ${classe || ''}" role="dialog" aria-modal="true" aria-label="${u.esc(titulo)}">
         <div class="shead">
-          <div><h3>${u.esc(titulo)}</h3>${sub ? `<p>${u.esc(sub)}</p>` : ''}</div>
+          <div>${olho ? `<span class="eyebrow">${u.esc(olho)}</span>` : ''}<h3>${u.esc(titulo)}</h3>${sub ? `<p>${u.esc(sub)}</p>` : ''}</div>
+          ${acoes || ''}
           <button class="x" data-fechar aria-label="Fechar">${u.icon('x', 15)}</button>
         </div>
         <div class="sbody">${corpo}</div>

@@ -11,7 +11,7 @@
    trades[]  { id, aberta,
                -- entrada, gravada antes de haver resultado
                data, hora, ativo, direcao, modelo, janela, condicao,
-               contratos, precoEntrada, precoStop,
+               contratos, precoEntrada, precoStop, precoAlvo, motivo,
                checklist[], emocao, confianca,
                -- fecho, gravado depois
                precoSaida, r, usd, tempo, emocaoSaida, plano, licao,

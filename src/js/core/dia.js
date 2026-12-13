@@ -2,7 +2,8 @@
    O DIA: o plano antes do mercado, a checklist e a sessão.
 
    Vive na pasta do aluno (db.diario), um registo por dia:
-     { id: '2026-12-12', vies, niveis, regra, checks[], inicio, fim }
+     { id: '2026-12-12', vies, niveis, regra, checks[], inicio, fim,
+       semOperar: { como, motivos[], emocao, nota, imagens[] } }
    O `id` é a data. Com ele, dois aparelhos juntam os dias um do outro sem
    perder nenhum (core/sync.js, juntarPorId).
    ========================================================================== */
@@ -12,8 +13,19 @@
   const u = KA.u, st = KA.state;
   const VIES = ['Alta', 'Baixa', 'Neutro'];
 
+  /* Um dia sem operações pode ser disciplina, medo ou descanso. São três
+     coisas diferentes e só quem lá esteve as distingue. */
+  const COMO = [
+    ['regras', 'Segui as regras', 'Não apareceu nada do meu plano e fiquei de fora.'],
+    ['perdido', 'Deixei passar', 'A entrada apareceu e eu não a fiz.'],
+    ['folga', 'Dia de folga', 'Não era dia de operar.']
+  ];
+  const MOTIVOS = ['Nenhuma entrada válida', 'Hesitei', 'Esperei e passou', 'Mercado lateral', 'Notícias',
+                   'Já tinha a meta cumprida', 'Fora da minha janela', 'Assunto pessoal'];
+
   const dia = {
-    VIES,
+    VIES, COMO, MOTIVOS,
+    como: (v) => (COMO.find(([id]) => id === v) || ['', 'Dia sem operar'])[1],
 
     lista(db) {
       db = db || st.db;
@@ -33,6 +45,20 @@
       if (!this.lista().includes(d)) this.lista().push(d);
       st.guardar();
       return d;
+    },
+
+    /** Os dias sem operar, do mais recente para trás. Se depois se registou uma operação nesse dia, deixa de contar. */
+    semOperar() {
+      const comTrades = new Set(st.db.trades.map((t) => t.data));
+      return this.lista().filter((d) => d.semOperar && !comTrades.has(d.id)).sort((a, b) => b.id.localeCompare(a.id));
+    },
+
+    /* Fica a null em vez de sair do registo: sem marca nenhuma, o outro aparelho voltava a trazê-lo. */
+    apagarSemOperar(data) {
+      const d = this.de(data);
+      if (!d.semOperar) return;
+      st._libertarImagens({ fases: { dia: d.semOperar.imagens } });
+      this.guardar({ semOperar: null }, data);
     },
 
     temPlano: (d) => !!(d.vies || d.niveis || d.regra),
