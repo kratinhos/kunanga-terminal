@@ -3123,13 +3123,14 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
 .c-dia.hoje { fill: var(--brand-lt); font-weight: 700; }
 
 /* --- As janelas ----------------------------------------------------------- */
-@keyframes subir { from { transform: translateY(min(320px, 42vh)); } to { transform: none; } }
+/* A janela sobe um pouco e assenta em 0,3 s; o fundo escurece e desfoca ao mesmo ritmo. */
+@keyframes subir { from { transform: translateY(min(140px, 20vh)); } to { transform: none; } }
 @keyframes acende { from { opacity: 0; } }
-.sheet { animation: subir .46s cubic-bezier(.22, .61, .36, 1), acende .14s linear; }
-#modal.on { animation: guiaFundo .3s ease-out; }
+.sheet { animation: subir .3s var(--ease), acende .12s linear; }
+#modal.on { animation: guiaFundo .24s ease-out; }
 @media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
-  #shell { transition: grid-template-columns .28s var(--ease), transform .46s var(--ease), filter .46s var(--ease); }
-  #shell.tres { transition: grid-template-columns .28s var(--ease), transform .46s var(--ease), filter .46s var(--ease); }
+  #shell { transition: grid-template-columns .28s var(--ease), transform .3s var(--ease), filter .3s var(--ease); }
+  #shell.tres { transition: grid-template-columns .28s var(--ease), transform .3s var(--ease), filter .3s var(--ease); }
   body:has(#modal.on) #shell { transform: scale(.98); filter: blur(4px); }
 }
 
@@ -17347,8 +17348,8 @@ var qrcode = function() {
     cartoes(folha) {
       if (this.calmo()) return;
       const l = u.$$('.rg-abas, .rg-cartao, .rg-retomado', folha).filter((el) => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight; });
-      l.slice(0, 8).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 380, delay: 130 + i * 50, easing: SUAVE, fill: 'backwards' }));
+      l.slice(0, 8).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 320, delay: 80 + i * 40, easing: SUAVE, fill: 'backwards' }));
     },
 
     /**

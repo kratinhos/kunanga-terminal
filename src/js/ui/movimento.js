@@ -332,8 +332,8 @@
     cartoes(folha) {
       if (this.calmo()) return;
       const l = u.$$('.rg-abas, .rg-cartao, .rg-retomado', folha).filter((el) => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight; });
-      l.slice(0, 8).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 380, delay: 130 + i * 50, easing: SUAVE, fill: 'backwards' }));
+      l.slice(0, 8).forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 320, delay: 80 + i * 40, easing: SUAVE, fill: 'backwards' }));
     },
 
     /**
