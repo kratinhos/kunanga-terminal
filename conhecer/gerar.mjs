@@ -74,6 +74,9 @@ html = html.replace('%%AFILIADOS%%', () => comAfiliado.map(botao).join(recuo)).r
   .replace('%%CORRETORAS%%', () => parceiros.corretoras.map(linha).join(recuo));
 /* O endereço muda quando o ficheiro muda, para o navegador não ficar com o antigo. */
 html = html.replace('%%V_MOV%%', crypto.createHash('sha256').update(fs.readFileSync(path.join(AQUI, 'movimento.js'), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 8));
+/* O mesmo para as imagens: o site guarda-as um dia no navegador, e uma imagem nova com o nome antigo não aparecia. */
+const versao = (rel) => crypto.createHash('sha256').update(fs.readFileSync(path.join(AQUI, rel))).digest('hex').slice(0, 8);
+html = html.replace(/(["'(])(img\/[\w\-\/.]+\.(?:webp|png|jpe?g|svg))(?=["')])/g, (_, antes, rel) => `${antes}${rel}?v=${versao(rel)}`);
 if (/%%[A-Z_]+%%/.test(html)) throw new Error('Ficou uma marca por substituir: ' + html.match(/%%[A-Z_]+%%/)[0]);
 fs.mkdirSync(path.join(AQUI, 'img'), { recursive: true });
 fs.copyFileSync(path.join(RAIZ, 'src/assets/logo.png'), path.join(AQUI, 'img/logo.png'));
