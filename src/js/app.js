@@ -139,6 +139,7 @@
     /** Chamado depois da entrada. */
     arrancar() {
       const s = st.root.sessao;
+      KA.guia.parar();
       KA.ficha.aplicar();
       const inicial = s.papel === 'mentor' && !s.alunoId ? 'painel' : s.bloqueado ? this.vistaBloqueado() : 'dashboard';
       this.pintarMenu();
@@ -482,7 +483,7 @@
       document.addEventListener('keydown', (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-        if (u.$('#modal').classList.contains('on') || u.$('#gate').classList.contains('on')) return;
+        if (u.$('#modal').classList.contains('on') || u.$('#gate').classList.contains('on') || KA.guia.aDecorrer()) return;
         const m = this.menu().find((x) => x.tecla && x.tecla === e.key);
         if (m) { e.preventDefault(); this.ir(m.id); }
       });

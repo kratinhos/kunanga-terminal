@@ -168,6 +168,7 @@
 
   /* --- Os passos de cada plataforma --------------------------------------- */
   const URL_SERVIDOR = () => KA.sessao.NUVEM.url;
+  const icone = (k, px) => `<img src="/conhecer/img/blocos/${k.toLowerCase()}.webp" alt="" width="${px}" height="${px}">`;
   const PLATAFORMAS = {
     MT5: {
       nome: 'MetaTrader 5', robo: 'o EA', ficheiro: 'mt5/KunangaTerminal.mq5', descarregar: 'Descarregar o EA para MT5',
@@ -249,6 +250,7 @@
   KA.views.ligar = {
     /** Os passos, também usados nas páginas públicas (guias/gerar.mjs). */
     plataformas: PLATAFORMAS,
+    icone,
     titulo: 'Ligar conta',
     sub: () => 'Passo a passo para MT5, MT4, cTrader e NinjaTrader',
 
@@ -257,7 +259,7 @@
       const nuvem = KA.nuvem.ativa() && !st.eDemo();
       const escolha = `<div class="guia-plats" role="tablist" aria-label="Plataforma">
         ${Object.keys(PLATAFORMAS).map((k) => `<button type="button" role="tab" class="guia-plat${k === plat ? ' on' : ''}" aria-selected="${k === plat}" data-plat="${k}">
-          <b>${k}</b><span>${u.esc(PLATAFORMAS[k].nome)}</span></button>`).join('')}
+          ${icone(k, 52)}<b>${k}</b><span>${u.esc(PLATAFORMAS[k].nome)}</span></button>`).join('')}
       </div>
       <p class="small guia-outras">Operas na <b>Tradovate</b> ou no <b>TradingView</b>? Não têm ligação automática: exporta o CSV e junta-o em
         <a href="#/journal">Trading Journal</a> → Importar histórico.</p>`;

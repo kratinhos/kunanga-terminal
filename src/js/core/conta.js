@@ -108,8 +108,8 @@
     },
 
     /* --- Conciliação ---------------------------------------------------------- */
-    /** Escreve na pasta do aluno? Só o próprio (ou a demonstração); o mentor a ver não escreve. */
-    _podeEscrever() { return st.eDemo() || !KA.Auth.eMentor(); },
+    /** Escreve na pasta do aluno? Só o próprio (ou a demonstração); o mentor a ver não escreve, nem a visita com dados de exemplo. */
+    _podeEscrever() { return !st.exemplo && ( st.eDemo() || !KA.Auth.eMentor()); },
 
     /** Cada conta MT5 que mandou posições tem a sua conta no terminal (criada se faltar). */
     associarContas() {

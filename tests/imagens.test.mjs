@@ -8,12 +8,11 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 const ler = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 const existe = (rel) => assert.ok(fs.existsSync(path.join(RAIZ, rel)), `falta ${rel}`);
 
-test('as capturas do "Escolhe o teu tema" existem, uma por tema', () => {
-  const codigo = ler('src/js/ui/boas-vindas.js');
-  const [, claro, escuro] = /painel\$\{id === 'claro' \? '([^']*)' : '([^']*)'\}\.webp/.exec(codigo);
-  assert.notEqual(claro, escuro);
-  existe(`conhecer/img/painel${claro}.webp`);
-  existe(`conhecer/img/painel${escuro}.webp`);
+test('cada plataforma com ligação tem o seu ícone', () => {
+  const lista = /const PLATAFORMAS = \{[\s\S]*?\n  \};/.exec(ler('src/js/views/ligar.js'))[0];
+  const nomes = [...lista.matchAll(/^    (\w+): \{/gm)].map((m) => m[1]);
+  assert.deepEqual(nomes, ['MT5', 'MT4', 'cTrader', 'NinjaTrader']);
+  nomes.forEach((n) => existe(`conhecer/img/blocos/${n.toLowerCase()}.webp`));
 });
 
 test('cada opção do registo tem um ícone que existe', () => {

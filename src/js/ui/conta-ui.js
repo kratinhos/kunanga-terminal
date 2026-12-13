@@ -237,8 +237,8 @@
             : est ? '<p class="msg" data-tom="aviso">Código gerado, à espera do primeiro envio da plataforma.</p>' : ''}
 
           <span class="flabel mt-4">A tua plataforma (grátis)</span>
-          <div class="seg mb-3" role="tablist" aria-label="Plataforma">
-            ${Object.keys(PASSOS).map((k) => `<button type="button" role="tab" data-plat="${k}" class="${k === plat ? 'on' : ''}" aria-selected="${k === plat}">${k}</button>`).join('')}
+          <div class="seg conta-plats mb-3" role="tablist" aria-label="Plataforma">
+            ${Object.keys(PASSOS).map((k) => `<button type="button" role="tab" data-plat="${k}" class="${k === plat ? 'on' : ''}" aria-selected="${k === plat}">${KA.views.ligar.icone(k, 20)}${k}</button>`).join('')}
           </div>
           <div id="contaPassos">${passosHtml()}</div>
           <p class="small"><a href="#/ligar" data-guia>Ver o guia passo a passo, com imagens</a></p>

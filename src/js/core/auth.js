@@ -161,6 +161,7 @@
         if (bloqueado !== !!s.bloqueado) {
           s.bloqueado = bloqueado;
           KA.state.guardarJa();
+          KA.guia.parar();
           KA.app.pintarMenu();
           KA.app.ir(bloqueado ? KA.app.vistaBloqueado() : 'dashboard');
           if (!bloqueado) KA.nuvem.sincronizar().then(() => KA.app.render(true)).catch(() => {});

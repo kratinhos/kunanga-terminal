@@ -779,7 +779,8 @@
   /* As vistas continuam a escrever `KA.state.db` — que agora é o espaço de
      trabalho do aluno aberto. Nenhuma vista precisou de mudar por causa disto. */
   Object.defineProperty(state, 'db', {
-    get() { return this.alunoAtivo() || ALUNO_VAZIO(); },
+    /* Durante a visita guiada, uma conta de exemplo que só vive na memória (core/exemplo.js). */
+    get() { return this.exemplo || this.alunoAtivo() || ALUNO_VAZIO(); },
     set(v) {                       // usado só pela importação de cópias
       const i = this.root.alunos.findIndex((a) => a.id === (this.root.sessao || {}).alunoId);
       if (i >= 0) this.root.alunos[i] = v; else this.root.alunos.push(v);

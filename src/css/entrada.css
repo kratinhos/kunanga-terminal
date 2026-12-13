@@ -115,54 +115,6 @@
   .fi-marca span { display: none; }
 }
 
-/* --- Escolher o tema e as boas-vindas ------------------------------------- */
-#boasVindas {
-  position: fixed; inset: 0; z-index: 95; overflow-y: auto; background: var(--bg); color: var(--ink);
-  display: grid; place-items: center; padding: 32px 20px; animation: guiaFundo .35s var(--ease) both;
-}
-#boasVindas::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; background: var(--padrao-cor);
-  -webkit-mask: var(--padrao) 0 0 / 56px 56px repeat, radial-gradient(90% 70% at 50% 110%, #000, transparent 75%);
-  -webkit-mask-composite: source-in;
-          mask: var(--padrao) 0 0 / 56px 56px repeat, radial-gradient(90% 70% at 50% 110%, #000, transparent 75%);
-          mask-composite: intersect;
-}
-.bv-in { position: relative; width: min(1040px, 100%); text-align: center; }
-.bv-in h2 { font-size: clamp(30px, 4.6vw, 54px); letter-spacing: -.035em; line-height: 1.06; font-weight: 650; animation: desfocar .7s var(--ease) both; }
-.bv-lead { color: var(--mute); font-size: 15.5px; margin-top: 12px; animation: desfocar .7s var(--ease) .08s both; }
-.bv-temas { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2vw, 24px); margin: 34px 0 28px; perspective: 1400px; }
-.bv-tema {
-  padding: 0; border: 0; background: none; color: inherit; text-align: left; display: grid; gap: 14px;
-  animation: desfocar .8s var(--ease) .16s both;
-}
-.bv-tema:nth-child(2) { animation-delay: .24s; }
-.bv-janela {
-  display: block; border-radius: 14px; overflow: hidden; background: var(--panel-2); aspect-ratio: 1360 / 860;
-  border: 2px solid var(--edge); transition: transform .5s var(--ease), border-color .25s, box-shadow .5s var(--ease), opacity .3s;
-}
-.bv-janela img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
-.bv-tema:nth-child(1) .bv-janela { transform: rotateY(5deg) scale(.95); }
-.bv-tema:nth-child(2) .bv-janela { transform: rotateY(-5deg) scale(.95); }
-.bv-tema .bv-janela { opacity: .72; }
-.bv-tema:hover .bv-janela { opacity: 1; }
-.bv-tema[aria-pressed=true] .bv-janela { transform: none; opacity: 1; border-color: var(--brand-lt); box-shadow: 0 30px 70px -30px color-mix(in srgb, var(--brand) 80%, transparent); }
-.bv-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; font-size: 16px; padding-left: 4px; }
-.bv-nome small { color: var(--mute); font-size: 13.5px; }
-.bv-in .btn.pri { padding: 14px 34px; font-size: 15.5px; }
-@media (max-width: 620px) { .bv-nome small { width: 100%; } .bv-tema:nth-child(n) .bv-janela { transform: none; } }
-
-.bv-ola { position: relative; text-align: center; display: grid; justify-items: center; }
-.bv-ola p { color: var(--mute); font-size: 18px; animation: desfocar .6s var(--ease) both; }
-.bv-ola h2 { font-size: clamp(46px, 10vw, 118px); letter-spacing: -.045em; line-height: 1.05; font-weight: 650; overflow-wrap: anywhere; animation: desfocar .9s var(--ease) .12s both; }
-.bv-ola .bv-sub { font-size: 16px; margin-top: 10px; animation-delay: .5s; }
-.bv-losango { position: absolute; width: min(620px, 92vw); top: 50%; left: 50%; translate: -50% -50%; color: var(--brand-lt); opacity: .3; }
-.bv-losango path { stroke-dasharray: 1; animation: tracar 1.5s var(--ease) both; }
-.bv-losango path:nth-child(2) { animation-delay: .12s; }
-.bv-losango path:nth-child(3) { animation-delay: .24s; }
-.bv-losango path:nth-child(4) { animation-delay: .36s; }
-@keyframes tracar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes desfocar { from { opacity: 0; filter: blur(14px); transform: translateY(12px); } to { opacity: 1; filter: blur(0); transform: none; } }
-
 /* --- A abertura do painel ------------------------------------------------- */
 .abertura { text-align: center; padding: clamp(14px, 2.6vw, 34px) 0 var(--sp-5); }
 .ab-rot { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--mute); font-weight: 500; }
@@ -214,6 +166,6 @@
 .nav-marca ~ .nav.on::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  #boasVindas, #boasVindas *, .view.entrar .ab-num, .view.entrar .ab-dias i, .fi-ficha b.nova, .fi-ficha li.agora i, .fi-op svg > *, .fi-acoes .btn.pri::after { animation: none !important; }
-  .nav-marca, .bv-janela, .fi-op::before, .fi-op::after { transition: none; }
+  .view.entrar .ab-num, .view.entrar .ab-dias i, .fi-ficha b.nova, .fi-ficha li.agora i, .fi-op svg > *, .fi-acoes .btn.pri::after { animation: none !important; }
+  .nav-marca, .fi-op::before, .fi-op::after { transition: none; }
 }

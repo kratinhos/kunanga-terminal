@@ -1,10 +1,12 @@
 /* ==========================================================================
    GUIA — a visita ao terminal para quem entra pela primeira vez.
 
-   Abre sozinho na primeira entrada de cada conta de aluno (ou de trader) e
-   fica disponível para sempre no botão "Guia do terminal" da barra lateral.
-   Não é um manual: em cada passo o terminal abre a secção de que se está a
-   falar, para o aluno ver a zona enquanto lê para que serve.
+   Abre sozinho na primeira entrada de cada conta de aluno (ou de trader),
+   depois da escolha do tema, e acaba nas boas-vindas com o nome. Quem ainda
+   não tem operações vê uma conta de exemplo (core/exemplo.js). Em cada passo
+   o terminal abre a secção de que se fala e o cartão fica ao pé dela.
+   Na primeira vez os textos são curtos; no botão "Guia do terminal" vêm
+   completos.
 
    Os passos saem do menu real do aluno, por isso uma secção que não faz
    parte do pacote dele também não aparece no guia.
@@ -161,6 +163,12 @@
     }
   };
 
+  /* As duas colunas dos lados, quando estão à vista. */
+  const COLUNAS = {
+    contas: { titulo: 'As tuas contas', icone: 'cofre', serve: 'O saldo de cada conta. Nas contas de mesa, também a perda máxima, a perda diária e o que falta para o objetivo.' },
+    dia: { titulo: 'O teu dia', icone: 'caderno', serve: 'O plano antes do mercado, a checklist e as últimas operações. Fica aberta em todas as secções.' }
+  };
+
   const guia = {
     passos: [],
     i: -1,
@@ -168,140 +176,189 @@
     /** Chave por conta: cada aluno vê o guia uma vez, em qualquer navegador onde entre pela primeira vez. */
     chave() { return 'guia:' + (st.chave || 'db'); },
 
+    /** O tema, a visita ou as boas-vindas estão no ecrã. */
+    aDecorrer() { return this.i >= 0 || !!u.$('#boasVindas'); },
+
     /** Abre sozinho na primeira entrada de um aluno ou trader. */
     talvez() {
       const s = st.root.sessao || {};
       if (s.papel !== 'aluno' || s.bloqueado) return;
       if (KA.Store.get(this.chave())) return;
-      if (!u.$('#boasVindas')) KA.boasVindas.mostrar(() => this.abrir());
+      u.$('#shell').inert = true;
+      KA.boasVindas.mostrar(() => this.abrir(true));
     },
 
-    abrir() {
-      const menu = KA.app.menu().filter((m) => ZONAS[m.id]);
-      this.passos = [{ id: null, boasVindas: true }]
-        .concat(menu.map((m) => Object.assign({ id: m.id, nome: m.nome, icone: m.icone }, ZONAS[m.id],
-          st.eTrader(st.db) ? TRADER[m.id] || {} : {})))
-        .concat([{ id: null, fim: true }]);
+    /** @param {boolean} primeira: a visita da primeira entrada, com os textos curtos e as boas-vindas no fim. */
+    abrir(primeira) {
+      if (this.i >= 0) return;
+      this.primeira = primeira === true;
+      KA.colunas.fecharGavetas();
+      u.$('#rail').classList.remove('open');
+      u.$('#railscrim').classList.remove('on');
+      if (KA.exemplo.ligar()) { KA.app.pintarMenu(); KA.app.ir('dashboard'); }
+
+      const aberta = (id) => { const c = u.$(id === 'contas' ? '#colContas' : '#colDia').getBoundingClientRect(); return innerWidth >= 1340 && c.width > 120; };
+      const passos = [];
+      KA.app.menu().filter((m) => ZONAS[m.id]).forEach((m) => {
+        passos.push(Object.assign({ id: m.id, icone: m.icone }, ZONAS[m.id], st.eTrader(st.db) ? TRADER[m.id] || {} : {}));
+        if (m.id === 'dashboard') Object.keys(COLUNAS).filter(aberta).forEach((c) => passos.push(Object.assign({ id: 'dashboard', coluna: c }, COLUNAS[c])));
+      });
+      this.passos = [{ inicio: true }].concat(passos, [{ fim: true }]);
       this.i = 0;
+
+      const el = document.createElement('div');
+      el.id = 'guia';
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if ('gSeg' in b.dataset) this.ir(1);
+        else if ('gAnt' in b.dataset) this.ir(-1);
+        else if ('gSair' in b.dataset) this.fechar();
+        else if (b.dataset.gIr) this.fechar(b.dataset.gIr);
+      });
+      document.body.appendChild(el);
+      this._teclas = (e) => {
+        if (u.$('#boasVindas')) return;
+        if (e.key === 'Escape') this.fechar();
+        else if (e.key === 'ArrowRight') this.ir(1);
+        else if (e.key === 'ArrowLeft') this.ir(-1);
+        else if (e.key === 'Tab') this.prender(e);
+      };
+      this._medir = () => this.colocar();
+      document.addEventListener('keydown', this._teclas);
+      window.addEventListener('resize', this._medir);
+      u.$('#shell').inert = true;
+      document.body.classList.add('vg-visita');
       this.desenhar();
     },
 
-    fechar(visto) {
-      if (visto !== false) KA.Store.set(this.chave(), { visto: u.hoje() });
-      const el = u.$('#guia');
-      if (el) el.remove();
-      u.$$('.guia-alvo').forEach((n) => n.classList.remove('guia-alvo'));
+    /**
+     * Tira a visita do ecrã e a conta de exemplo da memória. Não a dá por vista.
+     * @param {boolean} aSaudar: as boas-vindas ficam, e o terminal continua tapado.
+     */
+    parar(aSaudar) {
+      KA.exemplo.desligar();
+      ['#guia', '#guiaFoco'].concat(aSaudar ? [] : '#boasVindas').forEach((s) => { const el = u.$(s); if (el) el.remove(); });
       document.removeEventListener('keydown', this._teclas);
+      window.removeEventListener('resize', this._medir);
+      document.body.classList.remove('vg-fundo', 'vg-visita');
+      u.$('#shell').inert = !!aSaudar;
+      this._aSair = !!aSaudar;
       this.i = -1;
     },
 
+    /** Acabou ou saiu. `destino` é a secção que abre a seguir. */
+    fechar(destino) {
+      if (this._aSair) return;
+      const primeira = this.primeira, tinhaExemplo = KA.exemplo.ligado();
+      KA.Store.set(this.chave(), { visto: u.hoje() });
+      const limpar = () => {
+        this.parar(primeira);
+        if (tinhaExemplo) KA.app.pintarMenu();
+        if (destino || tinhaExemplo || primeira) KA.app.ir(destino || 'dashboard');
+      };
+      const voltar = () => { const m = u.$('#main'); u.$('#shell').inert = false; m.tabIndex = -1; m.focus({ preventScroll: true }); };
+      if (!primeira) { limpar(); voltar(); return; }
+      this._aSair = true;
+      KA.boasVindas.saudar(limpar, () => {
+        this._aSair = false;
+        voltar();
+        /* O painel volta a montar-se à medida que o nome se desfaz. */
+        KA.app._entrada = true;
+        KA.app.render();
+      });
+    },
+
     ir(delta) {
-      this.i = u.clamp(this.i + delta, 0, this.passos.length - 1);
+      const n = u.clamp(this.i + delta, 0, this.passos.length - 1);
+      if (n === this.i) return;
+      this.i = n;
       this.desenhar();
     },
 
-    desenhar() {
+    prender(e) {
+      const b = u.$$('#guia button'), a = document.activeElement, k = b.indexOf(a);
+      if (k < 0 || (e.shiftKey ? k === 0 : k === b.length - 1)) { e.preventDefault(); b[e.shiftKey ? b.length - 1 : 0].focus(); }
+    },
+
+    /** A peça de que se fala: a coluna, ou o botão do menu (o que não cabe está em Mais ou no teu nome). */
+    alvo() {
       const p = this.passos[this.i];
-      if (!p) return;
-      const total = this.passos.length - 2;           // sem boas-vindas e fim
-      let el = u.$('#guia');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'guia';
-        el.addEventListener('click', (e) => {
-          if (e.target.closest('[data-g-seg]')) this.ir(1);
-          else if (e.target.closest('[data-g-ant]')) this.ir(-1);
-          else if (e.target.closest('[data-g-sair]')) this.fechar();
-          else if (e.target.closest('[data-g-ir]')) { const id = e.target.closest('[data-g-ir]').dataset.gIr; this.fechar(); KA.app.ir(id); }
-        });
-        document.body.appendChild(el);
-        this._teclas = (e) => {
-          if (e.key === 'Escape') this.fechar();
-          else if (e.key === 'ArrowRight') this.ir(1);
-          else if (e.key === 'ArrowLeft') this.ir(-1);
-        };
-        document.addEventListener('keydown', this._teclas);
-      }
+      if (!p || !p.id || innerWidth <= 860) return null;
+      if (p.coluna) return u.$(p.coluna === 'contas' ? '#colContas' : '#colDia');
+      const nav = u.$(`#navlist .nav[data-ir="${p.id}"]`);
+      return !nav || nav.offsetHeight ? nav : nav.classList.contains('da-conta') ? u.$('#railfoot .eu') : u.$('#navlist [data-mais]');
+    },
 
-      // A secção de que se fala abre por trás do cartão, e o menu marca-a.
-      u.$$('.guia-alvo').forEach((n) => n.classList.remove('guia-alvo'));
-      if (p.id) {
-        if (KA.app.atual !== p.id) KA.app.ir(p.id);
-        let nav = u.$(`#navlist .nav[data-ir="${p.id}"]`);
-        /* No menu de cima, o que não cabe está dentro de Mais ou do teu nome. */
-        if (nav && !nav.offsetHeight) nav = nav.classList.contains('da-conta') ? u.$('#railfoot .eu') : u.$('#navlist [data-mais]');
-        if (nav) nav.classList.add('guia-alvo');
-      }
+    /** O cartão ao pé da peça, e o contorno à volta dela. */
+    colocar() {
+      const el = u.$('#guia'), p = this.passos[this.i], a = this.alvo();
+      let foco = u.$('#guiaFoco');
+      if (!a) { if (foco) foco.remove(); el.style.left = ''; el.style.top = ''; if (p && p.id && innerWidth > 860) { el.style.left = innerWidth - el.offsetWidth - 24 + 'px'; el.style.top = '80px'; } return; }
+      const r = a.getBoundingClientRect(), f = p.coluna ? 4 : 0;
+      if (!foco) { foco = document.createElement('i'); foco.id = 'guiaFoco'; document.body.appendChild(foco); }
+      Object.assign(foco.style, { left: r.left + f + 'px', top: r.top + f + 'px', width: r.width - 2 * f + 'px', height: r.height - 2 * f + 'px' });
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const x = p.coluna === 'contas' ? r.right + 16 : p.coluna === 'dia' ? r.left - w - 16 : r.left + r.width / 2 - w / 2;
+      const y = p.coluna ? r.top + 56 : r.bottom + 16;
+      el.style.left = u.clamp(x, 12, innerWidth - w - 12) + 'px';
+      el.style.top = u.clamp(y, 12, Math.max(12, innerHeight - h - 12)) + 'px';
+    },
 
-      const nome = (st.db.perfil && st.db.perfil.nome || '').trim().split(/\s+/)[0];
-      const trader = st.eTrader(st.db);
-      el.className = p.id ? 'guia-cartao' : 'guia-centro';
+    desenhar() {
+      const p = this.passos[this.i], el = u.$('#guia'), total = this.passos.length - 2;
+      if (p.id && KA.app.atual !== p.id) KA.app.ir(p.id);
+      el.className = p.id ? 'vg-passo' : 'vg-centro';
+      document.body.classList.toggle('vg-fundo', !p.id);
+      el.innerHTML = `<div class="vg-cartao" role="dialog" aria-modal="true" aria-labelledby="gTit">${p.inicio ? this.inicioHtml(total) : p.fim ? this.fimHtml() : this.passoHtml(p, total)}</div>`;
 
-      if (p.boasVindas) {
-        el.innerHTML = `<div class="guia-in" role="dialog" aria-modal="true" aria-labelledby="gTit">
-          <img src="${u.esc(KA.marca.logo() || 'assets/logo.png')}" alt="" class="guia-logo">
-          <span class="tag ${trader ? 'b' : ''}">Kunanga Terminal · ${trader ? 'Trader' : 'Estudante'}</span>
-          <h3 id="gTit" class="mt-3">${nome ? `Olá, ${u.esc(nome)}.` : `Olá.`} Este é o teu terminal.</h3>
-          <p>${trader
-            ? `É aqui que registas cada operação da tua conta, testas os teus modelos e vês, em números, onde está a tua vantagem e quanto risco estás a correr.`
-            : `Na ${u.esc(KA.marca.nome())}, é aqui que registas o que praticas, que o teu mentor acompanha o teu progresso e que os teus próprios números te dizem onde melhorar.`}</p>
-          <ol class="guia-ciclo">
-            ${trader ? `
-            <li><b>Opera</b><span>com o plano escrito</span></li>
-            <li><b>Documenta</b><span>cada operação no journal</span></li>
-            <li><b>Testa</b><span>antes de mudar o modelo</span></li>
-            <li><b>Mede</b><span>a conta e o risco</span></li>` : `
-            <li><b>Pratica</b><span>e regista o dia</span></li>
-            <li><b>Documenta</b><span>cada operação no journal</span></li>
-            <li><b>Testa</b><span>os modelos em backtesting</span></li>
-            <li><b>Revê</b><span>a análise e o plano da semana</span></li>`}
-          </ol>
-          <p class="small">São ${total} zonas, um minuto no total. Podes rever este guia quando quiseres: está no menu.</p>
-          <div class="row mt-4">
-            <button class="btn pri" data-g-seg autofocus>Começar a visita</button>
-            <button class="btn ghost" data-g-sair>Agora não</button>
-          </div>
-        </div>`;
-      } else if (p.fim) {
-        el.innerHTML = `<div class="guia-in" role="dialog" aria-modal="true" aria-labelledby="gTit">
-          <h3 id="gTit">Estás pronto.</h3>
-          <p>${trader
-            ? 'Começa por criar a tua conta em Contas e ligá-la ao terminal (MT5, MT4, cTrader ou NinjaTrader). As operações começam a entrar e a Análise fica pronta. Se preferires, importa o histórico no journal.'
-            : 'O primeiro passo é sempre o mesmo: regista o dia de hoje no Dashboard e, quando operares, a operação no journal. Com uma semana de registos, a Análise começa a falar contigo.'}</p>
-          <div class="row mt-4">
-            ${trader && KA.app.menu().some((m) => m.id === 'contas') ? '<button class="btn pri" data-g-ir="contas">Criar e ligar a conta</button>' : ''}
-            <button class="btn ${trader ? '' : 'pri'}" data-g-ir="${KA.app.menu().some((m) => m.id === 'journal') ? 'journal' : 'dashboard'}">Abrir o journal</button>
-            <button class="btn" data-g-ir="dashboard">Ir para o Dashboard</button>
-            <button class="btn ghost" data-g-ant>Voltar</button>
-          </div>
-        </div>`;
-      } else {
-        el.innerHTML = `<div class="guia-in" role="dialog" aria-labelledby="gTit">
-          <div class="guia-topo">
-            <span class="guia-ico">${u.icon(p.icone, 16)}</span>
-            <span class="guia-passo">${this.i} de ${total}</span>
-            <button class="guia-x" data-g-sair aria-label="Fechar o guia">${u.icon('x', 14)}</button>
-          </div>
-          <h3 id="gTit">${u.esc(p.titulo)}</h3>
-          <p>${u.esc(p.serve)}</p>
-          ${p.fazes && p.fazes.length ? `<ul class="guia-lista">${p.fazes.map((f) => `<li>${u.esc(f)}</li>`).join('')}</ul>` : ''}
-          ${p.dica ? `<p class="guia-dica">${u.esc(p.dica)}</p>` : ''}
-          <div class="guia-prog" aria-hidden="true">${this.passos.slice(1, -1).map((_, k) =>
-            `<i class="${k + 1 < this.i ? 'feito' : k + 1 === this.i ? 'agora' : ''}"></i>`).join('')}</div>
-          <div class="row mt-3">
-            <button class="btn ghost sm" data-g-ant>Anterior</button>
-            <span class="push"></span>
-            <button class="btn pri sm" data-g-seg>${this.i === total ? 'Terminar' : 'Seguinte'}</button>
-          </div>
-        </div>`;
-      }
-      const foco = el.querySelector('[data-g-seg]');
+      this.colocar();
+      const foco = el.querySelector('[data-g-seg], .btn.pri');
       if (foco) foco.focus({ preventScroll: true });
+    },
+
+    inicioHtml(total) {
+      const trader = st.eTrader(st.db);
+      return `<img src="${u.esc(KA.marca.logo() || 'assets/logo.png')}" alt="" class="vg-logo">
+        <h3 id="gTit">${this.primeira ? 'Vê o terminal por dentro' : 'Guia do terminal'}</h3>
+        <p>${trader
+          ? 'O terminal junta as operações da tua conta e mostra, em números, onde ganhas, onde perdes e quanto risco corres.'
+          : `Na ${u.esc(KA.marca.nome())}, é aqui que registas o que praticas e que o teu mentor acompanha o teu progresso.`}
+          ${KA.exemplo.ligado() ? 'A visita usa dados de exemplo, para veres cada secção preenchida.' : 'A visita passa por cada secção.'}</p>
+        <div class="vg-acoes"><button class="btn pri" data-g-seg>Começar</button><button class="btn ghost" data-g-sair>${this.primeira ? 'Saltar' : 'Fechar'}</button></div>
+        <p class="vg-mini">${u.plural(total, 'passo')}.${this.primeira ? ' Podes voltar a esta visita no menu do teu nome.' : ''}</p>`;
+    },
+
+    passoHtml(p, total) {
+      const fazes = p.fazes ? (this.primeira ? p.fazes.slice(0, 1) : p.fazes) : [];
+      return `<div class="vg-topo"><span>${u.icon(p.icone, 16)}</span><span>${this.i} de ${total}${KA.exemplo.ligado() ? ' · dados de exemplo' : ''}</span>
+          <button class="vg-x" data-g-sair>${this.primeira ? 'Saltar' : 'Fechar'}</button></div>
+        <h3 id="gTit">${u.esc(p.titulo)}</h3>
+        <p>${u.esc(p.serve)}</p>
+        ${fazes.length ? `<ul class="vg-lista">${fazes.map((f) => `<li>${u.esc(f)}</li>`).join('')}</ul>` : ''}
+        ${p.dica && !this.primeira ? `<p class="vg-dica">${u.esc(p.dica)}</p>` : ''}
+        <div class="vg-acoes"><button class="btn ghost sm" data-g-ant>Anterior</button>
+          <span class="vg-prog" aria-hidden="true">${this.passos.slice(1, -1).map((_, k) => `<i class="${k + 1 < this.i ? 'feito' : k + 1 === this.i ? 'agora' : ''}"></i>`).join('')}</span>
+          <button class="btn pri sm" data-g-seg>${this.i === total ? 'Terminar' : 'Seguinte'}</button></div>`;
+    },
+
+    fimHtml() {
+      const trader = st.eTrader(st.db), tem = (id) => KA.app.menu().some((m) => m.id === id);
+      const contas = trader && tem('contas');
+      return `<h3 id="gTit">Agora é a tua vez</h3>
+        <p>${trader
+          ? 'Cria a tua conta em Contas e liga-a ao MT5, MT4, cTrader ou NinjaTrader. As operações passam a entrar sozinhas. Também podes importar o histórico no journal.'
+          : 'Regista o dia de hoje no Dashboard e, quando operares, a operação no journal. A Análise começa a dar respostas com uma semana de registos.'}</p>
+        <div class="vg-acoes">
+          ${contas ? '<button class="btn pri" data-g-ir="contas">Criar e ligar a conta</button>' : ''}
+          <button class="btn ${contas ? '' : 'pri'}" data-g-ir="dashboard">Ir para o ${trader ? 'painel' : 'Dashboard'}</button>
+          <button class="btn ghost" data-g-ant>Voltar</button>
+        </div>`;
     }
   };
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-guia]')) guia.abrir();
+    if (e.target.closest('[data-guia]') && !e.defaultPrevented) guia.abrir();
   });
 
   KA.guia = guia;
