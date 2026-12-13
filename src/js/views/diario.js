@@ -115,12 +115,13 @@
   }
 
   function semana(dias) {
-    const l = di.semana(dias), h = u.hoje();
+    const l = di.semana(dias), h = u.hoje(), foco = KA.semana.foco(KA.semana.de(h));
     const trac = (on, nome) => `<i class="${on ? 'on' : ''}" title="${nome}"></i>`;
     return lado('Esta semana', `<div class="di-semana">${l.map((x) => `<div class="${x.data === h ? 'hoje' : ''}" role="img" aria-label="${u.esc([dui.semana(x.data), x.plano ? 'planeado' : 'sem plano', x.trades.length ? 'operado' : 'sem operações', x.revisao ? 'revisto' : 'por rever'].join(', '))}">
         <span>${u.esc(dui.semana(x.data).slice(0, 3))}</span>${trac(x.plano, 'Planeado')}${trac(x.trades.length > 0, 'Operado')}${trac(!!x.revisao, 'Revisto')}
         <b class="${x.fechadas ? (x.r >= 0 ? 'win' : 'loss') : ''}" data-priv>${x.fechadas ? u.fmt(x.r, 1).replace(/^-/, '−') : '·'}</b></div>`).join('')}</div>
-      <small>De cima para baixo: planeado, operado e revisto. O número é o resultado, em R.</small>`);
+      ${foco ? `<p class="di-foco"><small>O foco</small>${u.esc(foco)}</p>` : ''}
+      <small>De cima para baixo: planeado, operado e revisto. O número é o resultado, em R.</small>`, { acoes: '<button class="lig" data-ir="semanal">Abrir</button>' });
   }
 
   function dizem(dias) {

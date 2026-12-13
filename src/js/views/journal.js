@@ -72,8 +72,8 @@
   KA.views.journal = {
     titulo: 'Trading Journal',
     sub: () => `${st.db.trades.length} operações documentadas`,
-    /** Os separadores do cabeçalho, comuns às operações e ao diário. */
-    abas: () => `<nav class="seg" aria-label="Journal">${[['journal', 'journal', 'Operações'], ['diario', 'caderno', 'Diário']]
+    /** Os separadores do cabeçalho, comuns às operações, ao diário e à semana. */
+    abas: () => `<nav class="seg" aria-label="Journal">${[['journal', 'journal', 'Operações'], ['diario', 'caderno', 'Diário'], ['semanal', 'calendar', 'Semanal']]
       .map(([id, icone, nome]) => `<button data-ir="${id}">${u.icon(icone)}${nome}</button>`).join('')}</nav>`,
     acoes: () => `<button class="btn" data-acao="conta">${u.icon('ligar')}Ligar conta</button>
       <button class="btn" data-acao="importar">${u.icon('download')}Importar<span class="so-largo"> histórico</span></button>

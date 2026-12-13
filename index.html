@@ -3295,15 +3295,23 @@ header#top > #topAbas { flex: none; min-width: 0; margin-left: auto; }
 #topAbas .seg svg { width: 14px; height: 14px; }
 /* Título, separadores e três botões têm de caber numa linha de 890 px. */
 @media (max-width: 1500px) { .topact .so-largo { display: none; } }
-@media (min-width: 861px) and (max-width: 1500px) { #topAbas .seg svg { display: none; } }
+@media (min-width: 861px) and (max-width: 1500px) {
+  #topAbas .seg svg, header#top:has(#topAbas .seg) .topact .btn:not(.pri) svg { display: none; }
+  #topAbas .seg button { padding-inline: 11px; } header#top:has(#topAbas .seg) .topact .btn { padding-inline: 12px; }
+}
+@media (min-width: 861px) and (max-width: 1040px) {
+  .tres header#top:has(#topAbas .seg) { gap: 10px; padding-inline: 16px; } header#top:has(#topAbas .seg) > .top-nome { min-width: 120px; }
+  #topAbas .seg button, header#top:has(#topAbas .seg) .topact .btn { padding-inline: 9px; font-size: 13px; }
+}
 @media (max-width: 860px) {
   header#top > #topAbas { order: 4; width: 100%; margin: 4px 0 0; }
-  /* No diário os dois botões já estão no cartão de hoje: o cabeçalho fica com menos uma linha. */
-  header#top:has([data-ir="diario"].on) .topact { display: none !important; }
+  /* No diário e na semana os botões já estão no cartão: o cabeçalho fica com menos uma linha. */
+  header#top:has(:is([data-ir="diario"], [data-ir="semanal"]).on) .topact { display: none !important; }
   #topAbas .seg { display: flex; } #topAbas .seg button { flex: 1; justify-content: center; }
 }
 
 @media (max-width: 400px) { header#top #topTitulo { font-size: 18px; white-space: nowrap; } }
+@media (max-width: 360px) { #topAbas .seg svg { display: none; } #topAbas .seg button { padding-inline: 8px; } }
 
 /* --- A página ------------------------------------------------------------- */
 .di { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 14px; align-items: start; }
@@ -3456,6 +3464,35 @@ body.oculto .di-casas :is(.bom, .mau) { background: var(--panel-3); }
 body.oculto .di-dizem .bar[data-priv]::after { content: none; }
 .di-licao blockquote { font-size: 15px; line-height: 1.5; font-weight: 500; letter-spacing: -.01em; text-wrap: pretty; overflow-wrap: anywhere; } .di-licao .lig { justify-self: start; font-size: 12.5px; }
 
+/* --- A semana (views/semanal.js) ------------------------------------------- */
+.se-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin-bottom: -10px; } .se-barra .di-nav button { width: 34px; height: 34px; background: var(--panel-2); color: var(--ink); } .se-barra .di-nav { gap: 6px; }
+.di-data:focus { outline: none; } .se-cartao .di-data { white-space: normal; text-wrap: balance; font-size: clamp(24px, 3.9cqi, 34px); }
+.se-dias { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.se-dias > button {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 9px; min-width: 0; padding: 12px 6px; color: var(--ink); background: var(--panel-2); border: 1px solid transparent; border-radius: 13px;
+  transition: background-color .18s, border-color .18s;
+}
+.se-dias > button:hover:not(:disabled) { background: var(--panel-3); } .se-dias > button:disabled { opacity: .5; cursor: default; } .se-dias > .hoje { border-color: var(--brand-line); }
+.se-nome { font-size: 12.5px; color: var(--mute); white-space: nowrap; } .di .se-nome small { font-size: inherit; }
+.se-col { position: relative; width: 100%; height: 92px; }
+.se-col::before { content: ""; position: absolute; inset-inline: 6px; top: var(--zero); height: 1px; background: var(--edge); }
+.se-col i { position: absolute; left: 50%; width: min(30px, 58%); translate: -50% 0; }
+.se-col .win { bottom: calc(100% - var(--zero)); background: var(--win); border-radius: 5px 5px 0 0; transform-origin: 50% 100%; }
+.se-col .loss { top: var(--zero); background: var(--loss); border-radius: 0 0 5px 5px; transform-origin: 50% 0; }
+.se-dias b { font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 18px; }
+/* Com os valores escondidos, a altura e a cor das colunas também os diziam. */
+body.oculto :is(.se-col i, .se .c-col) { visibility: hidden; }
+.se-foco { display: flex; align-items: center; gap: 14px; padding: 15px 16px; border-radius: 14px; background: var(--brand-soft); border: 1px solid var(--brand-line); }
+.se-foco > div { flex: 1; min-width: 0; } .se-foco p { font-size: 15.5px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; overflow-wrap: anywhere; } .di .se-foco small { color: var(--mute); }
+.se-alvo { flex: none; display: grid; color: var(--brand-lt); } .se-foco .tag { flex: none; }
+.se-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 20px; } .se-nums dt { font-size: 12.5px; color: var(--mute); }
+.se-nums dd { margin: 3px 0 1px; font-size: 23px; font-weight: 650; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; } .se-nums dd i { font-style: normal; font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--faint); }
+.se-lista button { grid-template-columns: 206px minmax(0, 1fr) 84px auto 76px; } .se-lista [aria-current] { background: var(--panel-2); box-shadow: inset 2px 0 var(--brand-lt); }
+.se-quebras, .se-licoes { list-style: none; display: grid; gap: 9px; font-size: 13px; line-height: 1.45; } .se-quebras li { display: flex; justify-content: space-between; gap: 12px; } .se-quebras span { min-width: 0; overflow-wrap: anywhere; } .se-quebras b { font-weight: 600; white-space: nowrap; }
+.se-licoes button { display: grid; gap: 1px; width: 100%; padding: 0; text-align: left; border: 0; background: none; color: var(--ink); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; } .se-licoes button:hover { color: var(--brand-lt); }
+.se-nota { margin: -4px 0 11px !important; overflow-wrap: anywhere; }
+.di-foco { display: grid; font-size: 13px; line-height: 1.45; color: var(--ink) !important; overflow-wrap: anywhere; }
+
 /* --- As janelas ----------------------------------------------------------- */
 .sheet.registo.diario { width: min(720px, 100%); height: auto; max-height: min(900px, calc(100dvh - 80px)); }
 .diario .di-janela { display: grid; gap: 12px; }
@@ -3478,9 +3515,11 @@ body.oculto .di-dizem .bar[data-priv]::after { content: none; }
 .view.entrar .di-caminho li > i { animation: diPasso .5s var(--ease) both; animation-delay: calc(.18s + var(--p, 0) * 90ms); }
 .di-caminho li:nth-child(2) { --p: 1; } .di-caminho li:nth-child(3) { --p: 2; }
 .view.entrar .di-caminho li.feito + li::after { animation: diLinha .6s var(--ease) both; animation-delay: calc(.3s + var(--p, 0) * 90ms); }
+.view.entrar .se-col i { animation: seCresce .52s var(--ease) both; animation-delay: calc(.3s + var(--i, 0) * 45ms); }
 .view.entrar .di-casas { animation: entrarFade .5s ease-out .5s both; }
 .view.entrar .di-semana i.on, .view.entrar .di-dizem .bar i { animation: diLinha .5s var(--ease) .45s both; transform-origin: 0 50%; }
 @keyframes diPasso { from { opacity: 0; transform: scale(.7); } }
+@keyframes seCresce { from { transform: scaleY(0); } }
 @keyframes diLinha { from { transform: scaleX(0); } }
 
 /* --- Ecrãs estreitos ------------------------------------------------------ */
@@ -3496,6 +3535,8 @@ body.oculto .di-dizem .bar[data-priv]::after { content: none; }
   .di-valor b { margin: 0; grid-area: 1 / 2 / 3 / 3; font-size: 28px; } .di-valor p { margin: 0; }
   .di-caminho li { padding-inline: 2px; } .di-caminho li small { font-size: 11.5px; line-height: 1.35; }
   .di-grelha { grid-template-columns: minmax(0, 1fr); } .di-dia { min-height: 0; }
+  .se-dias { gap: 5px; } .se-dias:has(> :nth-child(6)) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } .se-lista .num { white-space: normal; } .se-dias > button { padding: 10px 2px; border-radius: 11px; } .se-dias b { font-size: 11.5px; letter-spacing: -.02em; } .se-dias b.di-nada { font-size: 10.5px; white-space: normal; line-height: 1.25; } .se-col { height: 76px; }
+  .se-nums { grid-template-columns: 1fr 1fr; } .se-foco { flex-wrap: wrap; gap: 10px 12px; } .se-foco > div { flex: 1 1 70%; }
   .di-lista button { grid-template-columns: 1fr auto auto; gap: 4px 12px; } .di-lista small { display: none; } .di-lista .di-frase { grid-row: 2; grid-column: 1 / -1; }
   .di-ops li > button:first-child { grid-template-columns: 40px auto minmax(0, 1fr) auto; gap: 8px; padding-inline: 12px; }
 }
@@ -3507,7 +3548,7 @@ body.oculto .di-dizem .bar[data-priv]::after { content: none; }
   .di-resumo .di-caminho { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .view.entrar :is(.di-data, .di-valor b, .di-casas, .di-semana i, .di-dizem .bar i, .di-caminho li > i), .view.entrar .di-caminho li + li::after { animation: none !important; }
+  .view.entrar :is(.di-data, .di-valor b, .di-casas, .di-semana i, .di-dizem .bar i, .di-caminho li > i, .se-col i), .view.entrar .di-caminho li + li::after { animation: none !important; }
   .di-caminho li + li::after, .di-rever, .di-dia, .di-seta, .di-conta i { transition: none; }
 }
 
@@ -6276,6 +6317,24 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
   const NIVEIS = ['Máximo de ontem e mínimo da Ásia.', 'Abertura de Nova Iorque e VWAP.', 'Mínimo da semana e desequilíbrio das 9h30.', 'Máximo da Ásia e fecho de ontem.'];
   const BEM = ['Esperei pela confirmação antes de entrar.', 'Parei quando a regra mandou.', 'O tamanho foi o do plano.', 'Saí no alvo sem mexer em nada.'];
 
+  const REPETIR = ['Só operei na minha janela.', 'Parei quando a regra mandou.', 'Esperei pela confirmação em todas.'];
+  const PARAR = { 'Entrei fora do plano': 'Entrar sem a entrada estar no plano.', 'Afastei o stop': 'Afastar o stop quando o preço se aproxima.', 'Quis recuperar uma perda': 'Voltar a entrar logo a seguir a uma perda.' };
+  const FOCOS = ['Duas operações por dia, no máximo.', 'Não tocar no stop depois de entrar.', 'Escrever o plano antes das 14h.', 'Cinco minutos fora do ecrã depois de cada perda.'];
+
+  /** Os balanços das semanas que já acabaram, tirados do que o diário diz desses dias. Quem quase não revê os dias também não faz balanços. */
+  function balancosDemo(a, dias, reve) {
+    if (reve < .4) return;
+    const r = rng(dias * 613), um = (l) => l[Math.floor(r() * l.length)], esta = KA.diario.segunda(u.hoje()), porSemana = u.agrupar(a.diario.filter((d) => d.revisao), (d) => KA.diario.segunda(d.id));
+    let foco = '';
+    Object.keys(porSemana).filter((s) => s < esta).sort().forEach((s) => {
+      if (r() > reve) { foco = ''; return; }
+      const q = porSemana[s].flatMap((d) => d.revisao.quebras), semana = { nota: !q.length ? 'bem' : q.length < 3 ? 'normal' : 'mal', foco: foco ? (!q.length ? 'sim' : q.length < 3 ? 'parte' : 'nao') : '',
+        repetir: r() < .7 ? um(REPETIR) : '', parar: q.length ? PARAR[q[0]] || '' : '', proximo: foco = um(FOCOS) };
+      const d = a.diario.find((x) => x.id === s);
+      if (d) d.semana = semana; else a.diario.push({ id: s, semana });
+    });
+  }
+
   /**
    * O diário de exemplo: plano e revisão dos últimos dias, tirados das operações
    * que a pessoa fez. O acaso é próprio, para as operações ficarem como estavam.
@@ -6307,6 +6366,7 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
       }
       if (d.regra || d.revisao) a.diario.push(d);
     }
+    if (KA.diario) balancosDemo(a, dias, reve);
   };
 
   /** Os dois traders, prontos a juntar à turma de demonstração. */
@@ -11064,7 +11124,11 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
         "ninjatrader",
         "tradovate"
       ],
-      "logo": "tradeify.webp"
+      "logo": "tradeify.webp",
+      "afiliado": {
+        "brevemente": true,
+        "cor": "#0B5C3F"
+      }
     },
     {
       "nome": "FundedNext",
@@ -11083,12 +11147,29 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
       }
     },
     {
+      "nome": "Funded Family One",
+      "plataformas": [
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "funded-family-one.webp",
+      "afiliado": {
+        "link": "https://app.fundedfamilyone.com/affiliation/?ref_code=8d5d23a7-2a48-42e1-994a-810be8b6c987",
+        "codigo": "MIRIAM5AYJ",
+        "cor": "#0E4F49"
+      }
+    },
+    {
       "nome": "MyFundedFutures",
       "plataformas": [
         "ninjatrader",
         "tradovate"
       ],
-      "logo": "my-funded-futures.webp"
+      "logo": "my-funded-futures.webp",
+      "afiliado": {
+        "brevemente": true,
+        "cor": "#1B2A6B"
+      }
     },
     {
       "nome": "FXIFY",
@@ -11826,7 +11907,9 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
    Vive na pasta do aluno (db.diario), um registo por dia:
      { id: '2026-12-12', vies, niveis, regra, checks[], inicio, fim,
        semOperar: { como, motivos[], emocao, nota, imagens[] },
-       revisao: { plano, cabeca, fim, quebras[], bem, mudar, licao }, em: {} }
+       revisao: { plano, cabeca, fim, quebras[], bem, mudar, licao },
+       semana: { nota, foco, repetir, parar, proximo }, em: {} }
+   O `semana` só existe nas segundas-feiras: é o balanço dessa semana (core/semana.js).
    O `id` é a data. O plano escreve-se de manhã num aparelho e a revisão à
    noite noutro, por isso cada parte leva a hora em que mudou (`em`) e dois
    aparelhos juntam o mesmo dia parte a parte.
@@ -11847,7 +11930,7 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
   const MOTIVOS = ['Nenhuma entrada válida', 'Hesitei', 'Esperei e passou', 'Mercado lateral', 'Notícias',
                    'Já tinha a meta cumprida', 'Fora da minha janela', 'Assunto pessoal'];
 
-  const PARTES = { plano: ['vies', 'niveis', 'regra'], checks: ['checks'], sessao: ['inicio', 'fim'], semOperar: ['semOperar'], revisao: ['revisao'] };
+  const PARTES = { plano: ['vies', 'niveis', 'regra'], checks: ['checks'], sessao: ['inicio', 'fim'], semOperar: ['semOperar'], revisao: ['revisao'], semana: ['semana'] };
   /* Um null é uma decisão (apagou-se); só o que nunca se escreveu está vazio. */
   const vazio = (v) => v === undefined || v === '' || (Array.isArray(v) && !v.length);
 
@@ -12327,6 +12410,88 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
   KA.diario = diario;
 })(window.KA = window.KA || {});
 
+</script>
+<script>
+/* === js/core/semana.js === */
+/* ==========================================================================
+   SEMANA: o que os dias de uma semana somam e o balanço que se escreve dela.
+   Só contas, sem nada de ecrã (a página está em views/semanal.js).
+
+   Uma semana é a data da sua segunda-feira. O balanço guarda-se no registo
+   desse dia (core/dia.js), no campo `semana`:
+     { nota, foco, repetir, parar, proximo }
+   `proximo` é o foco da semana seguinte e `foco` diz se se cumpriu o desta.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, di = KA.diario;
+  const PERGUNTAS = {
+    foco: [['sim', 'Cumpri'], ['parte', 'Em parte'], ['nao', 'Não cumpri']],
+    nota: [['bem', 'Bem'], ['normal', 'Mais ou menos'], ['mal', 'Mal']]
+  };
+
+  const semana = {
+    PERGUNTAS,
+    nome: (c, v) => ((PERGUNTAS[c] || []).find(([id]) => id === v) || ['', ''])[1],
+    de: (data) => di.segunda(data || u.hoje()),
+    mover: (seg, n) => di.somar(seg, n * 7),
+
+    /** "7 a 13 de dezembro", ou "28 de dezembro a 3 de janeiro" quando passa de mês. */
+    porExtenso(seg) {
+      const fim = di.somar(seg, 6), semAno = (d) => u.dataLonga(d).replace(/ de \d{4}$/, '');
+      return seg.slice(0, 7) === fim.slice(0, 7) ? `${Number(seg.slice(8))} a ${semAno(fim)}` : `${semAno(seg)} a ${semAno(fim)}`;
+    },
+
+    balanco: (seg) => KA.dia.de(seg).semana || null,
+
+    /** O foco de uma semana escreve-se no balanço da anterior. */
+    foco(seg) { return (this.balanco(this.mover(seg, -1)) || {}).proximo || ''; },
+
+    /** Tudo o que a página mostra de uma semana. */
+    juntar(seg, dias, hoje) {
+      const h = hoje || u.hoje(), lista = di.semana(dias, seg), ops = lista.filter((x) => x.fechadas);
+      const n = u.soma(ops, (x) => x.fechadas), ganhos = u.soma(ops, (x) => x.ganhos), r = u.soma(ops, (x) => x.r);
+      /* Só conta o que já podia estar feito: os dias por vir não são falhas. */
+      const passados = lista.filter((x) => x.data <= h), quebras = {};
+      lista.forEach((x) => ((x.revisao || {}).quebras || []).forEach((q) => { quebras[q] = (quebras[q] || 0) + 1; }));
+      return {
+        seg, lista, n, r, ganhos, acerto: n ? ganhos / n * 100 : 0, media: n ? r / n : 0,
+        abertas: u.soma(lista, (x) => x.abertas || 0),
+        uteis: passados.length, planeados: passados.filter((x) => x.plano).length, revistos: passados.filter((x) => x.revisao).length,
+        quebras: Object.entries(quebras).map(([nome, vezes]) => ({ nome, vezes })).sort((a, b) => b.vezes - a.vezes),
+        licoes: lista.filter((x) => x.revisao && x.revisao.licao).map((x) => ({ data: x.data, texto: x.revisao.licao })),
+        balanco: this.balanco(seg), foco: this.foco(seg), atual: seg === this.de(h)
+      };
+    },
+
+    /** Há nesta semana alguma coisa de que fazer balanço? */
+    comAlgo: (x) => x.n > 0 || x.abertas > 0 || x.planeados > 0 || x.revistos > 0 || x.lista.some((d) => d.parado),
+
+    /** As semanas com registo antes desta, da mais recente para trás. */
+    anteriores(seg, dias) {
+      const s = new Set([...dias.keys()].map((d) => di.segunda(d)));
+      KA.dia.lista().forEach((d) => { if (d.semana) s.add(d.id); });
+      return [...s].filter((x) => x < seg).sort().reverse();
+    },
+
+    novo(seg) {
+      const b = this.balanco(seg) || {};
+      return { nota: b.nota || '', foco: b.foco || '', repetir: b.repetir || '', parar: b.parar || '', proximo: b.proximo || '' };
+    },
+
+    validar(e, seg) {
+      if (this.foco(seg) && !e.foco) return { campo: 'foco', texto: 'Falta dizer se cumpriste o foco.' };
+      return e.nota ? null : { campo: 'nota', texto: 'Falta dizer como trabalhaste.' };
+    },
+
+    guardar(e, seg) {
+      return KA.dia.guardar({ semana: { nota: e.nota, foco: e.foco, repetir: e.repetir.trim(), parar: e.parar.trim(), proximo: e.proximo.trim() } }, seg);
+    }
+  };
+
+  KA.semana = semana;
+})(window.KA = window.KA || {});
 </script>
 <script>
 /* === js/core/mes.js === */
@@ -19447,6 +19612,7 @@ var qrcode = function() {
         'Junta as imagens: análise, entrada, saída e resultado.',
         'Escreve uma frase sobre o que vais melhorar. É essa frase que te faz evoluir.',
         'No separador Diário, escreve o plano antes do mercado e revê o dia quando acabares.',
+        'No separador Semanal, faz o balanço à sexta-feira e escolhe um foco para a semana seguinte.',
         'Importa o histórico do MetaTrader, cTrader, NinjaTrader, Tradovate ou TradingView em “Importar histórico”.',
         'Com a conta ligada, cada operação ganha um selo: “conta ✓” quando bate certo, “≠ conta” quando não bate.'
       ],
@@ -19540,7 +19706,8 @@ var qrcode = function() {
         'Liga a conta em Contas e as operações entram sozinhas (modo automático), ou registas tu e a conta confere (modo manual).',
         'Com a conta ligada, o journal mostra o que só existe na conta e o que difere: entrada, stop, lote ou resultado.',
         'Escreve o motivo da entrada e o que vais melhorar.',
-        'No separador Diário, escreve o plano antes do mercado e revê o dia quando acabares.'
+        'No separador Diário, escreve o plano antes do mercado e revê o dia quando acabares.',
+        'No separador Semanal, faz o balanço à sexta-feira e escolhe um foco para a semana seguinte.'
       ],
       dica: 'Sem o resultado em dinheiro e o risco por operação, as estatísticas da conta ficam em branco.'
     },
@@ -23385,8 +23552,8 @@ var qrcode = function() {
   KA.views.journal = {
     titulo: 'Trading Journal',
     sub: () => `${st.db.trades.length} operações documentadas`,
-    /** Os separadores do cabeçalho, comuns às operações e ao diário. */
-    abas: () => `<nav class="seg" aria-label="Journal">${[['journal', 'journal', 'Operações'], ['diario', 'caderno', 'Diário']]
+    /** Os separadores do cabeçalho, comuns às operações, ao diário e à semana. */
+    abas: () => `<nav class="seg" aria-label="Journal">${[['journal', 'journal', 'Operações'], ['diario', 'caderno', 'Diário'], ['semanal', 'calendar', 'Semanal']]
       .map(([id, icone, nome]) => `<button data-ir="${id}">${u.icon(icone)}${nome}</button>`).join('')}</nav>`,
     acoes: () => `<button class="btn" data-acao="conta">${u.icon('ligar')}Ligar conta</button>
       <button class="btn" data-acao="importar">${u.icon('download')}Importar<span class="so-largo"> histórico</span></button>
@@ -23795,12 +23962,13 @@ var qrcode = function() {
   }
 
   function semana(dias) {
-    const l = di.semana(dias), h = u.hoje();
+    const l = di.semana(dias), h = u.hoje(), foco = KA.semana.foco(KA.semana.de(h));
     const trac = (on, nome) => `<i class="${on ? 'on' : ''}" title="${nome}"></i>`;
     return lado('Esta semana', `<div class="di-semana">${l.map((x) => `<div class="${x.data === h ? 'hoje' : ''}" role="img" aria-label="${u.esc([dui.semana(x.data), x.plano ? 'planeado' : 'sem plano', x.trades.length ? 'operado' : 'sem operações', x.revisao ? 'revisto' : 'por rever'].join(', '))}">
         <span>${u.esc(dui.semana(x.data).slice(0, 3))}</span>${trac(x.plano, 'Planeado')}${trac(x.trades.length > 0, 'Operado')}${trac(!!x.revisao, 'Revisto')}
         <b class="${x.fechadas ? (x.r >= 0 ? 'win' : 'loss') : ''}" data-priv>${x.fechadas ? u.fmt(x.r, 1).replace(/^-/, '−') : '·'}</b></div>`).join('')}</div>
-      <small>De cima para baixo: planeado, operado e revisto. O número é o resultado, em R.</small>`);
+      ${foco ? `<p class="di-foco"><small>O foco</small>${u.esc(foco)}</p>` : ''}
+      <small>De cima para baixo: planeado, operado e revisto. O número é o resultado, em R.</small>`, { acoes: '<button class="lig" data-ir="semanal">Abrir</button>' });
   }
 
   function dizem(dias) {
@@ -23872,6 +24040,233 @@ var qrcode = function() {
   };
 })(window.KA = window.KA || {});
 
+</script>
+<script>
+/* === js/views/semanal.js === */
+/* ==========================================================================
+   VISTA: SEMANAL. A semana por dias, o foco que se trazia e o balanço.
+
+   É o terceiro separador do journal. As contas vivem em core/semana.js; os
+   dias abrem na janela do diário (ui/diario-ui.js).
+     data-balanco="segunda"   abre o balanço dessa semana
+     data-semana="segunda"    mostra essa semana na página
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, ui = KA.ui, di = KA.diario, dui = KA.diarioUi, sem = KA.semana;
+  const PRIMEIRAS = 6, PASSO = 12;
+  let seg = null, mostradas = PRIMEIRAS;
+
+  const cor = (v) => (v >= 0 ? 'win' : 'loss');
+  const lado = (titulo, corpo, nota) => `<section class="di-cartao di-lado"><div class="di-cab"><h4>${titulo}</h4></div>${corpo}${nota ? `<small>${nota}</small>` : ''}</section>`;
+
+  /* --- Os dias ---------------------------------------------------------------- */
+  function dias(x) {
+    const max = Math.max(0, ...x.lista.map((d) => d.r)), min = Math.min(0, ...x.lista.map((d) => d.r)), total = (max - min) || 1, h = u.hoje();
+    /* A linha de zero fica à mesma altura em todos, com espaço para o que se ganhou e para o que se perdeu. */
+    const zero = max || min ? max / total * 100 : 100;
+    return `<div class="se-dias" style="--zero:${zero.toFixed(1)}%">${x.lista.map((d, i) => {
+      const futuro = d.data > h, ops = d.trades.length, alto = Math.abs(d.r) / total * 100;
+      const diz = [dui.porExtenso(d.data), futuro ? 'ainda não chegou' : ops ? u.plural(ops, 'operação', 'operações') : 'sem operações', d.plano && 'com plano', d.revisao && 'revisto'].filter(Boolean).join(', ');
+      return `<button ${futuro && !d.plano ? 'disabled' : `data-dia-diario="${d.data}"`} class="${d.data === h ? 'hoje' : ''}" aria-label="${u.esc(diz)}" style="--i:${i}">
+        <span class="se-nome">${u.esc(dui.semana(d.data).slice(0, 3))} <small>${Number(d.data.slice(8))}</small></span>
+        <span class="se-col" aria-hidden="true">${d.fechadas && d.r ? `<i class="${d.r > 0 ? 'win' : 'loss'}" style="height:${Math.max(3, alto).toFixed(1)}%"></i>` : ''}</span>
+        ${d.fechadas ? `<b class="${cor(d.r)}" data-priv>${u.R(d.r)}</b>` : `<b class="di-nada">${d.parado ? 'sem operar' : futuro ? '' : ops ? 'por fechar' : '·'}</b>`}
+        <span class="di-marcas">${[[d.plano, 'sol'], [!!d.revisao, 'lua']].map(([on, ic]) => `<i class="${on ? 'on' : ''}">${u.icon(ic, 13)}</i>`).join('')}</span></button>`;
+    }).join('')}</div>`;
+  }
+
+  /* --- O foco ----------------------------------------------------------------- */
+  function foco(x, passada) {
+    const antes = sem.mover(x.seg, -1), escrito = sem.balanco(antes), feito = x.balanco && x.balanco.foco;
+    if (x.foco) {
+      return `<div class="se-foco"><span class="se-alvo">${u.icon('target', 18)}</span><div><small>${x.atual ? 'O foco desta semana' : 'O foco que levavas'}</small><p>${u.esc(x.foco)}</p></div>
+        ${feito ? `<span class="tag ${{ sim: 'g', parte: 'w', nao: 'r' }[feito]}">${sem.nome('foco', feito)}</span>` : ''}</div>`;
+    }
+    if (!x.atual || !dui.meu()) return '';
+    if (!escrito && !sem.comAlgo(passada)) return '<div class="di-linha"><span>O foco de uma semana escreve-se no balanço da anterior. O teu primeiro sai do balanço desta.</span></div>';
+    return `<div class="di-linha"><span>${escrito ? 'No balanço da semana passada não ficou nenhum foco.' : 'A semana passada ficou sem balanço, e é de lá que sai o foco desta.'}</span>
+      <button class="btn sm" data-balanco="${antes}">${escrito ? 'Escrever o foco' : 'Fazer esse balanço'}</button></div>`;
+  }
+
+  function numeros(x) {
+    const c = (nome, valor, nota, priv) => `<div><dt>${nome}</dt><dd ${priv ? 'data-priv' : ''}>${valor}</dd><small>${nota}</small></div>`;
+    return `<dl class="se-nums">
+      ${c('Acerto', x.n ? `${Math.round(x.acerto)}%` : '–', x.n ? `${x.ganhos} de ${u.plural(x.n, 'operação', 'operações')}` : 'sem operações fechadas')}
+      ${c('Média', x.n ? u.R(x.media) : '–', 'por operação', true)}
+      ${c('Dias planeados', `${x.planeados} <i>de ${x.uteis}</i>`, 'antes do mercado')}
+      ${c('Dias revistos', `${x.revistos} <i>de ${x.uteis}</i>`, 'depois do mercado')}</dl>`;
+  }
+
+  function balanco(x) {
+    const b = x.balanco, meu = dui.meu();
+    if (b) {
+      const linhas = [['repetir', 'Para repetir'], ['parar', 'Para deixar de fazer'], ['proximo', 'O foco da semana seguinte']].filter(([c]) => b[c]);
+      return `<div class="di-bloco"><div class="di-cab"><h4>O balanço</h4>${meu ? `<button class="lig" data-balanco="${x.seg}">Editar</button>` : ''}</div>
+        <div class="di-tags"><span class="tag ${{ bem: 'g', mal: 'r' }[b.nota] || ''}">Trabalhei: ${sem.nome('nota', b.nota).toLowerCase()}</span></div>
+        ${linhas.length ? `<dl class="di-plano">${linhas.map(([c, n]) => `<div><dt>${n}</dt><dd>${u.esc(b[c])}</dd></div>`).join('')}</dl>` : ''}</div>`;
+    }
+    if (!meu) return '<div class="di-linha"><span>Esta semana não tem balanço escrito.</span></div>';
+    return `<button class="di-rever" data-balanco="${x.seg}">${u.icon('lua', 20)}<span><b>Fazer o balanço da semana</b><small>${x.foco ? 'Dois toques' : 'Um toque'} e três linhas curtas.</small></span>${dui.SETA}</button>`;
+  }
+
+  function cartao(x, dd) {
+    const antes = sem.juntar(sem.mover(x.seg, -1), dd);
+    return `<section class="di-cartao di-hoje se-cartao">
+      <header class="di-topo">
+        <div><span class="eyebrow">${x.atual ? 'Esta semana' : 'Semana que passou'}</span>
+          <h3 class="di-data" tabindex="-1">${sem.porExtenso(x.seg)}</h3>
+          <p>${antes.n ? `A semana anterior acabou em <span data-priv>${u.R(antes.r)}</span>.` : 'A semana anterior não teve operações fechadas.'}</p></div>
+        <div class="di-valor"><span class="eyebrow">${x.atual ? 'Até agora' : 'Resultado'}</span>
+          <b class="${x.n ? cor(x.r) : ''}" data-priv data-conta>${u.R(x.r)}</b>
+          <p>${x.n ? `${u.plural(x.n, 'fechada')} · ${x.ganhos} com ganho` : 'nenhuma operação fechada'}</p></div>
+      </header>
+      <div class="se-barra"><span class="di-nav"><button data-acao="semana:-1" aria-label="Semana anterior">${u.icon('atras', 17)}</button><button data-acao="semana:1" aria-label="Semana seguinte" ${x.atual ? 'disabled' : ''}>${u.icon('atras', 17)}</button></span>
+        ${x.atual ? '' : '<button class="lig" data-acao="semana:0">Voltar a esta semana</button>'}</div>
+      ${dias(x)}${foco(x, antes)}${numeros(x)}${balanco(x)}</section>`;
+  }
+
+  /* --- As outras semanas ------------------------------------------------------- */
+  function outras(dd) {
+    const l = sem.anteriores(sem.de(), dd), vistas = l.slice(0, mostradas), faltam = l.length - vistas.length;
+    if (!l.length) return '<div class="di-vazio"><b>Ainda não há semanas anteriores</b><p>Na próxima segunda-feira, esta passa para aqui.</p></div>';
+    return `<ul class="di-lista se-lista">${vistas.map((s) => {
+      const x = sem.juntar(s, dd), b = x.balanco, texto = b && (b.parar || b.repetir || b.proximo);
+      return `<li><button data-semana="${s}" ${s === seg ? 'aria-current="true"' : ''}><span class="num">${sem.porExtenso(s)}</span>
+        <span class="di-frase">${texto ? u.esc(texto) : `<em>${b ? 'Balanço sem notas' : 'Sem balanço'}</em>`}</span><small>${x.n ? u.plural(x.n, 'operação', 'operações') : ''}</small>
+        <span class="di-marcas"><i class="${b ? 'on' : ''}" role="img" aria-label="${b ? 'Com balanço' : 'Sem balanço'}" title="${b ? 'Com balanço' : 'Sem balanço'}">${u.icon('lua', 14)}</i></span>
+        ${x.n ? `<b class="${cor(x.r)}" data-priv>${u.R(x.r)}</b>` : '<b class="di-nada">sem fecho</b>'}</button></li>`;
+    }).join('')}</ul>${faltam ? `<div class="mais-linhas"><button class="btn ghost sm" data-acao="mais">Mostrar mais ${Math.min(PASSO, faltam)}</button></div>` : ''}`;
+  }
+
+  function coluna(x, dd) {
+    const oito = Array.from({ length: 8 }, (_, i) => sem.juntar(sem.mover(sem.de(), i - 7), dd));
+    const feitos = oito.filter((y) => y.balanco).length;
+    const grafico = KA.charts.colunas(oito.map((y) => ({ rotulo: y.seg.slice(8) + '/' + y.seg.slice(5, 7), valor: Math.round(y.r * 100) / 100, hoje: y.seg === x.seg,
+      texto: `${sem.porExtenso(y.seg)}: ${y.n ? `${u.R(y.r)} em ${u.plural(y.n, 'operação', 'operações')}` : 'sem operações'}` })), 'Resultado das últimas oito semanas, em R');
+    const quebras = x.quebras.length ? `<ul class="se-quebras">${x.quebras.map((q) => `<li><span>${u.esc(q.nome)}</span><b>${q.vezes === 1 ? '1 dia' : q.vezes + ' dias'}</b></li>`).join('')}</ul>`
+      : `<p>${x.revistos ? 'Nenhuma, nos dias que foram revistos.' : 'Aparecem aqui quando os dias da semana forem revistos.'}</p>`;
+    const licoes = x.licoes.length ? `<ul class="se-licoes">${x.licoes.map((l) => `<li><button data-dia-diario="${l.data}"><small>${u.esc(dui.curto(l.data))}</small>${u.esc(l.texto)}</button></li>`).join('')}</ul>`
+      : '<p>Nenhuma lição escrita nesta semana.</p>';
+    return lado('Oito semanas', grafico, `${u.plural(feitos, 'balanço feito', 'balanços feitos')} nas últimas oito. A data é a da segunda-feira.`)
+      + lado('Regras quebradas', quebras) + lado('Lições da semana', licoes);
+  }
+
+  function pagina() {
+    const dd = di.dias(), x = sem.juntar(seg, dd);
+    return `<div class="di se"><div class="di-esq">${cartao(x, dd)}
+        <section class="di-antes"><div class="di-cab"><h3>Semanas anteriores</h3></div><div id="seAntes">${outras(dd)}</div></section></div>
+      <aside class="di-dir">${coluna(x, dd)}</aside></div>`;
+  }
+
+  /** Outra semana, na mesma página. O foco fica onde se carregou, ou no título quando a lista sai do ecrã. */
+  function mostrar(nova, foca) {
+    const sentido = nova > seg ? 1 : -1;
+    seg = nova;
+    u.$('#view .se').outerHTML = pagina();
+    KA.movimento.mes(u.$('#view .se-dias'), sentido);
+    KA.movimento.mes(u.$('#view .di-topo'), sentido);
+    if (!KA.movimento.calmo()) KA.movimento.desenhar(u.$('#view .di-dir'));
+    const alvo = u.$(foca);
+    (alvo && !alvo.disabled ? alvo : u.$('#view .se .di-data')).focus({ preventScroll: true });
+  }
+
+  /* --- O balanço --------------------------------------------------------------- */
+  function escrever(s) {
+    const x = sem.juntar(s, di.dias()), chave = 'semana:' + s, rascunho = di.rascunhos.ler(chave), e = Object.assign(sem.novo(s), rascunho);
+    let mudou = !!rascunho, folha = null;
+    const $ = (q) => folha.querySelector(q), $$ = (q) => [...folha.querySelectorAll(q)];
+    const toque = (c, titulo, nota) => `<section class="rg-cartao"><h4 id="sb-${c}">${titulo}</h4>${nota ? `<p class="small se-nota">${nota}</p>` : ''}
+      <div class="seg cheio" role="group" aria-labelledby="sb-${c}">${sem.PERGUNTAS[c].map(([v, t]) => `<button type="button" data-c="${c}" data-v="${v}">${t}</button>`).join('')}</div></section>`;
+    const linha = (c, rotulo, exemplo) => `<div class="fgroup"><label for="sb-t-${c}">${rotulo}</label><input id="sb-t-${c}" data-t="${c}" class="inp" maxlength="180" autocomplete="off" placeholder="${exemplo}"></div>`;
+    const pintar = () => {
+      $$('button[data-c]').forEach((b) => { const on = e[b.dataset.c] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      $('[data-estado]').textContent = mudou ? 'Rascunho guardado neste aparelho' : '';
+      $('[data-sair]').textContent = mudou ? 'Continuar depois' : 'Cancelar';
+    };
+    const limpar = () => { $('[data-erro]').textContent = ''; $$('.mal').forEach((y) => y.classList.remove('mal')); };
+    const mexeu = () => { mudou = true; di.rascunhos.guardar(chave, e); limpar(); pintar(); };
+
+    ui.modal({
+      titulo: 'Balanço da semana', olho: 'Semanal', sub: sem.porExtenso(s), classe: 'registo diario', foco: '[data-c]',
+      corpo: `<div class="di-janela">
+        <section class="rg-cartao di-resumo"><div><b class="${x.n ? cor(x.r) : ''}" data-priv>${x.n ? u.R(x.r) : 'Sem fechos'}</b><p>${x.n ? `${u.plural(x.n, 'operação', 'operações')} · ${Math.round(x.acerto)}% de acerto` : 'Nenhuma operação fechada'}</p></div>
+          ${x.quebras.length ? `<p class="di-regra"><small>A regra que mais quebraste</small>${u.esc(x.quebras[0].nome)}</p>` : ''}</section>
+        ${x.foco ? toque('foco', 'Cumpriste o foco?', u.esc(x.foco)) : ''}
+        ${toque('nota', 'Como trabalhaste esta semana?', 'Pelo que fizeste, seja qual for o resultado.')}
+        <section class="rg-cartao"><h4>Três linhas<span>opcional</span></h4>
+          ${linha('repetir', 'Para repetir', 'Só operei na minha janela')}
+          ${linha('parar', 'Para deixar de fazer', 'Voltar a entrar logo a seguir a uma perda')}
+          ${linha('proximo', 'O foco da semana seguinte', 'Uma coisa só, fácil de ver se cumpriste')}</section></div>`,
+      rodape: `<button type="button" class="btn pri" data-guardar>Guardar balanço</button><button type="button" class="btn ghost" data-sair data-fechar></button>
+        <span class="err" data-erro role="alert"></span><span class="rg-estado" data-estado></span>`,
+      aoMontar: (m) => {
+        folha = m.querySelector('.sheet');
+        $$('[data-t]').forEach((y) => { y.value = e[y.dataset.t]; });
+        pintar();
+        KA.movimento.cartoes(folha);
+        folha.addEventListener('input', (ev) => { const c = ev.target.dataset.t; if (c) { e[c] = ev.target.value; mexeu(); } });
+        folha.addEventListener('click', (ev) => {
+          const b = ev.target.closest('button[data-c]');
+          if (b) { e[b.dataset.c] = b.dataset.v; mexeu(); return; }
+          if (!ev.target.closest('[data-guardar]')) return;
+          const mal = sem.validar(e, s);
+          limpar();
+          if (mal) {
+            const alvo = $(`[data-c="${mal.campo}"]`);
+            $('[data-erro]').textContent = mal.texto;
+            alvo.parentElement.classList.add('mal');
+            alvo.focus();
+            return;
+          }
+          sem.guardar(e, s);
+          di.rascunhos.apagar(chave);
+          ui.fechar();
+          KA.app.render(true);
+          u.toast('Balanço guardado.');
+        });
+      }
+    });
+  }
+
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-balanco], [data-semana]');
+    if (!b) return;
+    if (b.dataset.balanco) { escrever(b.dataset.balanco); return; }
+    mostrar(b.dataset.semana, '#view .se .di-data');
+    u.$('#main').scrollTo({ top: 0, behavior: KA.movimento.calmo() ? 'auto' : 'smooth' });
+  });
+
+  KA.views.semanal = {
+    titulo: 'Semanal',
+    seccao: 'journal',
+    sub: () => u.plural(KA.dia.lista().filter((d) => d.semana).length, 'balanço escrito', 'balanços escritos'),
+    abas: () => KA.views.journal.abas(),
+    acoes() {
+      if (!dui.meu()) return '';
+      return `<button class="btn pri" data-balanco="${sem.de()}">${u.icon('lua')}${sem.balanco(sem.de()) ? 'Editar o balanço' : 'Fazer o balanço'}</button>`;
+    },
+    render() {
+      if (KA.app._entrada || !seg) { seg = sem.de(); mostradas = PRIMEIRAS; }
+      return pagina();
+    },
+    acao(nome) {
+      const [a, v] = nome.split(':');
+      if (a === 'semana') {
+        const nova = v === '0' ? sem.de() : sem.mover(seg, Number(v));
+        if (nova <= sem.de()) mostrar(nova, v === '0' ? '#view .se .di-data' : `#view [data-acao="${nome}"]`);
+      } else if (a === 'mais') {
+        const antes = mostradas;
+        mostradas += PASSO;
+        u.$('#seAntes').innerHTML = outras(di.dias());
+        const novas = u.$$('#seAntes [data-semana]').slice(antes);
+        if (!KA.movimento.calmo()) KA.movimento.cascata(novas, 0);
+        if (novas[0]) novas[0].focus({ preventScroll: true });
+      }
+    }
+  };
+})(window.KA = window.KA || {});
 </script>
 <script>
 /* === js/views/backtesting.js === */
@@ -27466,6 +27861,7 @@ var qrcode = function() {
     { id: 'agenda',      nome: 'Agenda',           icone: 'calendar',  tecla: '9' },
     { id: 'journal',     nome: 'Trading Journal',  curto: 'Journal', icone: 'journal',   tecla: '2', recurso: 'journal' },
     { id: 'diario',      nome: 'Diário',           icone: 'caderno',   tecla: '',  recurso: 'journal', oculto: true },
+    { id: 'semanal',     nome: 'Semanal',          icone: 'calendar',  tecla: '',  recurso: 'journal', oculto: true },
     { id: 'contas',      nome: 'Contas',           icone: 'cofre',     tecla: '',  recurso: 'journal' },
     { id: 'mesas',       nome: 'Mesas',            icone: 'edificio',  tecla: '',  recurso: 'journal', oculto: true },
     { id: 'ligar',       nome: 'Ligar conta',      icone: 'ligar',     tecla: '',  recurso: 'journal', oculto: true },
@@ -27484,6 +27880,7 @@ var qrcode = function() {
     { id: 'dashboard',   nome: 'Painel',           icone: 'dashboard', tecla: '1' },
     { id: 'journal',     nome: 'Trading Journal',  curto: 'Journal', icone: 'journal',   tecla: '2', recurso: 'journal' },
     { id: 'diario',      nome: 'Diário',           icone: 'caderno',   tecla: '',  recurso: 'journal', oculto: true },
+    { id: 'semanal',     nome: 'Semanal',          icone: 'calendar',  tecla: '',  recurso: 'journal', oculto: true },
     { id: 'contas',      nome: 'Contas',           icone: 'cofre',     tecla: '9', recurso: 'journal' },
     { id: 'mesas',       nome: 'Mesas',            icone: 'edificio',  tecla: '',  recurso: 'journal', oculto: true },
     { id: 'ligar',       nome: 'Ligar conta',      icone: 'ligar',     tecla: '',  recurso: 'journal', oculto: true },

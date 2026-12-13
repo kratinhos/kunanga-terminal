@@ -4,7 +4,9 @@
    Vive na pasta do aluno (db.diario), um registo por dia:
      { id: '2026-12-12', vies, niveis, regra, checks[], inicio, fim,
        semOperar: { como, motivos[], emocao, nota, imagens[] },
-       revisao: { plano, cabeca, fim, quebras[], bem, mudar, licao }, em: {} }
+       revisao: { plano, cabeca, fim, quebras[], bem, mudar, licao },
+       semana: { nota, foco, repetir, parar, proximo }, em: {} }
+   O `semana` só existe nas segundas-feiras: é o balanço dessa semana (core/semana.js).
    O `id` é a data. O plano escreve-se de manhã num aparelho e a revisão à
    noite noutro, por isso cada parte leva a hora em que mudou (`em`) e dois
    aparelhos juntam o mesmo dia parte a parte.
@@ -25,7 +27,7 @@
   const MOTIVOS = ['Nenhuma entrada válida', 'Hesitei', 'Esperei e passou', 'Mercado lateral', 'Notícias',
                    'Já tinha a meta cumprida', 'Fora da minha janela', 'Assunto pessoal'];
 
-  const PARTES = { plano: ['vies', 'niveis', 'regra'], checks: ['checks'], sessao: ['inicio', 'fim'], semOperar: ['semOperar'], revisao: ['revisao'] };
+  const PARTES = { plano: ['vies', 'niveis', 'regra'], checks: ['checks'], sessao: ['inicio', 'fim'], semOperar: ['semOperar'], revisao: ['revisao'], semana: ['semana'] };
   /* Um null é uma decisão (apagou-se); só o que nunca se escreveu está vazio. */
   const vazio = (v) => v === undefined || v === '' || (Array.isArray(v) && !v.length);
 

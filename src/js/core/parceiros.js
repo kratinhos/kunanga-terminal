@@ -77,7 +77,11 @@
         "ninjatrader",
         "tradovate"
       ],
-      "logo": "tradeify.webp"
+      "logo": "tradeify.webp",
+      "afiliado": {
+        "brevemente": true,
+        "cor": "#0B5C3F"
+      }
     },
     {
       "nome": "FundedNext",
@@ -96,12 +100,29 @@
       }
     },
     {
+      "nome": "Funded Family One",
+      "plataformas": [
+        "ninjatrader",
+        "tradovate"
+      ],
+      "logo": "funded-family-one.webp",
+      "afiliado": {
+        "link": "https://app.fundedfamilyone.com/affiliation/?ref_code=8d5d23a7-2a48-42e1-994a-810be8b6c987",
+        "codigo": "MIRIAM5AYJ",
+        "cor": "#0E4F49"
+      }
+    },
+    {
       "nome": "MyFundedFutures",
       "plataformas": [
         "ninjatrader",
         "tradovate"
       ],
-      "logo": "my-funded-futures.webp"
+      "logo": "my-funded-futures.webp",
+      "afiliado": {
+        "brevemente": true,
+        "cor": "#1B2A6B"
+      }
     },
     {
       "nome": "FXIFY",

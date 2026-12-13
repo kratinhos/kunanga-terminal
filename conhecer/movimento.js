@@ -356,7 +356,7 @@
       if (chegou && visivel && !parado && !dentro) relogio = setInterval(function () { abrir((atual + 1) % botoes.length); }, 3600);
     }
     cx.classList.add('viva');
-    abrir(Math.floor(botoes.length / 2));
+    abrir(Math.floor((botoes.length - 1) / 2));
     botoes.forEach(function (b, k) {
       b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') abrir(k); });
       b.addEventListener('focus', function () { if (b.matches(':focus-visible')) abrir(k); });

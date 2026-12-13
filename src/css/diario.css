@@ -11,15 +11,23 @@ header#top > #topAbas { flex: none; min-width: 0; margin-left: auto; }
 #topAbas .seg svg { width: 14px; height: 14px; }
 /* Título, separadores e três botões têm de caber numa linha de 890 px. */
 @media (max-width: 1500px) { .topact .so-largo { display: none; } }
-@media (min-width: 861px) and (max-width: 1500px) { #topAbas .seg svg { display: none; } }
+@media (min-width: 861px) and (max-width: 1500px) {
+  #topAbas .seg svg, header#top:has(#topAbas .seg) .topact .btn:not(.pri) svg { display: none; }
+  #topAbas .seg button { padding-inline: 11px; } header#top:has(#topAbas .seg) .topact .btn { padding-inline: 12px; }
+}
+@media (min-width: 861px) and (max-width: 1040px) {
+  .tres header#top:has(#topAbas .seg) { gap: 10px; padding-inline: 16px; } header#top:has(#topAbas .seg) > .top-nome { min-width: 120px; }
+  #topAbas .seg button, header#top:has(#topAbas .seg) .topact .btn { padding-inline: 9px; font-size: 13px; }
+}
 @media (max-width: 860px) {
   header#top > #topAbas { order: 4; width: 100%; margin: 4px 0 0; }
-  /* No diário os dois botões já estão no cartão de hoje: o cabeçalho fica com menos uma linha. */
-  header#top:has([data-ir="diario"].on) .topact { display: none !important; }
+  /* No diário e na semana os botões já estão no cartão: o cabeçalho fica com menos uma linha. */
+  header#top:has(:is([data-ir="diario"], [data-ir="semanal"]).on) .topact { display: none !important; }
   #topAbas .seg { display: flex; } #topAbas .seg button { flex: 1; justify-content: center; }
 }
 
 @media (max-width: 400px) { header#top #topTitulo { font-size: 18px; white-space: nowrap; } }
+@media (max-width: 360px) { #topAbas .seg svg { display: none; } #topAbas .seg button { padding-inline: 8px; } }
 
 /* --- A página ------------------------------------------------------------- */
 .di { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 14px; align-items: start; }
@@ -172,6 +180,35 @@ body.oculto .di-casas :is(.bom, .mau) { background: var(--panel-3); }
 body.oculto .di-dizem .bar[data-priv]::after { content: none; }
 .di-licao blockquote { font-size: 15px; line-height: 1.5; font-weight: 500; letter-spacing: -.01em; text-wrap: pretty; overflow-wrap: anywhere; } .di-licao .lig { justify-self: start; font-size: 12.5px; }
 
+/* --- A semana (views/semanal.js) ------------------------------------------- */
+.se-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin-bottom: -10px; } .se-barra .di-nav button { width: 34px; height: 34px; background: var(--panel-2); color: var(--ink); } .se-barra .di-nav { gap: 6px; }
+.di-data:focus { outline: none; } .se-cartao .di-data { white-space: normal; text-wrap: balance; font-size: clamp(24px, 3.9cqi, 34px); }
+.se-dias { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.se-dias > button {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 9px; min-width: 0; padding: 12px 6px; color: var(--ink); background: var(--panel-2); border: 1px solid transparent; border-radius: 13px;
+  transition: background-color .18s, border-color .18s;
+}
+.se-dias > button:hover:not(:disabled) { background: var(--panel-3); } .se-dias > button:disabled { opacity: .5; cursor: default; } .se-dias > .hoje { border-color: var(--brand-line); }
+.se-nome { font-size: 12.5px; color: var(--mute); white-space: nowrap; } .di .se-nome small { font-size: inherit; }
+.se-col { position: relative; width: 100%; height: 92px; }
+.se-col::before { content: ""; position: absolute; inset-inline: 6px; top: var(--zero); height: 1px; background: var(--edge); }
+.se-col i { position: absolute; left: 50%; width: min(30px, 58%); translate: -50% 0; }
+.se-col .win { bottom: calc(100% - var(--zero)); background: var(--win); border-radius: 5px 5px 0 0; transform-origin: 50% 100%; }
+.se-col .loss { top: var(--zero); background: var(--loss); border-radius: 0 0 5px 5px; transform-origin: 50% 0; }
+.se-dias b { font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 18px; }
+/* Com os valores escondidos, a altura e a cor das colunas também os diziam. */
+body.oculto :is(.se-col i, .se .c-col) { visibility: hidden; }
+.se-foco { display: flex; align-items: center; gap: 14px; padding: 15px 16px; border-radius: 14px; background: var(--brand-soft); border: 1px solid var(--brand-line); }
+.se-foco > div { flex: 1; min-width: 0; } .se-foco p { font-size: 15.5px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; overflow-wrap: anywhere; } .di .se-foco small { color: var(--mute); }
+.se-alvo { flex: none; display: grid; color: var(--brand-lt); } .se-foco .tag { flex: none; }
+.se-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 20px; } .se-nums dt { font-size: 12.5px; color: var(--mute); }
+.se-nums dd { margin: 3px 0 1px; font-size: 23px; font-weight: 650; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; } .se-nums dd i { font-style: normal; font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--faint); }
+.se-lista button { grid-template-columns: 206px minmax(0, 1fr) 84px auto 76px; } .se-lista [aria-current] { background: var(--panel-2); box-shadow: inset 2px 0 var(--brand-lt); }
+.se-quebras, .se-licoes { list-style: none; display: grid; gap: 9px; font-size: 13px; line-height: 1.45; } .se-quebras li { display: flex; justify-content: space-between; gap: 12px; } .se-quebras span { min-width: 0; overflow-wrap: anywhere; } .se-quebras b { font-weight: 600; white-space: nowrap; }
+.se-licoes button { display: grid; gap: 1px; width: 100%; padding: 0; text-align: left; border: 0; background: none; color: var(--ink); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; } .se-licoes button:hover { color: var(--brand-lt); }
+.se-nota { margin: -4px 0 11px !important; overflow-wrap: anywhere; }
+.di-foco { display: grid; font-size: 13px; line-height: 1.45; color: var(--ink) !important; overflow-wrap: anywhere; }
+
 /* --- As janelas ----------------------------------------------------------- */
 .sheet.registo.diario { width: min(720px, 100%); height: auto; max-height: min(900px, calc(100dvh - 80px)); }
 .diario .di-janela { display: grid; gap: 12px; }
@@ -194,9 +231,11 @@ body.oculto .di-dizem .bar[data-priv]::after { content: none; }
 .view.entrar .di-caminho li > i { animation: diPasso .5s var(--ease) both; animation-delay: calc(.18s + var(--p, 0) * 90ms); }
 .di-caminho li:nth-child(2) { --p: 1; } .di-caminho li:nth-child(3) { --p: 2; }
 .view.entrar .di-caminho li.feito + li::after { animation: diLinha .6s var(--ease) both; animation-delay: calc(.3s + var(--p, 0) * 90ms); }
+.view.entrar .se-col i { animation: seCresce .52s var(--ease) both; animation-delay: calc(.3s + var(--i, 0) * 45ms); }
 .view.entrar .di-casas { animation: entrarFade .5s ease-out .5s both; }
 .view.entrar .di-semana i.on, .view.entrar .di-dizem .bar i { animation: diLinha .5s var(--ease) .45s both; transform-origin: 0 50%; }
 @keyframes diPasso { from { opacity: 0; transform: scale(.7); } }
+@keyframes seCresce { from { transform: scaleY(0); } }
 @keyframes diLinha { from { transform: scaleX(0); } }
 
 /* --- Ecrãs estreitos ------------------------------------------------------ */
@@ -212,6 +251,8 @@ body.oculto .di-dizem .bar[data-priv]::after { content: none; }
   .di-valor b { margin: 0; grid-area: 1 / 2 / 3 / 3; font-size: 28px; } .di-valor p { margin: 0; }
   .di-caminho li { padding-inline: 2px; } .di-caminho li small { font-size: 11.5px; line-height: 1.35; }
   .di-grelha { grid-template-columns: minmax(0, 1fr); } .di-dia { min-height: 0; }
+  .se-dias { gap: 5px; } .se-dias:has(> :nth-child(6)) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } .se-lista .num { white-space: normal; } .se-dias > button { padding: 10px 2px; border-radius: 11px; } .se-dias b { font-size: 11.5px; letter-spacing: -.02em; } .se-dias b.di-nada { font-size: 10.5px; white-space: normal; line-height: 1.25; } .se-col { height: 76px; }
+  .se-nums { grid-template-columns: 1fr 1fr; } .se-foco { flex-wrap: wrap; gap: 10px 12px; } .se-foco > div { flex: 1 1 70%; }
   .di-lista button { grid-template-columns: 1fr auto auto; gap: 4px 12px; } .di-lista small { display: none; } .di-lista .di-frase { grid-row: 2; grid-column: 1 / -1; }
   .di-ops li > button:first-child { grid-template-columns: 40px auto minmax(0, 1fr) auto; gap: 8px; padding-inline: 12px; }
 }
@@ -223,6 +264,6 @@ body.oculto .di-dizem .bar[data-priv]::after { content: none; }
   .di-resumo .di-caminho { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .view.entrar :is(.di-data, .di-valor b, .di-casas, .di-semana i, .di-dizem .bar i, .di-caminho li > i), .view.entrar .di-caminho li + li::after { animation: none !important; }
+  .view.entrar :is(.di-data, .di-valor b, .di-casas, .di-semana i, .di-dizem .bar i, .di-caminho li > i, .se-col i), .view.entrar .di-caminho li + li::after { animation: none !important; }
   .di-caminho li + li::after, .di-rever, .di-dia, .di-seta, .di-conta i { transition: none; }
 }

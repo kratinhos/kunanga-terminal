@@ -472,7 +472,7 @@ button.afil { cursor: default; }
 .contas:not(.viva) .afil-aba { width: 100%; padding-bottom: 4px; } .contas:not(.viva) .contas-cartao { border-radius: 0 0 30px 30px; border-top: 0; }
 .contas:not(.viva) .afil { height: auto; min-height: 60px; padding-block: 8px; } .contas:not(.viva) .afil small { white-space: normal; }
 /* Com movimento há um botão aberto de cada vez, e a palavra sobe letra a letra na cor dele. */
-.contas.viva .afil-aba { flex-wrap: nowrap; width: 680px; max-width: 100%; transform-origin: 50% 100%; transform: perspective(700px) translateY(78%) rotateX(62deg); opacity: 0; transition: transform .82s cubic-bezier(.16, 1, .3, 1), opacity .26s ease-out; }
+.contas.viva .afil-aba { flex-wrap: nowrap; width: 860px; max-width: 100%; transform-origin: 50% 100%; transform: perspective(700px) translateY(78%) rotateX(62deg); opacity: 0; transition: transform .82s cubic-bezier(.16, 1, .3, 1), opacity .26s ease-out; }
 .contas.viva.chegou .afil-aba { transform: none; opacity: 1; }
 .contas.viva .afil:not(.aberto) { background: #fff; box-shadow: 0 0 0 1px rgba(13, 27, 62, .12), 0 8px 16px -10px rgba(13, 27, 62, .4); }
 .contas.viva .afil:not(.aberto) .afil-mais { grid-template-columns: 0fr; } .contas.viva .afil:not(.aberto) .afil-txt { padding-left: 0; }
@@ -501,10 +501,18 @@ button.afil { cursor: default; }
   .contas.viva .fio ul { gap: 36px; padding-right: 36px; } .fio .bl { width: 62px; height: 62px; } .fio .lg { width: 46px; height: 46px; }
   .afil-palco { width: calc(100% - 40px); } .afil-aba { gap: 8px; padding: 12px 12px 10px; border-radius: 24px 24px 0 0; margin-top: -6px; width: 100%; }
   .contas .contas-cartao { border-radius: 0 0 24px 24px; border-top: 0; }
-  .contas.viva .afil-aba { gap: 4px; width: 100%; padding-inline: 6px; } .contas.viva .afil { height: 42px; padding: 0 5px; } .contas.viva .afil img { width: 30px; height: 30px; } .contas.viva .afil-aba li { flex: none; }
+  .contas.viva .afil-aba { gap: 3px; width: 100%; padding-inline: 5px; } .contas.viva .afil { height: 42px; max-width: 100%; padding: 0 3px; } .contas.viva .afil img { width: 30px; height: 30px; } .contas.viva .afil-aba li { flex: none; } .contas.viva .afil-aba li:has(.aberto) { flex: 0 1 auto; }
   .contas.viva .afil i, .contas.viva .afil .longo { display: none; } .contas.viva .afil .curto { display: inline; } .contas.viva .afil b { font-size: 14px; } .contas.viva .afil small { font-size: 12px; } .contas.viva .aberto .afil-txt { padding: 0 7px; } .contas.viva .afil-txt > span:only-child { padding-right: 0; }
   .contas-pe { align-items: start; } .contas-pe .btn { grid-column: 1 / -1; margin-top: 14px; }
 }
+@media (max-width: 900px) and (min-width: 431px) { .contas.viva .afil-aba { gap: 5px; padding-inline: 10px; } }
+/* Com oito símbolos num telemóvel estreito, os fechados encostam uns nos outros para o nome do aberto caber. */
+@media (max-width: 430px) {
+  .contas.viva .afil-aba { gap: 0; } .contas.viva .afil-aba li + li { margin-left: -9px; } .contas.viva .afil-aba li:has(.aberto) { position: relative; z-index: 1; }
+  .contas.viva .afil img { width: 28px; height: 28px; } .contas.viva .afil b { text-overflow: ellipsis; overflow: hidden; }
+}
+@media (max-width: 380px) { .contas.viva .afil-aba li + li { margin-left: -13px; } .contas.viva .afil b { font-size: 13px; } .contas.viva .aberto .afil-txt { padding: 0 4px 0 5px; } }
+@media (max-width: 345px) { .contas.viva .afil-aba li + li { margin-left: -17px; } }
 /* Com movimento */
 .plataformas ul.calha.viva { --t: 256px; display: block; position: relative; height: 262px; margin: 8px calc(50% - 50vw) 0; overflow: clip; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none;
   -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }

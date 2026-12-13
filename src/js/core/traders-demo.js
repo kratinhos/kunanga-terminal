@@ -262,6 +262,24 @@
   const NIVEIS = ['Máximo de ontem e mínimo da Ásia.', 'Abertura de Nova Iorque e VWAP.', 'Mínimo da semana e desequilíbrio das 9h30.', 'Máximo da Ásia e fecho de ontem.'];
   const BEM = ['Esperei pela confirmação antes de entrar.', 'Parei quando a regra mandou.', 'O tamanho foi o do plano.', 'Saí no alvo sem mexer em nada.'];
 
+  const REPETIR = ['Só operei na minha janela.', 'Parei quando a regra mandou.', 'Esperei pela confirmação em todas.'];
+  const PARAR = { 'Entrei fora do plano': 'Entrar sem a entrada estar no plano.', 'Afastei o stop': 'Afastar o stop quando o preço se aproxima.', 'Quis recuperar uma perda': 'Voltar a entrar logo a seguir a uma perda.' };
+  const FOCOS = ['Duas operações por dia, no máximo.', 'Não tocar no stop depois de entrar.', 'Escrever o plano antes das 14h.', 'Cinco minutos fora do ecrã depois de cada perda.'];
+
+  /** Os balanços das semanas que já acabaram, tirados do que o diário diz desses dias. Quem quase não revê os dias também não faz balanços. */
+  function balancosDemo(a, dias, reve) {
+    if (reve < .4) return;
+    const r = rng(dias * 613), um = (l) => l[Math.floor(r() * l.length)], esta = KA.diario.segunda(u.hoje()), porSemana = u.agrupar(a.diario.filter((d) => d.revisao), (d) => KA.diario.segunda(d.id));
+    let foco = '';
+    Object.keys(porSemana).filter((s) => s < esta).sort().forEach((s) => {
+      if (r() > reve) { foco = ''; return; }
+      const q = porSemana[s].flatMap((d) => d.revisao.quebras), semana = { nota: !q.length ? 'bem' : q.length < 3 ? 'normal' : 'mal', foco: foco ? (!q.length ? 'sim' : q.length < 3 ? 'parte' : 'nao') : '',
+        repetir: r() < .7 ? um(REPETIR) : '', parar: q.length ? PARAR[q[0]] || '' : '', proximo: foco = um(FOCOS) };
+      const d = a.diario.find((x) => x.id === s);
+      if (d) d.semana = semana; else a.diario.push({ id: s, semana });
+    });
+  }
+
   /**
    * O diário de exemplo: plano e revisão dos últimos dias, tirados das operações
    * que a pessoa fez. O acaso é próprio, para as operações ficarem como estavam.
@@ -293,6 +311,7 @@
       }
       if (d.regra || d.revisao) a.diario.push(d);
     }
+    if (KA.diario) balancosDemo(a, dias, reve);
   };
 
   /** Os dois traders, prontos a juntar à turma de demonstração. */
