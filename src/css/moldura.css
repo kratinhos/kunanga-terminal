@@ -326,3 +326,20 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   #navlist .nav:hover .rola > span, #navlist .nav:focus-visible .rola > span { transform: translateY(-1.35em); }
 }
+
+/* Fase 2: o melhor setup e o hábito que mais custa */
+.ab-dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.ab-hab h3 { display: flex; align-items: center; gap: 8px; }
+.ab-hab-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; flex: none; }
+.ab-hab.bom .ab-hab-ic { color: var(--win); background: color-mix(in srgb, var(--win) 13%, transparent); }
+.ab-hab.mau .ab-hab-ic { color: var(--loss); background: color-mix(in srgb, var(--loss) 13%, transparent); }
+.ab-hab-rot { font-size: 12px; color: var(--faint); margin: 0 0 2px; }
+.ab-hab-nome { font-size: 18px; font-weight: 600; color: var(--ink); line-height: 1.3; margin: 0; }
+.ab-hab-val { display: flex; align-items: baseline; gap: 10px; font-size: 26px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ab-hab-val.win { color: var(--win); } .ab-hab-val.loss { color: var(--loss); }
+.ab-hab-val span { font-size: 14px; font-weight: 500; color: var(--mute); letter-spacing: 0; }
+.ab-hab-vazio { font-size: 13px; color: var(--mute); line-height: 1.5; margin: 0; }
+@container vista (max-width: 600px) { .ab-dois { grid-template-columns: 1fr; } }
+.pausa { text-align: center; padding: 8px 0 4px; }
+.pausa-relogio { font-size: 56px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pausa p { color: var(--mute); font-size: 14px; line-height: 1.55; max-width: 420px; margin: 8px auto 0; }

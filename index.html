@@ -3151,6 +3151,23 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
   #navlist .nav:hover .rola > span, #navlist .nav:focus-visible .rola > span { transform: translateY(-1.35em); }
 }
 
+/* Fase 2: o melhor setup e o hábito que mais custa */
+.ab-dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.ab-hab h3 { display: flex; align-items: center; gap: 8px; }
+.ab-hab-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; flex: none; }
+.ab-hab.bom .ab-hab-ic { color: var(--win); background: color-mix(in srgb, var(--win) 13%, transparent); }
+.ab-hab.mau .ab-hab-ic { color: var(--loss); background: color-mix(in srgb, var(--loss) 13%, transparent); }
+.ab-hab-rot { font-size: 12px; color: var(--faint); margin: 0 0 2px; }
+.ab-hab-nome { font-size: 18px; font-weight: 600; color: var(--ink); line-height: 1.3; margin: 0; }
+.ab-hab-val { display: flex; align-items: baseline; gap: 10px; font-size: 26px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ab-hab-val.win { color: var(--win); } .ab-hab-val.loss { color: var(--loss); }
+.ab-hab-val span { font-size: 14px; font-weight: 500; color: var(--mute); letter-spacing: 0; }
+.ab-hab-vazio { font-size: 13px; color: var(--mute); line-height: 1.5; margin: 0; }
+@container vista (max-width: 600px) { .ab-dois { grid-template-columns: 1fr; } }
+.pausa { text-align: center; padding: 8px 0 4px; }
+.pausa-relogio { font-size: 56px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pausa p { color: var(--mute); font-size: 14px; line-height: 1.55; max-width: 420px; margin: 8px auto 0; }
+
 </style>
 <style>
 /* === css/registo.css === */
@@ -10168,6 +10185,120 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
   }
 
   KA.score = { calcular, MINIMO };
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/core/habitos.js === */
+/* ==========================================================================
+   HÁBITOS: o setup que mais rende, o hábito que mais custa e a pausa
+   quando há operações a mais num dia.
+
+   O melhor setup é o modelo com mais R somado, entre os que têm pelo menos
+   5 operações fechadas. O hábito que mais custa sai do que o trader marcou
+   em cada operação: o critério da checklist que falhou, o plano seguido só
+   em parte ou abandonado, e a emoção negativa à entrada. Ganha o grupo com
+   o pior R somado, com pelo menos 3 operações e no negativo.
+
+   A pausa: com um máximo de operações por dia (metas.maxDia), a operação
+   seguinte ao máximo só se regista depois de uns minutos (metas.pausaMin).
+   Cada operação a mais pede a sua pausa. A pausa fica guardada no aparelho,
+   para não acabar ao recarregar a página.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const MIN_SETUP = 5, MIN_HABITO = 3, PAUSA_MIN = 10;
+  const PLANO = { parcial: 'Seguir o plano só em parte', abandonado: 'Abandonar o plano a meio' };
+
+  const fechadas = (lista) => (lista || []).filter((t) => !t.aberta && typeof t.r === 'number');
+
+  /** Soma um grupo de operações: quantas, R, dinheiro (só se todas o têm) e acerto. */
+  function somar(lista) {
+    const r = lista.reduce((s, t) => s + t.r, 0);
+    const comUsd = lista.filter((t) => typeof t.usd === 'number');
+    return {
+      n: lista.length, r,
+      usd: comUsd.length === lista.length ? comUsd.reduce((s, t) => s + t.usd, 0) : null,
+      acerto: lista.length ? lista.filter((t) => t.r > 0).length / lista.length * 100 : 0
+    };
+  }
+
+  /** O modelo com mais R somado. null quando nenhum tem amostra ou nenhum está no positivo. */
+  function melhorSetup(lista) {
+    const grupos = new Map();
+    fechadas(lista).filter((t) => t.modelo).forEach((t) => {
+      if (!grupos.has(t.modelo)) grupos.set(t.modelo, []);
+      grupos.get(t.modelo).push(t);
+    });
+    let melhor = null;
+    grupos.forEach((ops, nome) => {
+      if (ops.length < MIN_SETUP) return;
+      const s = Object.assign({ nome }, somar(ops));
+      if (s.r > 0 && (!melhor || s.r > melhor.r)) melhor = s;
+    });
+    return melhor;
+  }
+
+  /**
+   * O hábito que mais custa. `checks` são os textos da checklist deste
+   * trader, pela ordem em que as operações os guardam.
+   */
+  function habitoCaro(lista, checks, emocoes) {
+    const negativas = new Set((emocoes || []).filter(([, neg]) => neg).map(([n]) => n));
+    const grupos = new Map();
+    const juntar = (chave, tipo, nome, t) => {
+      if (!grupos.has(chave)) grupos.set(chave, { tipo, nome, ops: [] });
+      grupos.get(chave).ops.push(t);
+    };
+    fechadas(lista).forEach((t) => {
+      (checks || []).forEach((texto, i) => {
+        if ((t.checklist || []).length === checks.length && t.checklist[i] === false) juntar('c' + i, 'checklist', texto, t);
+      });
+      if (PLANO[t.plano]) juntar('p' + t.plano, 'plano', PLANO[t.plano], t);
+      if (negativas.has(t.emocao)) juntar('e' + t.emocao, 'emocao', t.emocao, t);
+    });
+    let pior = null;
+    grupos.forEach((g) => {
+      if (g.ops.length < MIN_HABITO) return;
+      const s = Object.assign({ tipo: g.tipo, nome: g.nome }, somar(g.ops));
+      if (s.r < 0 && (!pior || s.r < pior.r)) pior = s;
+    });
+    return pior;
+  }
+
+  /* --- A pausa ------------------------------------------------------------ */
+  const chave = (id) => 'pausa:' + (id || 'eu');
+
+  /** Operações registadas num dia (as abertas contam: já foram entradas). */
+  const doDia = (lista, data) => (lista || []).filter((t) => t.data === data).length;
+
+  /**
+   * O estado da pausa para registar mais uma operação hoje.
+   * { livre: true } quando não há máximo ou ainda não se chegou a ele;
+   * senão { livre, falta (ms), n, max, minutos }.
+   * `comecar` grava uma pausa nova quando é preciso.
+   */
+  function pausa(db, opcoes) {
+    const o = Object.assign({ agora: Date.now(), hoje: KA.u.hoje(), id: db && db.id, comecar: false }, opcoes);
+    const m = (db && db.metas) || {}, max = m.maxDia;
+    if (!max) return { livre: true };
+    const n = doDia(db.trades, o.hoje);
+    if (n < max) return { livre: true, n, max };
+    const minutos = Math.max(1, m.pausaMin || PAUSA_MIN);
+    let p = KA.Store.get(chave(o.id));
+    /* Uma pausa de outro dia, ou já cumprida antes desta operação a mais, não serve. */
+    const valida = p && p.data === o.hoje && p.n === n;
+    if (!valida) {
+      if (!o.comecar) return { livre: false, falta: minutos * 60000, n, max, minutos, nova: true };
+      p = { data: o.hoje, n, ate: o.agora + minutos * 60000 };
+      KA.Store.set(chave(o.id), p);
+    }
+    const falta = Math.max(0, p.ate - o.agora);
+    return { livre: falta === 0, falta, n, max, minutos };
+  }
+
+  KA.habitos = { melhorSetup, habitoCaro, pausa, MIN_SETUP, MIN_HABITO, PAUSA_MIN };
 })(window.KA = window.KA || {});
 
 </script>
@@ -17952,9 +18083,43 @@ var qrcode = function() {
       <div class="rg-thumbs" data-thumbs></div>
     </div></aside>`;
 
+  /* --- A pausa: passado o máximo do dia, a operação seguinte espera uns minutos --- */
+  const mmss = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function pausar(o) {
+    const p = KA.habitos.pausa(st.db, { comecar: true });
+    if (p.livre) return false;
+    ui.modal({
+      titulo: 'Uma pausa antes da próxima',
+      sub: `Já registaste ${u.plural(p.n, 'operação', 'operações')} hoje. O teu máximo é ${p.max}.`,
+      corpo: `<div class="pausa">
+          <div class="pausa-relogio" data-pausa-t aria-live="off">${mmss(p.falta)}</div>
+          <p data-pausa-txt>O registo abre quando o relógio chegar a zero. Usa estes ${u.plural(p.minutos, 'minuto', 'minutos')} para rever as operações de hoje e o plano.</p>
+        </div>`,
+      rodape: `<button class="btn pri" data-pausa-ok disabled>Registar a operação</button>
+               <button class="btn ghost" data-fechar>Agora não</button>`,
+      aoMontar: (m) => {
+        const t = m.querySelector('[data-pausa-t]'), ok = m.querySelector('[data-pausa-ok]');
+        const passo = () => {
+          if (!m.isConnected) return clearInterval(id);
+          const q = KA.habitos.pausa(st.db);
+          t.textContent = mmss(q.falta || 0);
+          if (q.livre) {
+            clearInterval(id);
+            ok.disabled = false;
+            m.querySelector('[data-pausa-txt]').textContent = 'A pausa acabou. Se a operação ainda cumpre o plano, regista-a.';
+          }
+        };
+        const id = setInterval(passo, 1000);
+        ok.addEventListener('click', () => { ui.fechar(); abrir(o); });
+      }
+    });
+    return true;
+  }
+
   /* --- A janela ------------------------------------------------------------ */
   function abrir(o) {
     const edicao = o.operacao || null, dia = o.dia || null, nova = !edicao && !dia;
+    if (nova && (o.aba || 'operacao') === 'operacao' && pausar(o)) return;
     const id = edicao ? edicao.id : dia ? 'dia:' + dia.id : 'novo';
     const base = () => (edicao ? rg.deOperacao(edicao) : dia ? rg.deDia(dia) : rg.novo({ conta: KA.contasTrading.ultima() }));
     const rascunho = rg.rascunhos.ler(id);
@@ -23604,6 +23769,27 @@ var qrcode = function() {
     </div>`;
   }
 
+  /** O setup que mais rende e o hábito que mais custa, lado a lado. */
+  function habitos(res) {
+    if (!res.n) return '';
+    const h = KA.habitos;
+    const s = h.melhorSetup(res.lista);
+    const c = h.habitoCaro(res.lista, KA.acesso.checklist(st.db), KA.EMOCOES);
+    const total = u.soma(res.lista.filter((t) => !t.aberta), (t) => t.r || 0);
+    const valor = (x, cls) => `<div class="ab-hab-val ${cls}" data-priv>${u.R(x.r)}${x.usd != null ? `<span>${u.usd(x.usd)}</span>` : ''}</div>`;
+    const ROT = { checklist: 'Critério da checklist por cumprir', plano: 'Plano', emocao: 'Emoção à entrada' };
+    return `<div class="ab-dois mt-4">
+      <article class="ab-cartao ab-hab bom"><h3><i class="ab-hab-ic">${u.icon('trofeu', 15)}</i>O teu melhor setup${ui.info(`O modelo com mais R somado, entre os que têm pelo menos ${h.MIN_SETUP} operações fechadas.`)}</h3>
+        ${s ? `<div><p class="ab-hab-rot">Modelo</p><p class="ab-hab-nome">${u.esc(s.nome)}</p></div>${valor(s, 'win')}
+        <div class="ab-pe"><span>${u.plural(s.n, 'operação', 'operações')} · <b>${Math.round(s.acerto)}%</b> de acerto</span><button class="lig" data-ir="modelos">Ver os modelos</button></div>`
+          : `<p class="ab-hab-nome">Ainda nenhum à frente</p><p class="ab-hab-vazio">Aparece quando um modelo tiver ${h.MIN_SETUP} operações fechadas e estiver no positivo.</p>`}</article>
+      <article class="ab-cartao ab-hab mau"><h3><i class="ab-hab-ic">${u.icon('flame', 15)}</i>O hábito que mais custa${ui.info(`Entre o que marcas em cada operação (a checklist, o plano e a emoção à entrada), o grupo com o pior resultado somado, com pelo menos ${h.MIN_HABITO} operações.`)}</h3>
+        ${c ? `<div><p class="ab-hab-rot">${ROT[c.tipo]}</p><p class="ab-hab-nome">${u.esc(c.nome)}</p></div>${valor(c, 'loss')}
+        <div class="ab-pe"><span>${u.plural(c.n, 'operação', 'operações')} · sem elas estarias em <b data-priv>${u.R(total - c.r)}</b></span></div>`
+          : `<p class="ab-hab-nome">Nenhum no negativo</p><p class="ab-hab-vazio">Quando o mesmo erro se repetir em ${h.MIN_HABITO} operações e custar dinheiro, aparece aqui quanto custou.</p>`}</article>
+    </div>`;
+  }
+
   /** A curva, a semana e a nota, lado a lado. */
   function resumo(m, res) {
     if (!res.n) return '';
@@ -23683,6 +23869,7 @@ var qrcode = function() {
       ${KA.resumoMes.faixa()}
       ${abertura(res, nv)}
       ${resumo(m, res)}
+      ${habitos(res)}
       <p class="ab-msg">${u.esc(mensagem(m))}</p>
 
       <section class="panel mt-4 noticias" id="noticias">
@@ -26423,6 +26610,13 @@ var qrcode = function() {
               <input type="number" min="1" id="pTrades" class="inp num" value="${metas.tradesSemana}"></div>
             <div class="fgroup" style="margin-bottom:0"><label for="pSessoes">Sessões</label>
               <input type="number" min="1" id="pSessoes" class="inp num" value="${metas.sessoesSemana}"></div>
+          </div>
+          <span class="flabel">Pausa por operações a mais</span>
+          <div class="two">
+            <div class="fgroup"><label for="pMaxDia">Máximo de operações por dia</label>
+              <input type="number" min="1" id="pMaxDia" class="inp num" placeholder="vazio = sem máximo" value="${metas.maxDia || ''}"></div>
+            <div class="fgroup" style="margin-bottom:0"><label for="pPausa">Minutos de pausa</label>
+              <input type="number" min="1" id="pPausa" class="inp num" value="${metas.pausaMin || KA.habitos.PAUSA_MIN}"></div>
           </div>`,
         rodape: `<button class="btn pri" data-guardar>Guardar alterações</button>
                  <button class="btn ghost" data-fechar>Cancelar</button>`,
@@ -26437,6 +26631,8 @@ var qrcode = function() {
             metas.horasSemana = Math.max(1, +v('pHoras') || 10);
             metas.tradesSemana = Math.max(1, +v('pTrades') || 5);
             metas.sessoesSemana = Math.max(1, +v('pSessoes') || 3);
+            metas.maxDia = +v('pMaxDia') > 0 ? Math.round(+v('pMaxDia')) : null;
+            metas.pausaMin = Math.max(1, Math.round(+v('pPausa')) || KA.habitos.PAUSA_MIN);
             st.guardar();
             ui.fechar();
             KA.app.render();

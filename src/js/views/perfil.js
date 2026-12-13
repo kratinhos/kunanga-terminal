@@ -337,6 +337,13 @@
               <input type="number" min="1" id="pTrades" class="inp num" value="${metas.tradesSemana}"></div>
             <div class="fgroup" style="margin-bottom:0"><label for="pSessoes">Sessões</label>
               <input type="number" min="1" id="pSessoes" class="inp num" value="${metas.sessoesSemana}"></div>
+          </div>
+          <span class="flabel">Pausa por operações a mais</span>
+          <div class="two">
+            <div class="fgroup"><label for="pMaxDia">Máximo de operações por dia</label>
+              <input type="number" min="1" id="pMaxDia" class="inp num" placeholder="vazio = sem máximo" value="${metas.maxDia || ''}"></div>
+            <div class="fgroup" style="margin-bottom:0"><label for="pPausa">Minutos de pausa</label>
+              <input type="number" min="1" id="pPausa" class="inp num" value="${metas.pausaMin || KA.habitos.PAUSA_MIN}"></div>
           </div>`,
         rodape: `<button class="btn pri" data-guardar>Guardar alterações</button>
                  <button class="btn ghost" data-fechar>Cancelar</button>`,
@@ -351,6 +358,8 @@
             metas.horasSemana = Math.max(1, +v('pHoras') || 10);
             metas.tradesSemana = Math.max(1, +v('pTrades') || 5);
             metas.sessoesSemana = Math.max(1, +v('pSessoes') || 3);
+            metas.maxDia = +v('pMaxDia') > 0 ? Math.round(+v('pMaxDia')) : null;
+            metas.pausaMin = Math.max(1, Math.round(+v('pPausa')) || KA.habitos.PAUSA_MIN);
             st.guardar();
             ui.fechar();
             KA.app.render();

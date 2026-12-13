@@ -116,9 +116,43 @@
       <div class="rg-thumbs" data-thumbs></div>
     </div></aside>`;
 
+  /* --- A pausa: passado o máximo do dia, a operação seguinte espera uns minutos --- */
+  const mmss = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function pausar(o) {
+    const p = KA.habitos.pausa(st.db, { comecar: true });
+    if (p.livre) return false;
+    ui.modal({
+      titulo: 'Uma pausa antes da próxima',
+      sub: `Já registaste ${u.plural(p.n, 'operação', 'operações')} hoje. O teu máximo é ${p.max}.`,
+      corpo: `<div class="pausa">
+          <div class="pausa-relogio" data-pausa-t aria-live="off">${mmss(p.falta)}</div>
+          <p data-pausa-txt>O registo abre quando o relógio chegar a zero. Usa estes ${u.plural(p.minutos, 'minuto', 'minutos')} para rever as operações de hoje e o plano.</p>
+        </div>`,
+      rodape: `<button class="btn pri" data-pausa-ok disabled>Registar a operação</button>
+               <button class="btn ghost" data-fechar>Agora não</button>`,
+      aoMontar: (m) => {
+        const t = m.querySelector('[data-pausa-t]'), ok = m.querySelector('[data-pausa-ok]');
+        const passo = () => {
+          if (!m.isConnected) return clearInterval(id);
+          const q = KA.habitos.pausa(st.db);
+          t.textContent = mmss(q.falta || 0);
+          if (q.livre) {
+            clearInterval(id);
+            ok.disabled = false;
+            m.querySelector('[data-pausa-txt]').textContent = 'A pausa acabou. Se a operação ainda cumpre o plano, regista-a.';
+          }
+        };
+        const id = setInterval(passo, 1000);
+        ok.addEventListener('click', () => { ui.fechar(); abrir(o); });
+      }
+    });
+    return true;
+  }
+
   /* --- A janela ------------------------------------------------------------ */
   function abrir(o) {
     const edicao = o.operacao || null, dia = o.dia || null, nova = !edicao && !dia;
+    if (nova && (o.aba || 'operacao') === 'operacao' && pausar(o)) return;
     const id = edicao ? edicao.id : dia ? 'dia:' + dia.id : 'novo';
     const base = () => (edicao ? rg.deOperacao(edicao) : dia ? rg.deDia(dia) : rg.novo({ conta: KA.contasTrading.ultima() }));
     const rascunho = rg.rascunhos.ler(id);

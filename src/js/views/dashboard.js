@@ -153,6 +153,27 @@
     </div>`;
   }
 
+  /** O setup que mais rende e o hábito que mais custa, lado a lado. */
+  function habitos(res) {
+    if (!res.n) return '';
+    const h = KA.habitos;
+    const s = h.melhorSetup(res.lista);
+    const c = h.habitoCaro(res.lista, KA.acesso.checklist(st.db), KA.EMOCOES);
+    const total = u.soma(res.lista.filter((t) => !t.aberta), (t) => t.r || 0);
+    const valor = (x, cls) => `<div class="ab-hab-val ${cls}" data-priv>${u.R(x.r)}${x.usd != null ? `<span>${u.usd(x.usd)}</span>` : ''}</div>`;
+    const ROT = { checklist: 'Critério da checklist por cumprir', plano: 'Plano', emocao: 'Emoção à entrada' };
+    return `<div class="ab-dois mt-4">
+      <article class="ab-cartao ab-hab bom"><h3><i class="ab-hab-ic">${u.icon('trofeu', 15)}</i>O teu melhor setup${ui.info(`O modelo com mais R somado, entre os que têm pelo menos ${h.MIN_SETUP} operações fechadas.`)}</h3>
+        ${s ? `<div><p class="ab-hab-rot">Modelo</p><p class="ab-hab-nome">${u.esc(s.nome)}</p></div>${valor(s, 'win')}
+        <div class="ab-pe"><span>${u.plural(s.n, 'operação', 'operações')} · <b>${Math.round(s.acerto)}%</b> de acerto</span><button class="lig" data-ir="modelos">Ver os modelos</button></div>`
+          : `<p class="ab-hab-nome">Ainda nenhum à frente</p><p class="ab-hab-vazio">Aparece quando um modelo tiver ${h.MIN_SETUP} operações fechadas e estiver no positivo.</p>`}</article>
+      <article class="ab-cartao ab-hab mau"><h3><i class="ab-hab-ic">${u.icon('flame', 15)}</i>O hábito que mais custa${ui.info(`Entre o que marcas em cada operação (a checklist, o plano e a emoção à entrada), o grupo com o pior resultado somado, com pelo menos ${h.MIN_HABITO} operações.`)}</h3>
+        ${c ? `<div><p class="ab-hab-rot">${ROT[c.tipo]}</p><p class="ab-hab-nome">${u.esc(c.nome)}</p></div>${valor(c, 'loss')}
+        <div class="ab-pe"><span>${u.plural(c.n, 'operação', 'operações')} · sem elas estarias em <b data-priv>${u.R(total - c.r)}</b></span></div>`
+          : `<p class="ab-hab-nome">Nenhum no negativo</p><p class="ab-hab-vazio">Quando o mesmo erro se repetir em ${h.MIN_HABITO} operações e custar dinheiro, aparece aqui quanto custou.</p>`}</article>
+    </div>`;
+  }
+
   /** A curva, a semana e a nota, lado a lado. */
   function resumo(m, res) {
     if (!res.n) return '';
@@ -232,6 +253,7 @@
       ${KA.resumoMes.faixa()}
       ${abertura(res, nv)}
       ${resumo(m, res)}
+      ${habitos(res)}
       <p class="ab-msg">${u.esc(mensagem(m))}</p>
 
       <section class="panel mt-4 noticias" id="noticias">
