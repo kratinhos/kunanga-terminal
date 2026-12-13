@@ -91,6 +91,7 @@
       "afiliado": {
         "link": "https://fundednext.com/?fpr=KUNANGA",
         "codigo": "KUNANGA",
+        "desconto": "40%",
         "cor": "#4A16D0"
       }
     },

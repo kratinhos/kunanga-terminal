@@ -19,7 +19,7 @@
     { "nome": "E8 Markets", "plataformas": ["mt5", "ctrader"], "logo": "e8-markets.webp" },
     { "nome": "Tradeify", "plataformas": ["ninjatrader", "tradovate"], "logo": "tradeify.webp" },
     { "nome": "FundedNext", "plataformas": ["mt5", "mt4", "ctrader"], "logo": "fundednext.webp", "parceira": true,
-      "afiliado": { "link": "https://fundednext.com/?fpr=KUNANGA", "codigo": "KUNANGA", "cor": "#4A16D0" } },
+      "afiliado": { "link": "https://fundednext.com/?fpr=KUNANGA", "codigo": "KUNANGA", "desconto": "40%", "cor": "#4A16D0" } },
     { "nome": "MyFundedFutures", "plataformas": ["ninjatrader", "tradovate"], "logo": "my-funded-futures.webp" },
     { "nome": "FXIFY", "plataformas": ["mt5"], "logo": "fxify.webp" },
     { "nome": "Blue Guardian", "plataformas": ["mt5", "ninjatrader", "tradovate"], "logo": "blue-guardian.webp",
