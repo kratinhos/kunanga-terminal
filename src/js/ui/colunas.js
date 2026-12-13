@@ -99,7 +99,8 @@
         <div class="cd-checks">${lista.map((x, i) => `<label class="check"><input type="checkbox" data-ponto="${i}" ${x.feito ? 'checked' : ''}><span>${u.esc(x.texto)}</span></label>`).join('')}</div>`)}
       ${bloco('sessao', 'Sessão', '', `${estado}
         <p class="cd-regras"><span>Operações de hoje dentro do plano</span><b>${rg.total ? `${rg.seguidas} de ${rg.total}` : 'nenhuma ainda'}</b></p>
-        ${semOperar}`)}
+        ${semOperar}
+        ${temJournal && d.fim && !d.revisao ? `<p class="cd-parado"><span>Acabaste por hoje?</span><button class="lig" data-rever="${d.id}">Rever o dia</button></p>` : ''}`)}
       ${temJournal ? bloco('ultimas', 'Últimas operações', '<button class="lig" data-ir="journal">Todas</button>',
         ult.length ? `<ul class="cd-ops">${ult.map((t) => `<li><b>${u.esc(t.ativo || '')}</b><small>${u.dataCurta(t.data)}</small>
           ${t.aberta ? '<span class="tag w">aberta</span>' : `<span data-priv class="${(t.r || 0) >= 0 ? 'win' : 'loss'}">${u.R(t.r || 0)}</span>`}</li>`).join('')}</ul>`
@@ -271,7 +272,8 @@
         pintado.dia.html = '';
         return undefined;
       }
-      if (em('[data-plano]')) return this.escreverPlano();
+      const pl = em('[data-plano]');
+      if (pl) return this.escreverPlano(pl.dataset.plano);
       const ses = em('[data-sessao]');
       if (ses) { if (ses.dataset.sessao === 'fim') KA.dia.terminar(); else KA.dia.comecar(); this.pintar(); const b = u.$('[data-sessao]'); if (b) b.focus({ preventScroll: true }); return undefined; }
       if (em('[data-oculto]')) return this.esconderValores();
@@ -369,17 +371,18 @@
       pintado.dia.html = '';
     },
 
-    escreverPlano() {
-      const d = KA.dia.de();
+    /** O plano de um dia: o de hoje, ou o do próximo dia útil. */
+    escreverPlano(data) {
+      const d = KA.dia.de(data || undefined), nome = d.id === u.hoje() ? 'hoje' : KA.diarioUi.semana(d.id);
       let vies = d.vies;
       ui.modal({
-        titulo: 'O plano de hoje',
-        sub: u.dataLonga(u.hoje()),
+        titulo: `O plano de ${nome}`,
+        sub: u.dataLonga(d.id),
         corpo: `<div class="fgroup"><span class="flabel">Viés</span>
             <div class="seg" id="plVies">${KA.dia.VIES.map((v) => `<button type="button" data-v="${v}" class="${v === vies ? 'on' : ''}">${v}</button>`).join('')}</div></div>
           <div class="fgroup"><label for="plNiveis">Níveis a vigiar</label>
             <textarea id="plNiveis" class="inp" rows="3" placeholder="Máximo de ontem, mínimo da Ásia, zona das 9h30…">${u.esc(d.niveis)}</textarea></div>
-          <div class="fgroup" style="margin-bottom:0"><label for="plRegra">A regra de hoje</label>
+          <div class="fgroup" style="margin-bottom:0"><label for="plRegra">A regra do dia</label>
             <input id="plRegra" class="inp" value="${u.esc(d.regra)}" placeholder="Duas operações no máximo"></div>`,
         rodape: `<button class="btn pri" data-sim>Guardar plano</button><button class="btn ghost" data-fechar>Cancelar</button>`,
         aoMontar: (m) => {
@@ -390,10 +393,10 @@
             u.$$('#plVies button', m).forEach((x) => x.classList.toggle('on', x === b));
           });
           m.querySelector('[data-sim]').addEventListener('click', () => {
-            KA.dia.guardar({ vies, niveis: u.$('#plNiveis', m).value.trim(), regra: u.$('#plRegra', m).value.trim() });
+            KA.dia.guardar({ vies, niveis: u.$('#plNiveis', m).value.trim(), regra: u.$('#plRegra', m).value.trim() }, d.id);
             ui.fechar();
             KA.app.render(true);
-            u.toast('Plano de hoje guardado.');
+            u.toast(`Plano de ${nome} guardado.`);
           });
         }
       });

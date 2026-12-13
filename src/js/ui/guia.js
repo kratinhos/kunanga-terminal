@@ -51,6 +51,7 @@
         'Regista a operação quando entras, e não só depois de fechar.',
         'Junta as imagens: análise, entrada, saída e resultado.',
         'Escreve uma frase sobre o que vais melhorar. É essa frase que te faz evoluir.',
+        'No separador Diário, escreve o plano antes do mercado e revê o dia quando acabares.',
         'Importa o histórico do MetaTrader, cTrader, NinjaTrader, Tradovate ou TradingView em “Importar histórico”.',
         'Com a conta ligada, cada operação ganha um selo: “conta ✓” quando bate certo, “≠ conta” quando não bate.'
       ],
@@ -143,7 +144,8 @@
       fazes: [
         'Liga a conta em Contas e as operações entram sozinhas (modo automático), ou registas tu e a conta confere (modo manual).',
         'Com a conta ligada, o journal mostra o que só existe na conta e o que difere: entrada, stop, lote ou resultado.',
-        'Escreve o motivo da entrada e o que vais melhorar.'
+        'Escreve o motivo da entrada e o que vais melhorar.',
+        'No separador Diário, escreve o plano antes do mercado e revê o dia quando acabares.'
       ],
       dica: 'Sem o resultado em dinheiro e o risco por operação, as estatísticas da conta ficam em branco.'
     },

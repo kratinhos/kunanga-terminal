@@ -127,11 +127,12 @@
     .map((o) => `<option value="${u.esc(o)}"${o === selecionado ? ' selected' : ''}>${u.esc(o)}</option>`).join('');
 
   /* --- Modal --------------------------------------------------------------*/
-  let aoFechar = null;
+  let aoFechar = null, quemAbriu = null;
 
-  ui.modal = ({ titulo, sub, corpo, rodape, aoMontar, classe, olho, acoes, aoFechar: depois }) => {
+  ui.modal = ({ titulo, sub, corpo, rodape, aoMontar, classe, olho, acoes, foco, aoFechar: depois }) => {
     const m = u.$('#modal');
     aoFechar = depois || null;
+    if (!m.classList.contains('on')) quemAbriu = document.activeElement;
     m.innerHTML = `
       <div class="sheet ${classe || ''}" role="dialog" aria-modal="true" aria-label="${u.esc(titulo)}">
         <div class="shead">
@@ -146,7 +147,8 @@
     document.body.style.overflow = 'hidden';
     if (aoMontar) aoMontar(m);
     if (KA.imagens) KA.imagens.pintar(m);
-    const primeiro = m.querySelector('input, select, textarea');
+    /* `foco`: numa janela de botões, o primeiro campo pode estar no fim e puxava a página para lá. */
+    const primeiro = m.querySelector(foco || 'input, select, textarea');
     if (primeiro) primeiro.focus();
   };
 
@@ -157,6 +159,9 @@
     if (aberta) KA.movimento.fecharJanela(folha, topo);
     m.innerHTML = '';
     document.body.style.overflow = '';
+    /* Quem usa o teclado volta ao botão que abriu a janela. */
+    if (aberta && quemAbriu && quemAbriu !== document.body && quemAbriu.isConnected) quemAbriu.focus({ preventScroll: true });
+    quemAbriu = null;
     if (aoFechar) { const f = aoFechar; aoFechar = null; f(); }
   };
 
@@ -182,7 +187,18 @@
     if (e.target.closest('[data-fechar]') || e.target.id === 'modal') ui.fechar();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && u.$('#modal').classList.contains('on')) ui.fechar();
+    const m = u.$('#modal');
+    if (!m.classList.contains('on')) return;
+    if (e.key === 'Escape') ui.fechar();
+    /* Com uma janela aberta, o Tab anda só dentro dela. */
+    if (e.key === 'Tab') {
+      const l = u.$$('a[href], button, input, select, textarea, [tabindex="0"]', m).filter((x) => !x.disabled && !x.closest('[inert]') && x.getClientRects().length);
+      const fim = e.shiftKey ? l[0] : l[l.length - 1];
+      if (l.length && (document.activeElement === fim || !m.contains(document.activeElement))) {
+        e.preventDefault();
+        (e.shiftKey ? l[l.length - 1] : l[0]).focus();
+      }
+    }
   });
 
   KA.ui = ui;

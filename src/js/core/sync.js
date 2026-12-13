@@ -260,7 +260,8 @@
       DO_ALUNO.forEach((c) => {
         if (recebido[c] === undefined) return;
         const objeto = recebido[c] && typeof recebido[c] === 'object' && !Array.isArray(recebido[c]);
-        eu[c] = virgem && objeto ? recebido[c] : this.juntarCampo(eu[c], recebido[c]);
+        eu[c] = c === 'diario' ? KA.dia.juntarListas(eu[c], recebido[c])
+          : virgem && objeto ? recebido[c] : this.juntarCampo(eu[c], recebido[c]);
       });
       /* As contas só voltam a um aparelho sem trabalho nenhum: juntá-las sempre
          fazia reaparecer, a cada sincronização, a conta que se acabou de apagar. */

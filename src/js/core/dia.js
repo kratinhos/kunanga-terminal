@@ -3,9 +3,11 @@
 
    Vive na pasta do aluno (db.diario), um registo por dia:
      { id: '2026-12-12', vies, niveis, regra, checks[], inicio, fim,
-       semOperar: { como, motivos[], emocao, nota, imagens[] } }
-   O `id` é a data. Com ele, dois aparelhos juntam os dias um do outro sem
-   perder nenhum (core/sync.js, juntarPorId).
+       semOperar: { como, motivos[], emocao, nota, imagens[] },
+       revisao: { plano, cabeca, fim, quebras[], bem, mudar, licao }, em: {} }
+   O `id` é a data. O plano escreve-se de manhã num aparelho e a revisão à
+   noite noutro, por isso cada parte leva a hora em que mudou (`em`) e dois
+   aparelhos juntam o mesmo dia parte a parte.
    ========================================================================== */
 (function (KA) {
   'use strict';
@@ -22,6 +24,10 @@
   ];
   const MOTIVOS = ['Nenhuma entrada válida', 'Hesitei', 'Esperei e passou', 'Mercado lateral', 'Notícias',
                    'Já tinha a meta cumprida', 'Fora da minha janela', 'Assunto pessoal'];
+
+  const PARTES = { plano: ['vies', 'niveis', 'regra'], checks: ['checks'], sessao: ['inicio', 'fim'], semOperar: ['semOperar'], revisao: ['revisao'] };
+  /* Um null é uma decisão (apagou-se); só o que nunca se escreveu está vazio. */
+  const vazio = (v) => v === undefined || v === '' || (Array.isArray(v) && !v.length);
 
   const dia = {
     VIES, COMO, MOTIVOS,
@@ -40,8 +46,10 @@
     },
 
     guardar(campos, data) {
-      const d = this.de(data);
+      const d = this.de(data), agora = new Date().toISOString();
       Object.assign(d, campos);
+      d.em = Object.assign({}, d.em);
+      Object.keys(PARTES).forEach((p) => { if (PARTES[p].some((c) => c in campos)) d.em[p] = agora; });
       if (!this.lista().includes(d)) this.lista().push(d);
       st.guardar();
       return d;
@@ -59,6 +67,27 @@
       if (!d.semOperar) return;
       st._libertarImagens({ fases: { dia: d.semOperar.imagens } });
       this.guardar({ semOperar: null }, data);
+    },
+
+    /** O mesmo dia em dois aparelhos: de cada parte fica a versão mais recente. Sem hora, a que tem conteúdo, e a deste aparelho em caso de empate. */
+    juntarDia(meu, outro) {
+      const r = Object.assign({}, outro, meu), em = Object.assign({}, outro.em, meu.em);
+      Object.entries(PARTES).forEach(([p, campos]) => {
+        const a = (meu.em || {})[p] || '', b = (outro.em || {})[p] || '';
+        if (b > a || (a === b && campos.every((c) => vazio(meu[c])))) {
+          campos.forEach((c) => { if (c in outro) r[c] = outro[c]; });
+          if (b) em[p] = b;
+        }
+      });
+      if (Object.keys(em).length) r.em = em;
+      return r;
+    },
+
+    juntarListas(meus, outros) {
+      const m = new Map();
+      (outros || []).forEach((x) => { if (x && x.id) m.set(x.id, x); });
+      (meus || []).forEach((x) => { if (x && x.id) m.set(x.id, m.has(x.id) ? this.juntarDia(x, m.get(x.id)) : x); });
+      return [...m.values()];
     },
 
     temPlano: (d) => !!(d.vies || d.niveis || d.regra),

@@ -18,6 +18,7 @@
     { id: 'percurso',    nome: 'Percurso',         icone: 'mapa',      tecla: '8' },
     { id: 'agenda',      nome: 'Agenda',           icone: 'calendar',  tecla: '9' },
     { id: 'journal',     nome: 'Trading Journal',  curto: 'Journal', icone: 'journal',   tecla: '2', recurso: 'journal' },
+    { id: 'diario',      nome: 'Diário',           icone: 'caderno',   tecla: '',  recurso: 'journal', oculto: true },
     { id: 'contas',      nome: 'Contas',           icone: 'cofre',     tecla: '',  recurso: 'journal' },
     { id: 'ligar',       nome: 'Ligar conta',      icone: 'ligar',     tecla: '',  recurso: 'journal', oculto: true },
     { id: 'backtesting', nome: 'Backtesting',      icone: 'backtest',  tecla: '3', recurso: 'backtest' },
@@ -34,6 +35,7 @@
   const MENU_TRADER = [
     { id: 'dashboard',   nome: 'Painel',           icone: 'dashboard', tecla: '1' },
     { id: 'journal',     nome: 'Trading Journal',  curto: 'Journal', icone: 'journal',   tecla: '2', recurso: 'journal' },
+    { id: 'diario',      nome: 'Diário',           icone: 'caderno',   tecla: '',  recurso: 'journal', oculto: true },
     { id: 'contas',      nome: 'Contas',           icone: 'cofre',     tecla: '9', recurso: 'journal' },
     { id: 'ligar',       nome: 'Ligar conta',      icone: 'ligar',     tecla: '',  recurso: 'journal', oculto: true },
     { id: 'backtesting', nome: 'Backtesting',      icone: 'backtest',  tecla: '3', recurso: 'backtest' },
@@ -188,7 +190,8 @@
       const porVista = {};
       KA.programa.RECURSOS.forEach((r) => { if (r.vista) porVista[r.vista] = r.chave; });
       return base.filter((m) => {
-        const chave = porVista[m.id];
+        /* O diário é uma parte do journal: sai com ele. */
+        const chave = porVista[KA.views[m.id].seccao || m.id];
         return !chave || KA.programa.recursoAtivo(aluno, chave);
       });
     },
@@ -220,9 +223,10 @@
       this.atual = id;
       this._entrada = true;
       location.hash = '#/' + id;
-      const noMenu = id === 'ligar' ? 'contas' : id;
+      const noMenu = id === 'ligar' ? 'contas' : KA.views[id].seccao || id;
       u.$$('#navlist .nav').forEach((b) => b.classList.toggle('on', b.dataset.ir === noMenu));
       KA.colunas.marcarFora();
+      this.marcarAba();
       u.$('#rail').classList.remove('open');
       u.$('#railscrim').classList.remove('on');
       KA.colunas.fecharGavetas();
@@ -236,9 +240,26 @@
       if (!vista.firstElementChild || KA.movimento.calmo() || !vista.animate) { this.render(); return; }
       vista.style.pointerEvents = 'none';
       u.$('#main').classList.add('a-mudar');
-      KA.movimento.sair(vista).then((limpar) => {
+      KA.movimento.sair(vista, !KA.views[id].abas).then((limpar) => {
         if (this._saida === vez) this.render();
         limpar();
+      });
+    },
+
+    /** Os separadores do cabeçalho. Entre duas vistas que os partilham ficam onde estão, para a marca poder deslizar. */
+    pintarAbas(v) {
+      const el = u.$('#topAbas'), html = v.abas ? v.abas() : '';
+      if (this._abas !== html) {
+        if (html && !this._abas) KA.movimento.trocar(el);
+        this._abas = html;
+        el.innerHTML = html;
+      }
+      this.marcarAba();
+    },
+    marcarAba() {
+      u.$$('#topAbas [data-ir]').forEach((b) => {
+        b.classList.toggle('on', b.dataset.ir === this.atual);
+        if (b.dataset.ir === this.atual) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       });
     },
 
@@ -283,6 +304,7 @@
 
       u.$('#topTitulo').textContent = v.titulo;
       u.$('#topSub').textContent = typeof v.sub === 'function' ? v.sub() : (v.sub || '');
+      this.pintarAbas(v);
       u.$('#topAcoes').innerHTML = v.acoes ? v.acoes() : '';
 
       const faixa = u.$('#faixa'), tinhaFaixa = faixa.classList.contains('on');

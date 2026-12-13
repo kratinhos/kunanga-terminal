@@ -336,6 +336,7 @@
       a.ultimoAcesso = null;
       a.certificados = [];
       a.notificacoes = [];
+      if (KA.diarioDemo) KA.diarioDemo(a);
     });
 
     alunos[0].codigo = 'KA-ANA1';

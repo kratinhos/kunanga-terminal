@@ -18,7 +18,7 @@
   const SAIDA = 110, PASSO = 35, NITIDO = [{ opacity: 0, filter: 'blur(10px)', transform: 'translateY(6px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }];
   const NUMEROS = '[data-conta], .kpi .val, .hero-num .v, .stat .v';
   /* Caixas que só arrumam: quem entra são os blocos lá dentro. */
-  const ARRUMA = '.grid, .kpis, .ab-tres, .ab-fila, .view > div:only-child';
+  const ARRUMA = '.grid, .kpis, .ab-tres, .ab-fila, .di-esq, .di-dir, .view > div:only-child';
   const LINHAS = 'tbody tr, .timeline > li, .distr-l, .tarefa, .av-l';
   const UM_NUMERO = /^([^\d]*)(\d(?:[\d\s.]*\d)?)(?:,(\d+))?([^\d]*)$/;
 
@@ -119,8 +119,8 @@
     },
 
     /** A secção antiga apaga-se. Devolve a promessa do fim. */
-    sair(vista) {
-      const p = [vista, ...u.$$('#topTitulo, #topSub, #topAcoes')].map((el) =>
+    sair(vista, abas) {
+      const p = [vista, ...u.$$('#topTitulo, #topSub, #topAcoes' + (abas ? ', #topAbas' : ''))].map((el) =>
         el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: SAIDA, easing: 'ease-in', fill: 'forwards' }));
       return Promise.all(p.map((a) => a.finished)).catch(() => {}).then(() => () => p.forEach((a) => a.cancel()));
     },
@@ -213,6 +213,20 @@
       const linhas = this.visiveis(el);
       el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: SUAVE });
       this.cascata(linhas, 0);
+    },
+
+    /** Para a frente entra da direita, para trás da esquerda. Serve o mês e o dia seguinte. */
+    mes(el, sentido) {
+      if (this.calmo()) return;
+      el.animate([{ opacity: 0, transform: `translateX(${sentido * 18}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: SUAVE });
+    },
+
+    /** Um passo do dia que acabou de se cumprir: o círculo salta e a linha até ele enche-se. */
+    passoFeito(li, sim) {
+      if (!li || !sim || this.calmo()) return;
+      li.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 520, easing: SUAVE, pseudoElement: '::after' });
+      li.querySelector('i').animate([{ transform: 'scale(.6)', opacity: .3 }, { transform: 'scale(1.14)', opacity: 1, offset: .6 }, { transform: 'none' }],
+        { duration: 560, delay: 220, easing: 'ease-out', fill: 'backwards' });
     },
 
     /**

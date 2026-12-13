@@ -1,0 +1,228 @@
+/* ==========================================================================
+   DIÁRIO: a página (views/diario.js) e as janelas do dia (ui/diario-ui.js).
+   Os cartões, os campos e a janela vêm de registo.css; aqui está o que é só
+   do diário: o dia de hoje, o caminho dos três passos e a coluna do lado.
+   ========================================================================== */
+
+/* --- Separadores do cabeçalho --------------------------------------------- */
+#topAbas:empty { display: none; }
+header#top > #topAbas { flex: none; min-width: 0; margin-left: auto; }
+#topAbas .seg button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; white-space: nowrap; }
+#topAbas .seg svg { width: 14px; height: 14px; }
+/* Título, separadores e três botões têm de caber numa linha de 890 px. */
+@media (max-width: 1500px) { .topact .so-largo { display: none; } }
+@media (min-width: 861px) and (max-width: 1500px) { #topAbas .seg svg { display: none; } }
+@media (max-width: 860px) {
+  header#top > #topAbas { order: 4; width: 100%; margin: 4px 0 0; }
+  /* No diário os dois botões já estão no cartão de hoje: o cabeçalho fica com menos uma linha. */
+  header#top:has([data-ir="diario"].on) .topact { display: none !important; }
+  #topAbas .seg { display: flex; } #topAbas .seg button { flex: 1; justify-content: center; }
+}
+
+@media (max-width: 400px) { header#top #topTitulo { font-size: 18px; white-space: nowrap; } }
+
+/* --- A página ------------------------------------------------------------- */
+.di { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 14px; align-items: start; }
+.di-esq, .di-dir { display: grid; gap: 14px; min-width: 0; }
+.di-cartao { background: var(--panel); border: 1px solid transparent; border-radius: 18px; padding: 22px; min-width: 0; }
+[data-tema="claro"] .di-cartao { border-color: var(--line); box-shadow: var(--shadow-sm); }
+.di-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.di-cab h3 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
+.di-cab h4 { font-size: 14px; font-weight: 600; }
+.di small { font-size: 12px; color: var(--faint); line-height: 1.5; text-wrap: pretty; }
+
+/* --- Hoje ----------------------------------------------------------------- */
+.di-hoje { display: grid; gap: 22px; position: relative; overflow: hidden; isolation: isolate; padding: 24px; }
+.di-hoje::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 190px; pointer-events: none;
+  background: radial-gradient(90% 100% at 12% 0, color-mix(in srgb, var(--brand) 20%, transparent), transparent 70%);
+}
+[data-tema="claro"] .di-hoje::before { opacity: .45; }
+.di-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.di-topo > div { min-width: 0; }
+.di-topo p { font-size: 13px; color: var(--mute); margin-top: 8px; line-height: 1.45; }
+.di-data { font-size: clamp(28px, 4.6cqi, 42px); font-weight: 650; letter-spacing: -.045em; line-height: 1.05; margin-top: 7px; white-space: nowrap; }
+.di-valor { text-align: right; flex: none; }
+.di-valor b { display: block; font-size: clamp(26px, 4cqi, 36px); font-weight: 650; letter-spacing: -.04em; line-height: 1.1; margin-top: 8px; font-variant-numeric: tabular-nums; }
+body.oculto .di-valor b[data-priv]::after { left: auto; right: 0; }
+
+/* O caminho: a linha entre dois círculos enche-se quando o primeiro está feito. */
+.di-caminho { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 0 2px; }
+.di-caminho li { position: relative; display: grid; justify-items: center; text-align: center; gap: 2px; padding-inline: 6px; }
+.di-caminho li + li::before, .di-caminho li + li::after {
+  content: ""; position: absolute; top: 23px; left: calc(-50% + 34px); right: calc(50% + 34px); height: 2px; border-radius: 2px; background: var(--edge);
+}
+.di-caminho li + li::after { background: var(--brand-grad); transform: scaleX(0); transform-origin: 0 50%; transition: transform .6s var(--ease); }
+.di-caminho li.feito + li::after { transform: none; }
+.di-caminho li > i {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; margin-bottom: 9px; color: var(--faint);
+  background: var(--panel-2); border: 1px solid var(--edge); transition: background-color .25s, border-color .25s, color .25s;
+}
+.di-caminho li b { font-size: 14px; font-weight: 600; color: var(--mute); }
+.di-caminho li.agora > i { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.di-caminho li.agora b, .di-caminho li.feito b { color: var(--ink); }
+.di-caminho li.feito > i { color: var(--brand-lt); background: var(--brand-soft); border-color: var(--brand-line); }
+.di-caminho li.saltado > i { border-style: dashed; }
+.di-caminho.parado li > i { width: 34px; height: 34px; margin-bottom: 5px; } .di-caminho.parado svg { width: 15px; height: 15px; }
+.di-caminho.parado li + li::before, .di-caminho.parado li + li::after { top: 16px; left: calc(-50% + 23px); right: calc(50% + 23px); }
+.di-caminho.parado li b { font-size: 12px; font-weight: 500; }
+
+.di-bloco { display: grid; gap: 10px; }
+.di-linha {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 13px 14px 13px 16px; border-radius: 12px;
+  background: var(--panel-2); font-size: 13.5px; color: var(--mute); line-height: 1.45;
+}
+.di-linha > span { flex: 1 1 200px; }
+.di-plano { display: grid; gap: 12px; font-size: 14px; line-height: 1.5; }
+.di-plano dt { font-size: 12px; color: var(--faint); margin-bottom: 2px; }
+.di-plano dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.di-tags { display: flex; flex-wrap: wrap; gap: 6px; } .di-tags + .di-plano { margin-top: 14px; }
+.di-hoje .di-tags + .di-plano { margin-top: 4px; }
+
+.di-ops { list-style: none; display: grid; gap: 4px; }
+.di-ops li { display: flex; align-items: center; gap: 8px; }
+.di-ops li > button:first-child {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: 42px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 11px 14px; text-align: left; color: var(--ink);
+  background: var(--panel-2); border: 1px solid transparent; border-radius: 11px; font-size: 13.5px; transition: background-color .18s, border-color .18s;
+}
+.di-ops li > button:first-child:hover { background: var(--panel-3); }
+.di-ops .num { color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; } .di-ops b { font-weight: 600; }
+.di-ops small { font-size: 12.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-r { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rg-cartao .di-ops li > button:first-child { background: var(--panel); }
+.di :is(.win), .di-janela :is(b, .di-r).win { color: var(--win); } .di :is(.loss), .di-janela :is(b, .di-r).loss { color: var(--loss); }
+
+/* O botão que fecha o dia: claro sobre escuro, e escuro sobre claro. */
+.di-rever {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 18px; border: 0; border-radius: 14px; text-align: left; color: var(--bg); background: var(--ink);
+  transition: transform .25s var(--ease), box-shadow .25s;
+}
+.di-rever span { display: grid; gap: 1px; flex: 1; } .di-rever b { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.di .di-rever small { color: inherit; opacity: .68; font-size: 12.5px; }
+.di-seta { flex: none; transition: transform .25s var(--ease); }
+@media (hover: hover) { .di-rever:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--ink) 55%, transparent); } .di-rever:hover .di-seta { transform: translateX(4px); } }
+.di-rever:active { transform: scale(.99); }
+
+/* --- Os dias anteriores --------------------------------------------------- */
+.di-antes { padding-top: 12px; min-width: 0; } .di-antes > .di-cab { margin-bottom: 12px; }
+.di-antes .seg button { padding: 6px 13px; font-size: 13px; }
+.di-grelha { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.di-dia {
+  display: flex; flex-direction: column; gap: 10px; min-height: 132px; padding: 15px 16px; text-align: left; color: var(--ink); background: var(--panel);
+  border: 1px solid transparent; border-radius: 14px; transition: background-color .2s, border-color .2s, transform .3s var(--ease);
+}
+[data-tema="claro"] .di-dia { border-color: var(--line); }
+@media (hover: hover) { .di-dia:hover { background: var(--panel-2); border-color: var(--edge); transform: translateY(-2px); } }
+.di-dia-t, .di-dia-p { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.di-dia-t b, .di-lista b { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.di-dia-t small { color: var(--mute); }
+.di b.di-nada { font-weight: 500; font-size: 12px; color: var(--faint); }
+.di-frase { font-size: 13px; line-height: 1.45; color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.di-frase em { font-style: normal; color: var(--faint); }
+.di-dia-p { margin-top: auto; }
+.di-marcas { display: inline-flex; gap: 7px; } .di-marcas i { color: var(--faint); opacity: .38; display: grid; } .di-marcas i.on { color: var(--brand-lt); opacity: 1; }
+.di-lista { list-style: none; background: var(--panel); border-radius: 14px; overflow: hidden; border: 1px solid transparent; }
+[data-tema="claro"] .di-lista { border-color: var(--line); }
+.di-lista li + li { border-top: 1px solid var(--line); }
+.di-lista button {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) 84px auto 76px; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; text-align: left; border: 0; background: none;
+  color: var(--ink); font-size: 13px; transition: background-color .15s;
+}
+.di-lista button:hover { background: var(--panel-2); }
+.di-lista .num { color: var(--mute); white-space: nowrap; } .di-lista b { text-align: right; } .di-lista .di-frase { -webkit-line-clamp: 1; }
+.di-vazio { display: grid; gap: 5px; justify-items: center; text-align: center; padding: 38px 24px; border-radius: 14px; background: var(--panel); font-size: 13.5px; color: var(--mute); line-height: 1.5; }
+.di-vazio b { color: var(--ink); font-size: 14.5px; font-weight: 600; } .di-vazio p { max-width: 44ch; } .di-vazio .btn { margin-top: 12px; }
+
+/* --- A coluna do lado ----------------------------------------------------- */
+.di-lado { padding: 17px; display: grid; gap: 12px; border-radius: 16px; }
+.di-lado > p { font-size: 13px; line-height: 1.55; color: var(--mute); }
+.di-lado h4 small { font-weight: 500; font-size: inherit; margin-left: 3px; } .di-lado h4 { text-transform: none; } #diCal h4::first-letter { text-transform: uppercase; }
+#diCal h4 { display: inline-block; }
+.di-seq { display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 1.35; color: var(--mute); }
+.di-seq b { font-size: 40px; font-weight: 650; letter-spacing: -.05em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.di-lado .ab-dias { margin: 0; gap: 4px; } .di-lado .ab-dias i { flex: 1; width: auto; max-width: 14px; height: 24px; }
+.di-nav { display: inline-flex; gap: 2px; }
+.di-nav button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--mute); transition: background-color .15s, color .15s; }
+.di-nav button:last-child svg { rotate: 180deg; }
+.di-nav button:hover:not(:disabled) { background: var(--panel-3); color: var(--ink); } .di-nav button:disabled { opacity: .3; cursor: default; }
+.di-sem, .di-casas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.di-sem span { text-align: center; font-size: 11px; color: var(--faint); padding-bottom: 5px; }
+.di-casas button {
+  position: relative; aspect-ratio: 1; display: grid; place-items: center; border: 0; border-radius: 8px; background: var(--panel-2); color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums;
+  transition: background-color .15s, color .15s, box-shadow .15s;
+}
+.di-casas button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--faint); color: var(--ink); }
+.di-casas button:disabled { background: none; color: var(--faint); opacity: .55; cursor: default; }
+.di-casas .tem { color: var(--ink); background: var(--panel-3); }
+.di-casas .bom { color: var(--ink); background: color-mix(in srgb, var(--win) 24%, var(--panel-2)); } .di-casas .mau { color: var(--ink); background: color-mix(in srgb, var(--loss) 24%, var(--panel-2)); }
+.di-casas .hoje { box-shadow: inset 0 0 0 1.5px var(--brand-lt); color: var(--ink); font-weight: 650; }
+.di-casas u { position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--brand-lt); }
+/* Com os valores escondidos, a cor do dia também diria se foi ganho ou perda. */
+body.oculto .di-casas :is(.bom, .mau) { background: var(--panel-3); }
+
+.di-semana { display: flex; gap: 6px; } .di-semana:has(> :nth-child(6)) { gap: 2px; } .di-semana:has(> :nth-child(6)) > div { padding-inline: 2px; }
+.di-semana > div { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; justify-items: center; padding: 8px 4px; border-radius: 10px; font-size: 12px; color: var(--mute); }
+.di-semana > .hoje { background: var(--panel-2); color: var(--ink); }
+.di-semana i { width: 100%; max-width: 30px; height: 5px; border-radius: 3px; background: var(--edge); } .di-semana i.on { background: var(--brand-lt); }
+.di-semana span { margin-bottom: 3px; } .di-semana b { margin-top: 4px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--faint); }
+
+.di-dizem { display: grid; gap: 14px; } .di-dizem > div { display: grid; gap: 9px; } .di-dizem > div + div { border-top: 1px solid var(--line); padding-top: 13px; }
+.di-dizem p { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: baseline; font-size: 12.5px; }
+.di-dizem b { font-weight: 600; font-variant-numeric: tabular-nums; } .di-dizem .bar { grid-column: 1 / -1; height: 4px; } .di-dizem small { white-space: nowrap; }
+body.oculto .di-dizem .bar[data-priv]::after { content: none; }
+.di-licao blockquote { font-size: 15px; line-height: 1.5; font-weight: 500; letter-spacing: -.01em; text-wrap: pretty; overflow-wrap: anywhere; } .di-licao .lig { justify-self: start; font-size: 12.5px; }
+
+/* --- As janelas ----------------------------------------------------------- */
+.sheet.registo.diario { width: min(720px, 100%); height: auto; max-height: min(900px, calc(100dvh - 80px)); }
+.diario .di-janela { display: grid; gap: 12px; }
+.diario .shead .di-nav { margin-left: auto; } .diario .shead .di-nav + .x { margin-left: 4px; } .diario .shead h3::first-letter { text-transform: uppercase; }
+.di-resumo { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; }
+.di-resumo > div b { font-size: 28px; font-weight: 650; letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums; } .di-resumo > div p { font-size: 13px; color: var(--mute); margin-top: 4px; }
+.di-resumo .di-caminho { flex: 0 1 290px; padding: 0; }
+.di-janela .di-resumo > * { margin-bottom: 0; }
+.di-regra { font-size: 13.5px; line-height: 1.45; max-width: 34ch; } .di-regra small { display: block; font-size: 12px; color: var(--faint); }
+.di-janela .di-vazio { background: var(--panel-2); }
+.di-janela .small { margin: 0; line-height: 1.55; } .di-janela h4 .lig { font-size: 12.5px; letter-spacing: 0; }
+/* Os toques dados, numa linha que se enche. */
+.di-conta { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.di-conta i { flex: 1; height: 3px; border-radius: 3px; background: linear-gradient(var(--brand-lt), var(--brand-lt)) 0 0 / calc(var(--n, 0) * 25%) 100% no-repeat var(--edge); transition: background-size .4s var(--ease); }
+.di-janela .mal { box-shadow: 0 0 0 2px var(--loss); }
+
+/* --- Entrada: o cartão, depois a data e o valor, por fim os dias do mês --- */
+.view.entrar .di-data { animation: desfocar .7s var(--ease) .14s both; }
+.view.entrar .di-valor b { animation: desfocar .7s var(--ease) .24s both; }
+.view.entrar .di-caminho li > i { animation: diPasso .5s var(--ease) both; animation-delay: calc(.18s + var(--p, 0) * 90ms); }
+.di-caminho li:nth-child(2) { --p: 1; } .di-caminho li:nth-child(3) { --p: 2; }
+.view.entrar .di-caminho li.feito + li::after { animation: diLinha .6s var(--ease) both; animation-delay: calc(.3s + var(--p, 0) * 90ms); }
+.view.entrar .di-casas { animation: entrarFade .5s ease-out .5s both; }
+.view.entrar .di-semana i.on, .view.entrar .di-dizem .bar i { animation: diLinha .5s var(--ease) .45s both; transform-origin: 0 50%; }
+@keyframes diPasso { from { opacity: 0; transform: scale(.7); } }
+@keyframes diLinha { from { transform: scaleX(0); } }
+
+/* --- Ecrãs estreitos ------------------------------------------------------ */
+@container vista (max-width: 800px) {
+  .di { display: flex; flex-direction: column; align-items: stretch; }
+  .di-esq { display: contents; } .di-antes { order: 2; }
+  .di-dir { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+@container vista (max-width: 560px) {
+  .di-dir { grid-template-columns: minmax(0, 1fr); }
+  .di-hoje { padding: 18px; gap: 20px; }
+  .di-topo { flex-wrap: wrap; gap: 16px; } .di-valor { text-align: left; width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .di-valor b { margin: 0; grid-area: 1 / 2 / 3 / 3; font-size: 28px; } .di-valor p { margin: 0; }
+  .di-caminho li { padding-inline: 2px; } .di-caminho li small { font-size: 11.5px; line-height: 1.35; }
+  .di-grelha { grid-template-columns: minmax(0, 1fr); } .di-dia { min-height: 0; }
+  .di-lista button { grid-template-columns: 1fr auto auto; gap: 4px 12px; } .di-lista small { display: none; } .di-lista .di-frase { grid-row: 2; grid-column: 1 / -1; }
+  .di-ops li > button:first-child { grid-template-columns: 40px auto minmax(0, 1fr) auto; gap: 8px; padding-inline: 12px; }
+}
+@media (max-width: 620px) {
+  .sheet.registo.diario { height: auto; max-height: calc(100dvh - 14px); }
+  #modal:has(> .diario) { display: flex; align-items: flex-end; } #modal:not(.on):has(> .diario) { display: none; }
+  .diario .seg.cheio button { font-size: 13px; padding-inline: 4px; } .diario .seg.cheio:has(> :nth-child(4):not(.desliza)) { flex-wrap: wrap; } .diario .seg.cheio:has(> :nth-child(4):not(.desliza)) button { flex: 1 1 40%; }
+  .diario .inp { font-size: 16px; }
+  .di-resumo .di-caminho { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .view.entrar :is(.di-data, .di-valor b, .di-casas, .di-semana i, .di-dizem .bar i, .di-caminho li > i), .view.entrar .di-caminho li + li::after { animation: none !important; }
+  .di-caminho li + li::after, .di-rever, .di-dia, .di-seta, .di-conta i { transition: none; }
+}

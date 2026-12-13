@@ -257,9 +257,48 @@
     }
   ];
 
+  const DIARIO = { 'Marta Neto': [90, .96, .88, 5], 'Jorge Calunga': [60, .34, .42, 1], 'Ana Kiluanje': [45, .8, .72, 2], 'Bruno Sacaia': [45, .4, .35, 0] };
+  const REGRAS = ['Duas operações no máximo.', 'Nada nos primeiros cinco minutos da abertura.', 'Parar depois de duas perdas.', 'Só entradas com deslocamento confirmado.', 'Não mexer no stop.'];
+  const NIVEIS = ['Máximo de ontem e mínimo da Ásia.', 'Abertura de Nova Iorque e VWAP.', 'Mínimo da semana e desequilíbrio das 9h30.', 'Máximo da Ásia e fecho de ontem.'];
+  const BEM = ['Esperei pela confirmação antes de entrar.', 'Parei quando a regra mandou.', 'O tamanho foi o do plano.', 'Saí no alvo sem mexer em nada.'];
+
+  /**
+   * O diário de exemplo: plano e revisão dos últimos dias, tirados das operações
+   * que a pessoa fez. O acaso é próprio, para as operações ficarem como estavam.
+   */
+  KA.diarioDemo = (a) => {
+    const [dias, planeia, reve, paradas] = DIARIO[a.perfil.nome] || [];
+    if (!dias) return;
+    const r = rng(a.perfil.nome.length * 7919 + dias), um = (l) => l[Math.floor(r() * l.length)], ops = u.agrupar(a.trades, (t) => t.data);
+    let faltam = paradas;
+    a.diario = [];
+    for (let i = dias; i >= 1; i--) {
+      const id = u.diasAtras(i), t = (ops[id] || []).filter((x) => !x.aberta), d = { id }, dow = new Date(id + 'T12:00:00').getDay();
+      if (dow === 0 || dow === 6) continue;
+      if (!t.length) {
+        if (!faltam || i > 40 || r() > .5 || ops[id]) continue;
+        faltam--;
+        a.diario.push({ id, regra: um(REGRAS), semOperar: um([{ como: 'regras', motivos: ['Nenhuma entrada válida'], nota: 'O preço nunca chegou aos meus níveis.' },
+          { como: 'perdido', motivos: ['Hesitei'], nota: 'A entrada apareceu e fiquei a ver.' }, { como: 'folga', motivos: [], nota: '' }]) });
+        const s = a.diario[a.diario.length - 1].semOperar; s.emocao = ''; s.imagens = [];
+        continue;
+      }
+      const desvio = t.filter((x) => x.plano && x.plano !== 'seguido').length, nervos = t.some((x) => (KA.EMOCOES.find(([n]) => n === x.emocao) || [])[1]), rTotal = u.soma(t, (x) => x.r || 0);
+      if (r() < planeia) Object.assign(d, { vies: t[0].direcao === 'Compra' ? 'Alta' : 'Baixa', niveis: um(NIVEIS), regra: um(REGRAS) });
+      if (r() < reve) {
+        d.revisao = { plano: !d.regra ? 'sem' : !desvio ? 'sim' : desvio === t.length ? 'nao' : 'parte', cabeca: nervos ? 'agitada' : r() < .72 ? 'calma' : 'normal',
+          fim: rTotal > 0 ? um(['satisfeito', 'satisfeito', 'neutro']) : um(['neutro', 'cansado', 'frustrado']),
+          quebras: desvio ? [um(['Entrei fora do plano', 'Afastei o stop', 'Quis recuperar uma perda'])] : [],
+          bem: r() < .6 ? um(BEM) : '', mudar: '', licao: r() < .7 ? um(MELHORAR) : '' };
+      }
+      if (d.regra || d.revisao) a.diario.push(d);
+    }
+  };
+
   /** Os dois traders, prontos a juntar à turma de demonstração. */
   KA.tradersDemo = () => PERFIS.map((p) => {
     const t = gerarTrader(p);
+    KA.diarioDemo(t);
     if (KA.contas && KA.contas.garantirCredenciais) KA.contas.garantirCredenciais(t);
     t.ultimoAcesso = null;
     return t;
