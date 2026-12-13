@@ -209,6 +209,26 @@
       ], { duration: 220, easing: SUAVE });
     },
 
+    /**
+     * O aviso que sai encolhe e a página sobe com ele, em vez de saltar.
+     * `limpar` corre no fim, se entretanto ninguém voltou a pintar o aviso.
+     */
+    fecharFaixa(el, limpar) {
+      if (this.calmo()) { limpar(); return; }
+      const c = getComputedStyle(el), s = { overflow: 'hidden' }, marca = String(Math.random());
+      el.dataset.aFechar = marca;
+      el.inert = true;
+      el.animate([
+        { ...s, height: el.offsetHeight + 'px', marginTop: c.marginTop, marginBottom: c.marginBottom, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom, opacity: 1 },
+        { ...s, height: 0, minHeight: 0, marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0, opacity: 0 }
+      ], { duration: 280, easing: SUAVE }).finished.catch(() => {}).then(() => {
+        if (el.dataset.aFechar !== marca) return;
+        delete el.dataset.aFechar;
+        el.inert = false;
+        limpar();
+      });
+    },
+
     /** Conteúdo trocado no mesmo sítio: funde em vez de piscar. */
     trocar(el) {
       if (this.calmo()) return;

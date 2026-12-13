@@ -315,9 +315,23 @@
       this.pintarAbas(v);
       u.$('#topAcoes').innerHTML = v.acoes ? v.acoes() : '';
 
-      const faixa = u.$('#faixa'), tinhaFaixa = faixa.classList.contains('on');
+      const faixa = u.$('#faixa'), aFechar = !!faixa.dataset.aFechar;
+      const tinhaFaixa = faixa.classList.contains('on') && !aFechar;
+      const antes = { html: faixa.innerHTML, classe: faixa.className };
       this.pintarFaixa();
-      if (!tinhaFaixa && !this._entrada && faixa.classList.contains('on')) KA.movimento.abrirFaixa(faixa);
+      const temFaixa = faixa.classList.contains('on');
+      /* O aviso que deixou de valer sai a encolher: fica o antigo à vista enquanto recolhe.
+         Se outro aviso aparece a meio, o recolher pára e fica o novo. */
+      if (aFechar && temFaixa) {
+        delete faixa.dataset.aFechar;
+        faixa.inert = false;
+        faixa.getAnimations().forEach((a) => a.cancel());
+      } else if (aFechar || (tinhaFaixa && !temFaixa)) {
+        faixa.innerHTML = antes.html;
+        faixa.className = antes.classe;
+        if (!aFechar) KA.movimento.fecharFaixa(faixa, () => { faixa.className = 'faixa'; faixa.innerHTML = ''; });
+      }
+      if (!tinhaFaixa && !aFechar && !this._entrada && temFaixa) KA.movimento.abrirFaixa(faixa);
 
       /* O elemento é trocado por um irmão limpo a cada desenho.
          `montar()` pendura os ouvintes de clique NESTE elemento, e trocar só
