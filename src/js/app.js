@@ -115,6 +115,8 @@
       const eu = KA.sessao.utilizador();
       if (KA.nuvem.ativa() && eu) {
         this.novo = st.carregar(`db:${KA.nuvem.academiaId()}:${eu.id}`);
+        // O "Sair" do menu da conta na página de apresentação chega aqui como #sair.
+        if (location.hash === '#sair') { this.sair(); return; }
         if (!KA.Auth.papel()) { KA.login.mostrar(); return; }
         this.arrancar();
         KA.Auth.verificarAcesso();

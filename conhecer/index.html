@@ -248,6 +248,26 @@ p.lead { font-size: clamp(18px, 1.6vw, 21px); color: var(--mute); max-width: 60c
 .nav .links a:hover .rola > span, .nav .links a:focus-visible .rola > span { transform: translateY(-1.35em); }
 @media (prefers-reduced-motion: reduce) { .nav .links .rola > span { transition: none; } }
 .nav .acoes { display: flex; gap: 10px; }
+/* A conta, quando há sessão neste navegador: iniciais ou foto, nome, plano e um menu. */
+.conta-topo { position: relative; }
+.conta-btn { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 4px 12px 4px 4px; border: 0; border-radius: 99px; background: #fff; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; box-shadow: 0 0 0 1px var(--line), 0 8px 20px -12px rgba(13, 40, 100, .35); transition: box-shadow .2s; }
+.conta-btn:hover { box-shadow: 0 0 0 1px rgba(13, 27, 62, .22), 0 8px 20px -12px rgba(13, 40, 100, .5); }
+.conta-ava { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: #0B1324; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.conta-ava img { width: 100%; height: 100%; object-fit: cover; }
+.conta-nome { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta-plano { padding: 3px 10px; border-radius: 99px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; font-weight: 600; color: var(--mute); white-space: nowrap; }
+.conta-seta { color: var(--mute); transition: transform .3s var(--suave); } .conta-topo.aberto .conta-seta { transform: rotate(180deg); }
+.conta-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 30; width: 284px; padding: 18px 10px 10px; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -24px rgba(13, 40, 100, .45);
+  opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: top right; transition: opacity .2s, transform .3s var(--suave), visibility 0s .3s; }
+.conta-topo.aberto .conta-menu { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .3s var(--suave); }
+.conta-menu .conta-quem { margin-bottom: 6px; padding: 0 10px 14px; border-bottom: 1px solid var(--line); }
+.conta-menu .conta-quem b { display: block; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta-menu .conta-quem small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta-menu .conta-quem .conta-plano { display: inline-block; margin-top: 10px; }
+.conta-menu a { display: flex; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 12px; text-decoration: none; color: var(--ink); font-size: 15px; font-weight: 500; }
+.conta-menu a:hover, .conta-menu a:focus-visible { background: var(--panel-2); }
+.conta-menu a svg { flex: none; color: var(--mute); }
+@media (max-width: 640px) { .conta-btn .conta-nome, .conta-btn .conta-plano { display: none; } .conta-btn { padding-right: 9px; } }
 .nav .btn { padding: 10px 16px; font-size: 14.5px; border-radius: 10px; }
 
 /* --- Hero ------------------------------------------------------------------ */
@@ -1288,6 +1308,66 @@ footer { border-top: 0; position: relative; }
   document.querySelectorAll('[data-sociais]').forEach(function (el) { if (htmlRedes) el.innerHTML = htmlRedes; else el.remove(); });
 
   var calmo = window.KTMov ? KTMov.calmo : true;
+
+  /* Quem já tem sessão neste navegador vê a conta no topo, em vez de Entrar
+     e Experimentar grátis. Lê só o que o terminal guardou aqui; sem sessão
+     da nuvem (ou na demonstração) fica tudo como está. */
+  (function conta() {
+    var ler = function (k) { try { return JSON.parse(localStorage.getItem('kunanga:' + k) || 'null'); } catch (e) { return null; } };
+    var s = ler('sessao-nuvem'), cfg = ler('nuvem');
+    if (!s || !s.refresh_token || !s.user || !cfg || !cfg.academiaId) return;
+    var db = ler('db:' + cfg.academiaId + ':' + s.user.id), ss = db && db.sessao;
+    if (!ss || !ss.papel) return;
+    var mentor = ss.papel === 'mentor' && !ss.alunoId;
+    var aluno = mentor ? null : (db.alunos || []).filter(function (a) { return a.id === ss.alunoId; })[0];
+    var perfil = (aluno && aluno.perfil) || {};
+    var email = String(s.user.email || '');
+    if (/@alunos\.kunanga\.app$/.test(email)) email = aluno && aluno.username ? '@' + aluno.username : '';
+    var nome = String((mentor ? (db.mentor || {}).nome : perfil.nome) || email.split('@')[0] || 'A minha conta').trim();
+    var hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Luanda' });
+    var plano = mentor ? 'Mentor'
+      : ss.bloqueado ? 'Acesso suspenso'
+      : cfg.gratuitoDesde && hoje >= cfg.gratuitoDesde ? 'Grátis'
+      : ss.teste && ss.teste >= hoje ? (function () { var d = Math.round((Date.parse(ss.teste) - Date.parse(hoje)) / 864e5); return d > 0 ? 'Teste · ' + d + (d === 1 ? ' dia' : ' dias') : 'Teste · último dia'; })()
+      : ({ mensal: 'Mensal', trimestral: 'Trimestral', anual: 'Anual' })[ss.plano] || (aluno && aluno.tipo === 'trader' ? 'Trader' : 'Aluno');
+    var iniciais = nome.split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0); }).join('').toUpperCase();
+    var foto = /^(data:image\/|https:\/\/)/.test(perfil.foto || '') ? perfil.foto : '';
+    var inicio = mentor ? '../#/painel' : '../#/dashboard';
+    var ico = function (d) { return svg(d, 18); };
+    var acoes = document.querySelector('.nav .acoes');
+    if (!acoes) return;
+    acoes.innerHTML =
+      '<div class="conta-topo">' +
+        '<button type="button" class="conta-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="conta-menu">' +
+          '<span class="conta-ava"></span><span class="conta-nome"></span><span class="conta-plano"></span>' +
+          '<svg class="conta-seta" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>' +
+        '</button>' +
+        '<div class="conta-menu" id="conta-menu" role="menu">' +
+          '<div class="conta-quem"><b></b><small></small><span class="conta-plano"></span></div>' +
+          '<a role="menuitem" href="' + inicio + '">' + ico('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>') + 'Abrir o terminal</a>' +
+          '<a role="menuitem" href="../#/perfil">' + ico('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/>') + 'Perfil e definições</a>' +
+          '<a role="menuitem" href="../#sair">' + ico('<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8l-4 4 4 4M6 12h9"/>') + 'Sair</a>' +
+        '</div>' +
+      '</div>';
+    var caixa = acoes.firstChild, botao = caixa.querySelector('.conta-btn'), ava = caixa.querySelector('.conta-ava');
+    if (foto) { var im = document.createElement('img'); im.src = foto; im.alt = ''; ava.appendChild(im); } else ava.textContent = iniciais;
+    caixa.querySelector('.conta-nome').textContent = nome.split(/\s+/)[0];
+    caixa.querySelectorAll('.conta-plano').forEach(function (el) { el.textContent = plano; });
+    caixa.querySelector(".conta-quem b").textContent = nome;
+    var quemEmail = caixa.querySelector(".conta-quem small");
+    if (email) quemEmail.textContent = email; else quemEmail.remove();
+    botao.setAttribute('aria-label', 'A tua conta: ' + nome + ', ' + plano);
+    var abrir = function (sim) { caixa.classList.toggle('aberto', sim); botao.setAttribute('aria-expanded', String(sim)); };
+    botao.addEventListener('click', function () { abrir(!caixa.classList.contains('aberto')); });
+    document.addEventListener('click', function (e) { if (!caixa.contains(e.target)) abrir(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && caixa.classList.contains('aberto')) { abrir(false); botao.focus(); } });
+    // Os convites para criar conta passam a abrir o terminal.
+    document.querySelectorAll('[data-registo]').forEach(function (el) {
+      var alvo = el.querySelector('[data-gratis]') || el;
+      el.href = inicio; el.removeAttribute('data-gratis'); alvo.removeAttribute('data-gratis');
+      alvo.textContent = 'Abrir o terminal';
+    });
+  })();
 
   // Operações de exemplo a entrar no journal, como chegam da conta MT5.
   var OPS = [
