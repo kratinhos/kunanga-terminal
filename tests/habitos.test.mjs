@@ -100,3 +100,20 @@ test('o Sortino só olha para a variação das perdas', () => {
   const av = KA.insights.avancadas(l);
   assert.ok(Math.abs(av.sortino - 0.8 / Math.sqrt(2 / 5)) < 1e-9);
 });
+
+test('regras juntas a uma conta que já ia a meio: a primeira fase conta desde a primeira operação', () => {
+  const KA = carregar(NUCLEO.concat(['js/core/desafio.js']));
+  const d = KA.desafio.novo('duas', 25000, '2026-12-13');          // regras escritas a 13, operações de antes
+  const ops = [op(1, { data: '2026-12-09', usd: 300 }), op(1, { data: '2026-12-11', usd: 223 })];
+  let r = KA.desafio.calcular(d, ops, '2026-12-14');
+  assert.equal(r.inicio, '2026-12-09');
+  assert.equal(r.lucroFase, 523);
+  assert.equal(r.diasOperados, 2);
+
+  d.inicioFixo = true;                                            // o trader escolheu a data
+  assert.equal(KA.desafio.calcular(d, ops, '2026-12-14').lucroFase, 0);
+
+  d.inicioFixo = false;
+  KA.desafio.avancar(d, '2026-12-12');                            // na fase 2 conta só desde a passagem
+  assert.equal(KA.desafio.calcular(d, ops, '2026-12-14').lucroFase, 0);
+});

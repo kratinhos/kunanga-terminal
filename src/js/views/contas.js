@@ -135,7 +135,7 @@
 
     return `
       <div class="dsf-topo"><span class="tag ${estCor}">${estNome}</span>
-        <span class="small">Saldo ${$(r.saldo)} · ${r.diasOperados} dia(s) operados desde ${u.dataCurta(d.inicio)}</span></div>
+        <span class="small">Saldo ${$(r.saldo)} · ${r.diasOperados} dia(s) operados desde ${u.dataCurta(r.inicio)}</span></div>
       ${fases}
       ${avisos.map(([tom, txt]) => `<p class="msg mt-3" data-tom="${tom}">${txt}</p>`).join('')}
       ${objetivo}${saque}${medidores}${custos}
@@ -310,6 +310,9 @@
       const atual = c.desafio;
       let d = atual ? JSON.parse(JSON.stringify(atual)) : df.novo(c.tipo === 'Financiada' ? 'financiada' : 'duas');
       d.unidade = d.unidade || 'pct';
+      /* O campo mostra a data de onde as contas partem de facto; mudá-la fixa-a. */
+      const inicioMostrado = df.inicioEfetivo(d, operacoes(c).trades);
+      d.inicio = inicioMostrado;
       const m = c.moeda || 'USD';
       /* Em percentagem ou em dinheiro: guarda-se sempre em %; mostra-se como o trader escolher. */
       const emUnidade = (pct) => (pct == null ? '' : d.unidade === 'dinheiro' ? Math.round(d.tamanho * pct / 100) : pct);
@@ -324,7 +327,7 @@
             <select id="dsUnidade" class="inp"><option value="pct"${d.unidade === 'pct' ? ' selected' : ''}>Percentagem da conta</option>
               <option value="dinheiro"${d.unidade === 'dinheiro' ? ' selected' : ''}>Dinheiro (${u.esc(m)})</option></select></div>
         </div>
-        <p class="small mb-3">Os modelos trazem valores típicos de 2026. Acerta-os com as regras da tua mesa.</p>
+        <p class="small mb-3">Os modelos trazem valores típicos de 2026. Acerta-os com as regras da tua mesa. Na primeira fase, as contas partem da primeira operação da conta; se ela já tinha operações de antes da avaliação, escreve aqui o dia em que a avaliação começou.</p>
         <div class="three">
           ${campo('dsTamanho', `Tamanho da conta (${u.esc(m)})`, d.tamanho)}
           ${campo('dsInicio', 'Início da fase atual', d.inicio, 'type="date"')}
@@ -390,7 +393,7 @@
             const tam = n('dsTamanho');
             const paraPct = (v) => (v == null ? null : d.unidade === 'dinheiro' ? (tam ? v / tam * 100 : null) : v);
             return {
-              tamanho: tam, inicio: t('dsInicio') || u.hoje(), faseAtual: Number(t('dsFase')) || 0,
+              tamanho: tam, inicio: t('dsInicio') || u.hoje(), inicioFixo: !!d.inicioFixo || t('dsInicio') !== inicioMostrado, faseAtual: Number(t('dsFase')) || 0,
               fases: d.fases.map((f, i) => ({ nome: t('dsFNome' + i) || f.nome, alvoPct: paraPct(n('dsFAlvo' + i)), diasMin: n('dsFDias' + i) || 0 })),
               perdaDiariaPct: paraPct(n('dsDiaria')), baseDiaria: t('dsBase'), perdaMaxPct: paraPct(n('dsMax')), drawdown: t('dsDd'),
               paraNoInicial: t('dsPara') === '1', maxContratos: n('dsContratos'), riscoPct: n('dsRisco'),

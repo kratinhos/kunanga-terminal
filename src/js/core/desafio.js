@@ -123,6 +123,18 @@
     return { valor: t.r * risco / 100 * T, estimado: true };
   }
 
+  /**
+   * Desde quando contam as operações da fase. Na primeira fase, sem data
+   * escolhida pelo trader, contam desde a primeira operação da conta: quem
+   * junta as regras a uma conta que já ia a meio não a vê voltar a zero.
+   * Depois de passar de fase, ou com a data escrita à mão, vale d.inicio.
+   */
+  function inicioEfetivo(d, trades) {
+    if (d.faseAtual > 0 || d.inicioFixo) return d.inicio;
+    const primeira = (trades || []).filter((t) => !t.aberta && t.data).map((t) => t.data).sort()[0];
+    return primeira && primeira < d.inicio ? primeira : d.inicio;
+  }
+
   function calcular(d, trades, hoje) {
     hoje = hoje || u.hoje();
     const fase = d.fases[d.faseAtual] || d.fases[0];
@@ -132,7 +144,8 @@
     const ultimoSaque = saques.length ? saques[saques.length - 1].data : null;
     const perdaDiariaPct = num(d.perdaDiariaPct);
 
-    const daConta = (trades || []).filter((t) => !t.aberta && t.data && t.data >= d.inicio);
+    const inicio = inicioEfetivo(d, trades);
+    const daConta = (trades || []).filter((t) => !t.aberta && t.data && t.data >= inicio);
     /* Quem regista só em R também vê a conta andar: sem o valor em dinheiro, o
        resultado sai do R vezes o risco (o da operação, ou o habitual da conta)
        sobre o tamanho da conta. Fica contado à parte, por ser uma estimativa. */
@@ -189,7 +202,7 @@
     const diariaUsada = Math.max(0, -plHoje);
 
     // Lucro da fase (avaliação) ou desde o último saque (financiada)
-    const desde = financiada && ultimoSaque ? ultimoSaque : d.inicio;
+    const desde = financiada && ultimoSaque ? ultimoSaque : inicio;
     const diasCiclo = dias.filter((x) => (financiada && ultimoSaque ? x > ultimoSaque : true));
     const lucroCiclo = diasCiclo.reduce((a, x) => a + porDia.get(x), 0);
     const lucroFase = dias.reduce((a, x) => a + porDia.get(x), 0);
@@ -202,7 +215,7 @@
       : null;
 
     const out = {
-      fase, financiada, tamanho: T, saldo, lucroFase, plHoje,
+      fase, financiada, tamanho: T, saldo, lucroFase, plHoje, inicio,
       perdaDiaria: limiteHoje ? { usada: diariaUsada, limite: limiteHoje, resta: Math.max(0, limiteHoje - diariaUsada), pct: diariaUsada / limiteHoje * 100 } : null,
       perdaMaxima: { piso: pisoAtual, distancia: saldo - pisoAtual, limite: T * d.perdaMaxPct / 100,
         pct: Math.max(0, Math.min(100, (1 - (saldo - pisoAtual) / (T * d.perdaMaxPct / 100)) * 100)), movel: movel(d), tipo: d.drawdown },
@@ -273,5 +286,5 @@
     return d;
   }
 
-  KA.desafio = { MODELOS, DRAWDOWNS, novo, calcular, avancar, eFinanciada, dinheiro };
+  KA.desafio = { MODELOS, DRAWDOWNS, novo, calcular, avancar, eFinanciada, dinheiro, inicioEfetivo };
 })(window.KA = window.KA || {});
