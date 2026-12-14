@@ -343,3 +343,10 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
 .pausa { text-align: center; padding: 8px 0 4px; }
 .pausa-relogio { font-size: 56px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .pausa p { color: var(--mute); font-size: 14px; line-height: 1.55; max-width: 420px; margin: 8px auto 0; }
+
+/* Indicadores do modelo, numa fila */
+.ab-ind { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.ab-ind-c { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+.ab-ind-c span { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--faint); white-space: nowrap; }
+.ab-ind-c b { font-size: 19px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.ab-ind-c b.win { color: var(--win); } .ab-ind-c b.loss { color: var(--loss); }

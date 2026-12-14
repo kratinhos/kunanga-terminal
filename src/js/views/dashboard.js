@@ -150,7 +150,28 @@
           <div><span class="bar win"><i style="width:${(T.ganho / maior * 100).toFixed(1)}%"></i></span><b data-priv>${u.R(T.ganho)}</b></div>
           <div><span class="bar loss"><i style="width:${(T.perda / maior * 100).toFixed(1)}%"></i></span><b data-priv>${u.R(-T.perda)}</b></div></div>
         <div class="ab-pe"><span><b data-priv>${u.R(res.expectativa)}</b> por operação</span></div></article>
-    </div>`;
+    </div>
+    ${indicadores(res)}`;
+  }
+
+  /** Os indicadores de quem avalia um modelo, numa fila. Os mesmos da Análise. */
+  function indicadores(res) {
+    const av = KA.insights.avancadas(res.lista), ind = av.ind;
+    if (ind.n < 2) return '';
+    const n2 = (v) => (v == null || !isFinite(v) ? '—' : u.fmt(v, 2));
+    const tom = (v, bom, mau) => (v == null ? '' : v >= bom ? 'win' : v < mau ? 'loss' : '');
+    const cel = (rotulo, valor, dica, cor) => `<div class="ab-ind-c"><span>${rotulo}${ui.info(dica)}</span><b class="${cor || ''}" data-priv>${valor}</b></div>`;
+    return `<section class="ab-ind mt-4" aria-label="Indicadores">
+      ${cel('Expectativa', u.R(ind.expectativa), 'O que rende, em média, cada operação fechada, em R.', tom(ind.expectativa, 0.0001, 0))}
+      ${cel('Fator de lucro', n2(ind.fatorLucro), 'Tudo o que ganhaste a dividir por tudo o que perdeste. Acima de 1 o conjunto dá lucro; acima de 1,5 é sólido.', tom(ind.fatorLucro, 1.5, 1))}
+      ${cel('Desvio padrão', n2(ind.desvio) + 'R', 'Quanto os resultados variam à volta da média. Quanto menor, mais previsível é o modelo.')}
+      ${cel('Sharpe', n2(av.sharpe), 'Expectativa a dividir pelo desvio padrão, por operação. Acima de 0,2 já é um modelo de qualidade.', tom(av.sharpe, 0.2, 0))}
+      ${cel('Sortino', n2(av.sortino), 'Como o Sharpe, mas só conta a variação das perdas. Os ganhos grandes não puxam o número para baixo.', tom(av.sortino, 0.3, 0))}
+      ${cel('Z-score', av.z ? n2(av.z.z) : '—', 'Teste de sequências. Negativo: ganhos e perdas vêm em séries. Positivo: alternam. Só tem peso com confiança acima de 95%' + (av.z ? `; aqui é ${u.fmt(av.z.probabilidade, 1)}%.` : '.'))}
+      ${cel('SQN', n2(ind.sqn), 'System Quality Number: a expectativa a dividir pela variação, ajustada ao número de operações. Abaixo de 1,6 a vantagem ainda se confunde com o acaso; acima de 2 é consistente.', tom(ind.sqn, 2, 1.6))}
+      ${cel('Drawdown máximo', ind.maxDD ? '−' + u.fmt(ind.maxDD, 2) + 'R' : '0R', 'O maior recuo da curva, do pico ao fundo seguinte, em R.', ind.maxDD >= 6 ? 'loss' : '')}
+      ${cel('Fator de recuperação', n2(av.fatorRecuperacao), 'Resultado total a dividir pelo drawdown máximo. Acima de 3, o modelo recupera bem dos recuos.', tom(av.fatorRecuperacao, 3, 0))}
+    </section>`;
   }
 
   /** O setup que mais rende e o hábito que mais custa, lado a lado. */

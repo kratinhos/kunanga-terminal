@@ -139,7 +139,8 @@
       ${fases}
       ${avisos.map(([tom, txt]) => `<p class="msg mt-3" data-tom="${tom}">${txt}</p>`).join('')}
       ${objetivo}${saque}${medidores}${custos}
-      ${r.semDinheiro ? `<p class="small mt-3">${r.semDinheiro} operação(ões) desta fase não têm resultado em dinheiro e ficam fora destas contas.</p>` : ''}
+      ${r.estimadas ? `<p class="small mt-3">${u.plural(r.estimadas, 'operação foi calculada', 'operações foram calculadas')} pelo R e pelo risco, sem o valor em dinheiro. Escreve o resultado em ${u.esc(m)} no registo para o número ficar exato.</p>` : ''}
+      ${r.semDinheiro ? `<p class="small mt-3">${u.plural(r.semDinheiro, 'operação desta fase não tem', 'operações desta fase não têm')} resultado em dinheiro nem risco e ${r.semDinheiro === 1 ? 'fica' : 'ficam'} fora destas contas. <button class="lig" data-dsf-config="${c.id}">Escrever o risco habitual</button></p>` : ''}
       ${acoes}`;
   }
 
@@ -167,7 +168,9 @@
   function cartao(c) {
     const f = operacoes(c);
     const trades = f.trades.filter((t) => !t.aberta);
-    const usd = trades.reduce((a, t) => a + (Number(t.usd) || 0), 0);
+    const valores = trades.map((t) => (c.desafio ? df.dinheiro(t, c.desafio) : (t.usd != null ? { valor: Number(t.usd) } : null)));
+    const usd = valores.reduce((a, v) => a + (v ? v.valor || 0 : 0), 0);
+    const estimado = valores.some((v) => v && v.estimado);
     const r = trades.reduce((a, t) => a + (Number(t.r) || 0), 0);
     const comRegras = COM_REGRAS.includes(c.tipo);
     return `<section class="panel mb-4 conta-cartao">
@@ -178,7 +181,7 @@
         <div class="stats">
           ${ui.stat({ rotulo: 'Operações', valor: String(trades.length) })}
           ${ui.stat({ rotulo: 'Resultado', valor: u.R(r), cor: r >= 0 ? 'win' : 'loss' })}
-          ${ui.stat({ rotulo: 'Em dinheiro', valor: dinheiro(usd, c.moeda), cor: usd >= 0 ? 'win' : 'loss' })}
+          ${ui.stat({ rotulo: estimado ? 'Em dinheiro (com estimativa)' : 'Em dinheiro', valor: dinheiro(usd, c.moeda), cor: usd >= 0 ? 'win' : 'loss' })}
           ${c.saldoInicial ? ui.stat({ rotulo: 'Saldo', valor: dinheiro(c.saldoInicial + usd, c.moeda), dica: `Saldo inicial de ${dinheiro(c.saldoInicial, c.moeda)} mais o resultado das operações registadas.` }) : ''}
         </div>
         ${trades.length || f.fonte === 'conta' ? fonteHtml(c, f) : ''}
@@ -347,7 +350,9 @@
             <option value="1"${d.paraNoInicial !== false ? ' selected' : ''}>Para de subir no saldo inicial</option>
             <option value="0"${d.paraNoInicial === false ? ' selected' : ''}>Sobe sempre</option></select></div>
           ${campo('dsContratos', 'Contratos ou lotes no máximo', d.maxContratos, 'type="number" step="any" placeholder="vazio = sem limite"')}
+          ${campo('dsRisco', 'Risco habitual por operação (% da conta)', d.riscoPct, 'type="number" step="any" placeholder="ex.: 0,5"')}
         </div>
+        <p class="small">Com o risco habitual, as operações registadas só em R também contam: o terminal faz R × risco × tamanho da conta. Uma operação com o risco escrito usa o dela.</p>
         <div class="two">
           ${campo('dsCons', 'Consistência na avaliação: melhor dia até (%)', d.consistenciaPct, 'type="number" step="1" placeholder="vazio = sem regra"')}
           ${campo('dsConsFin', 'Consistência na financiada, para sacar (%)', d.consistenciaFinPct, 'type="number" step="1" placeholder="vazio = sem regra"')}
@@ -388,7 +393,7 @@
               tamanho: tam, inicio: t('dsInicio') || u.hoje(), faseAtual: Number(t('dsFase')) || 0,
               fases: d.fases.map((f, i) => ({ nome: t('dsFNome' + i) || f.nome, alvoPct: paraPct(n('dsFAlvo' + i)), diasMin: n('dsFDias' + i) || 0 })),
               perdaDiariaPct: paraPct(n('dsDiaria')), baseDiaria: t('dsBase'), perdaMaxPct: paraPct(n('dsMax')), drawdown: t('dsDd'),
-              paraNoInicial: t('dsPara') === '1', maxContratos: n('dsContratos'),
+              paraNoInicial: t('dsPara') === '1', maxContratos: n('dsContratos'), riscoPct: n('dsRisco'),
               consistenciaPct: n('dsCons'), consistenciaFinPct: n('dsConsFin'),
               divisaoPct: n('dsDiv') || 0, cicloDias: n('dsCiclo') || 0, almofada: n('dsAlmofada') || 0,
               saqueMin: n('dsSaqMin') || 0, saqueMax: n('dsSaqMax'),

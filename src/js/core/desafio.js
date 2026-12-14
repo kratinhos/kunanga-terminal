@@ -111,6 +111,18 @@
    * O estado da conta, dia a dia, a partir das operações fechadas dela.
    * @returns {object} tudo o que o painel de progresso mostra
    */
+  /**
+   * O resultado em dinheiro de uma operação: o que foi escrito, ou o R vezes o
+   * risco (o da operação, ou o habitual da conta) sobre o tamanho da conta.
+   * null quando não há maneira de o saber.
+   */
+  function dinheiro(t, d) {
+    if (t.usd != null && t.usd !== '' && isFinite(t.usd)) return { valor: Number(t.usd), estimado: false };
+    const risco = num(t.riscoPct) || num(d && d.riscoPct), T = Number(d && d.tamanho) || 0;
+    if (typeof t.r !== 'number' || !isFinite(t.r) || !risco || !T) return null;
+    return { valor: t.r * risco / 100 * T, estimado: true };
+  }
+
   function calcular(d, trades, hoje) {
     hoje = hoje || u.hoje();
     const fase = d.fases[d.faseAtual] || d.fases[0];
@@ -121,7 +133,17 @@
     const perdaDiariaPct = num(d.perdaDiariaPct);
 
     const daConta = (trades || []).filter((t) => !t.aberta && t.data && t.data >= d.inicio);
-    const validas = daConta.filter((t) => t.usd != null && isFinite(t.usd));
+    /* Quem regista só em R também vê a conta andar: sem o valor em dinheiro, o
+       resultado sai do R vezes o risco (o da operação, ou o habitual da conta)
+       sobre o tamanho da conta. Fica contado à parte, por ser uma estimativa. */
+    let estimadas = 0;
+    const validas = [];
+    daConta.forEach((t) => {
+      const v = dinheiro(t, d);
+      if (v == null) return;
+      if (v.estimado) estimadas++;
+      validas.push(v.estimado ? Object.assign({}, t, { usd: v.valor }) : t);
+    });
     const semDinheiro = daConta.length - validas.length;
     const acimaContratos = num(d.maxContratos) ? daConta.filter((t) => Number(t.contratos) > d.maxContratos).length : 0;
 
@@ -184,7 +206,7 @@
       perdaDiaria: limiteHoje ? { usada: diariaUsada, limite: limiteHoje, resta: Math.max(0, limiteHoje - diariaUsada), pct: diariaUsada / limiteHoje * 100 } : null,
       perdaMaxima: { piso: pisoAtual, distancia: saldo - pisoAtual, limite: T * d.perdaMaxPct / 100,
         pct: Math.max(0, Math.min(100, (1 - (saldo - pisoAtual) / (T * d.perdaMaxPct / 100)) * 100)), movel: movel(d), tipo: d.drawdown },
-      diasOperados: dias.length, diasCiclo: diasCiclo.length, consistencia, violacao, semDinheiro, acimaContratos, historico
+      diasOperados: dias.length, diasCiclo: diasCiclo.length, consistencia, violacao, semDinheiro, estimadas, acimaContratos, historico
     };
 
     if (!financiada) {
@@ -251,5 +273,5 @@
     return d;
   }
 
-  KA.desafio = { MODELOS, DRAWDOWNS, novo, calcular, avancar, eFinanciada };
+  KA.desafio = { MODELOS, DRAWDOWNS, novo, calcular, avancar, eFinanciada, dinheiro };
 })(window.KA = window.KA || {});

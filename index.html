@@ -3168,6 +3168,13 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
 .pausa-relogio { font-size: 56px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .pausa p { color: var(--mute); font-size: 14px; line-height: 1.55; max-width: 420px; margin: 8px auto 0; }
 
+/* Indicadores do modelo, numa fila */
+.ab-ind { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.ab-ind-c { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+.ab-ind-c span { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--faint); white-space: nowrap; }
+.ab-ind-c b { font-size: 19px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.ab-ind-c b.win { color: var(--win); } .ab-ind-c b.loss { color: var(--loss); }
+
 </style>
 <style>
 /* === css/registo.css === */
@@ -9434,6 +9441,8 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
       compras: lado('Compra'), vendas: lado('Venda'),
       melhor, pior, melhorUsd, piorUsd,
       sharpe: ind.desvio ? ind.expectativa / ind.desvio : null,
+      /* Como o Sharpe, mas só a variação das perdas pesa: ganhos grandes não castigam o modelo. */
+      sortino: (() => { const neg = rs.length ? Math.sqrt(u.soma(rs, (r) => Math.min(0, r) ** 2) / rs.length) : 0; return neg ? ind.expectativa / neg : null; })(),
       z: zScore(rs),
       fatorRecuperacao: ind.maxDD ? ind.rTotal / ind.maxDD : null,
       kelly,
@@ -11875,6 +11884,18 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
    * O estado da conta, dia a dia, a partir das operações fechadas dela.
    * @returns {object} tudo o que o painel de progresso mostra
    */
+  /**
+   * O resultado em dinheiro de uma operação: o que foi escrito, ou o R vezes o
+   * risco (o da operação, ou o habitual da conta) sobre o tamanho da conta.
+   * null quando não há maneira de o saber.
+   */
+  function dinheiro(t, d) {
+    if (t.usd != null && t.usd !== '' && isFinite(t.usd)) return { valor: Number(t.usd), estimado: false };
+    const risco = num(t.riscoPct) || num(d && d.riscoPct), T = Number(d && d.tamanho) || 0;
+    if (typeof t.r !== 'number' || !isFinite(t.r) || !risco || !T) return null;
+    return { valor: t.r * risco / 100 * T, estimado: true };
+  }
+
   function calcular(d, trades, hoje) {
     hoje = hoje || u.hoje();
     const fase = d.fases[d.faseAtual] || d.fases[0];
@@ -11885,7 +11906,17 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
     const perdaDiariaPct = num(d.perdaDiariaPct);
 
     const daConta = (trades || []).filter((t) => !t.aberta && t.data && t.data >= d.inicio);
-    const validas = daConta.filter((t) => t.usd != null && isFinite(t.usd));
+    /* Quem regista só em R também vê a conta andar: sem o valor em dinheiro, o
+       resultado sai do R vezes o risco (o da operação, ou o habitual da conta)
+       sobre o tamanho da conta. Fica contado à parte, por ser uma estimativa. */
+    let estimadas = 0;
+    const validas = [];
+    daConta.forEach((t) => {
+      const v = dinheiro(t, d);
+      if (v == null) return;
+      if (v.estimado) estimadas++;
+      validas.push(v.estimado ? Object.assign({}, t, { usd: v.valor }) : t);
+    });
     const semDinheiro = daConta.length - validas.length;
     const acimaContratos = num(d.maxContratos) ? daConta.filter((t) => Number(t.contratos) > d.maxContratos).length : 0;
 
@@ -11948,7 +11979,7 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
       perdaDiaria: limiteHoje ? { usada: diariaUsada, limite: limiteHoje, resta: Math.max(0, limiteHoje - diariaUsada), pct: diariaUsada / limiteHoje * 100 } : null,
       perdaMaxima: { piso: pisoAtual, distancia: saldo - pisoAtual, limite: T * d.perdaMaxPct / 100,
         pct: Math.max(0, Math.min(100, (1 - (saldo - pisoAtual) / (T * d.perdaMaxPct / 100)) * 100)), movel: movel(d), tipo: d.drawdown },
-      diasOperados: dias.length, diasCiclo: diasCiclo.length, consistencia, violacao, semDinheiro, acimaContratos, historico
+      diasOperados: dias.length, diasCiclo: diasCiclo.length, consistencia, violacao, semDinheiro, estimadas, acimaContratos, historico
     };
 
     if (!financiada) {
@@ -12015,7 +12046,7 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
     return d;
   }
 
-  KA.desafio = { MODELOS, DRAWDOWNS, novo, calcular, avancar, eFinanciada };
+  KA.desafio = { MODELOS, DRAWDOWNS, novo, calcular, avancar, eFinanciada, dinheiro };
 })(window.KA = window.KA || {});
 
 </script>
@@ -23766,7 +23797,28 @@ var qrcode = function() {
           <div><span class="bar win"><i style="width:${(T.ganho / maior * 100).toFixed(1)}%"></i></span><b data-priv>${u.R(T.ganho)}</b></div>
           <div><span class="bar loss"><i style="width:${(T.perda / maior * 100).toFixed(1)}%"></i></span><b data-priv>${u.R(-T.perda)}</b></div></div>
         <div class="ab-pe"><span><b data-priv>${u.R(res.expectativa)}</b> por operação</span></div></article>
-    </div>`;
+    </div>
+    ${indicadores(res)}`;
+  }
+
+  /** Os indicadores de quem avalia um modelo, numa fila. Os mesmos da Análise. */
+  function indicadores(res) {
+    const av = KA.insights.avancadas(res.lista), ind = av.ind;
+    if (ind.n < 2) return '';
+    const n2 = (v) => (v == null || !isFinite(v) ? '—' : u.fmt(v, 2));
+    const tom = (v, bom, mau) => (v == null ? '' : v >= bom ? 'win' : v < mau ? 'loss' : '');
+    const cel = (rotulo, valor, dica, cor) => `<div class="ab-ind-c"><span>${rotulo}${ui.info(dica)}</span><b class="${cor || ''}" data-priv>${valor}</b></div>`;
+    return `<section class="ab-ind mt-4" aria-label="Indicadores">
+      ${cel('Expectativa', u.R(ind.expectativa), 'O que rende, em média, cada operação fechada, em R.', tom(ind.expectativa, 0.0001, 0))}
+      ${cel('Fator de lucro', n2(ind.fatorLucro), 'Tudo o que ganhaste a dividir por tudo o que perdeste. Acima de 1 o conjunto dá lucro; acima de 1,5 é sólido.', tom(ind.fatorLucro, 1.5, 1))}
+      ${cel('Desvio padrão', n2(ind.desvio) + 'R', 'Quanto os resultados variam à volta da média. Quanto menor, mais previsível é o modelo.')}
+      ${cel('Sharpe', n2(av.sharpe), 'Expectativa a dividir pelo desvio padrão, por operação. Acima de 0,2 já é um modelo de qualidade.', tom(av.sharpe, 0.2, 0))}
+      ${cel('Sortino', n2(av.sortino), 'Como o Sharpe, mas só conta a variação das perdas. Os ganhos grandes não puxam o número para baixo.', tom(av.sortino, 0.3, 0))}
+      ${cel('Z-score', av.z ? n2(av.z.z) : '—', 'Teste de sequências. Negativo: ganhos e perdas vêm em séries. Positivo: alternam. Só tem peso com confiança acima de 95%' + (av.z ? `; aqui é ${u.fmt(av.z.probabilidade, 1)}%.` : '.'))}
+      ${cel('SQN', n2(ind.sqn), 'System Quality Number: a expectativa a dividir pela variação, ajustada ao número de operações. Abaixo de 1,6 a vantagem ainda se confunde com o acaso; acima de 2 é consistente.', tom(ind.sqn, 2, 1.6))}
+      ${cel('Drawdown máximo', ind.maxDD ? '−' + u.fmt(ind.maxDD, 2) + 'R' : '0R', 'O maior recuo da curva, do pico ao fundo seguinte, em R.', ind.maxDD >= 6 ? 'loss' : '')}
+      ${cel('Fator de recuperação', n2(av.fatorRecuperacao), 'Resultado total a dividir pelo drawdown máximo. Acima de 3, o modelo recupera bem dos recuos.', tom(av.fatorRecuperacao, 3, 0))}
+    </section>`;
   }
 
   /** O setup que mais rende e o hábito que mais custa, lado a lado. */
@@ -27699,7 +27751,8 @@ var qrcode = function() {
       ${fases}
       ${avisos.map(([tom, txt]) => `<p class="msg mt-3" data-tom="${tom}">${txt}</p>`).join('')}
       ${objetivo}${saque}${medidores}${custos}
-      ${r.semDinheiro ? `<p class="small mt-3">${r.semDinheiro} operação(ões) desta fase não têm resultado em dinheiro e ficam fora destas contas.</p>` : ''}
+      ${r.estimadas ? `<p class="small mt-3">${u.plural(r.estimadas, 'operação foi calculada', 'operações foram calculadas')} pelo R e pelo risco, sem o valor em dinheiro. Escreve o resultado em ${u.esc(m)} no registo para o número ficar exato.</p>` : ''}
+      ${r.semDinheiro ? `<p class="small mt-3">${u.plural(r.semDinheiro, 'operação desta fase não tem', 'operações desta fase não têm')} resultado em dinheiro nem risco e ${r.semDinheiro === 1 ? 'fica' : 'ficam'} fora destas contas. <button class="lig" data-dsf-config="${c.id}">Escrever o risco habitual</button></p>` : ''}
       ${acoes}`;
   }
 
@@ -27727,7 +27780,9 @@ var qrcode = function() {
   function cartao(c) {
     const f = operacoes(c);
     const trades = f.trades.filter((t) => !t.aberta);
-    const usd = trades.reduce((a, t) => a + (Number(t.usd) || 0), 0);
+    const valores = trades.map((t) => (c.desafio ? df.dinheiro(t, c.desafio) : (t.usd != null ? { valor: Number(t.usd) } : null)));
+    const usd = valores.reduce((a, v) => a + (v ? v.valor || 0 : 0), 0);
+    const estimado = valores.some((v) => v && v.estimado);
     const r = trades.reduce((a, t) => a + (Number(t.r) || 0), 0);
     const comRegras = COM_REGRAS.includes(c.tipo);
     return `<section class="panel mb-4 conta-cartao">
@@ -27738,7 +27793,7 @@ var qrcode = function() {
         <div class="stats">
           ${ui.stat({ rotulo: 'Operações', valor: String(trades.length) })}
           ${ui.stat({ rotulo: 'Resultado', valor: u.R(r), cor: r >= 0 ? 'win' : 'loss' })}
-          ${ui.stat({ rotulo: 'Em dinheiro', valor: dinheiro(usd, c.moeda), cor: usd >= 0 ? 'win' : 'loss' })}
+          ${ui.stat({ rotulo: estimado ? 'Em dinheiro (com estimativa)' : 'Em dinheiro', valor: dinheiro(usd, c.moeda), cor: usd >= 0 ? 'win' : 'loss' })}
           ${c.saldoInicial ? ui.stat({ rotulo: 'Saldo', valor: dinheiro(c.saldoInicial + usd, c.moeda), dica: `Saldo inicial de ${dinheiro(c.saldoInicial, c.moeda)} mais o resultado das operações registadas.` }) : ''}
         </div>
         ${trades.length || f.fonte === 'conta' ? fonteHtml(c, f) : ''}
@@ -27907,7 +27962,9 @@ var qrcode = function() {
             <option value="1"${d.paraNoInicial !== false ? ' selected' : ''}>Para de subir no saldo inicial</option>
             <option value="0"${d.paraNoInicial === false ? ' selected' : ''}>Sobe sempre</option></select></div>
           ${campo('dsContratos', 'Contratos ou lotes no máximo', d.maxContratos, 'type="number" step="any" placeholder="vazio = sem limite"')}
+          ${campo('dsRisco', 'Risco habitual por operação (% da conta)', d.riscoPct, 'type="number" step="any" placeholder="ex.: 0,5"')}
         </div>
+        <p class="small">Com o risco habitual, as operações registadas só em R também contam: o terminal faz R × risco × tamanho da conta. Uma operação com o risco escrito usa o dela.</p>
         <div class="two">
           ${campo('dsCons', 'Consistência na avaliação: melhor dia até (%)', d.consistenciaPct, 'type="number" step="1" placeholder="vazio = sem regra"')}
           ${campo('dsConsFin', 'Consistência na financiada, para sacar (%)', d.consistenciaFinPct, 'type="number" step="1" placeholder="vazio = sem regra"')}
@@ -27948,7 +28005,7 @@ var qrcode = function() {
               tamanho: tam, inicio: t('dsInicio') || u.hoje(), faseAtual: Number(t('dsFase')) || 0,
               fases: d.fases.map((f, i) => ({ nome: t('dsFNome' + i) || f.nome, alvoPct: paraPct(n('dsFAlvo' + i)), diasMin: n('dsFDias' + i) || 0 })),
               perdaDiariaPct: paraPct(n('dsDiaria')), baseDiaria: t('dsBase'), perdaMaxPct: paraPct(n('dsMax')), drawdown: t('dsDd'),
-              paraNoInicial: t('dsPara') === '1', maxContratos: n('dsContratos'),
+              paraNoInicial: t('dsPara') === '1', maxContratos: n('dsContratos'), riscoPct: n('dsRisco'),
               consistenciaPct: n('dsCons'), consistenciaFinPct: n('dsConsFin'),
               divisaoPct: n('dsDiv') || 0, cicloDias: n('dsCiclo') || 0, almofada: n('dsAlmofada') || 0,
               saqueMin: n('dsSaqMin') || 0, saqueMax: n('dsSaqMax'),

@@ -217,6 +217,8 @@
       compras: lado('Compra'), vendas: lado('Venda'),
       melhor, pior, melhorUsd, piorUsd,
       sharpe: ind.desvio ? ind.expectativa / ind.desvio : null,
+      /* Como o Sharpe, mas só a variação das perdas pesa: ganhos grandes não castigam o modelo. */
+      sortino: (() => { const neg = rs.length ? Math.sqrt(u.soma(rs, (r) => Math.min(0, r) ** 2) / rs.length) : 0; return neg ? ind.expectativa / neg : null; })(),
       z: zScore(rs),
       fatorRecuperacao: ind.maxDD ? ind.rTotal / ind.maxDD : null,
       kelly,

@@ -76,3 +76,27 @@ test('sem máximo do dia não há pausa', () => {
   const h = ka().habitos;
   assert.equal(h.pausa({ id: 'a', metas: {}, trades: vezes(30, () => op(1)) }, { hoje: '2026-12-10' }).livre, true);
 });
+
+test('a conta de avaliação anda com operações registadas só em R', () => {
+  const KA = carregar(NUCLEO.concat(['js/core/desafio.js']));
+  const d = KA.desafio.novo('duas', 25000, '2026-12-01');
+  const ops = [op(2, { data: '2026-12-02', riscoPct: 1 }), op(-1, { data: '2026-12-03' }), op(1, { data: '2026-12-04', usd: 300 })];
+  let r = KA.desafio.calcular(d, ops, '2026-12-05');
+  assert.equal(r.lucroFase, 800, 'a do risco escrito conta (2R × 1% × 25 000); a sem risco fica de fora');
+  assert.equal(r.estimadas, 1);
+  assert.equal(r.semDinheiro, 1);
+
+  d.riscoPct = 0.5;                                      // risco habitual da conta
+  r = KA.desafio.calcular(d, ops, '2026-12-05');
+  assert.equal(r.lucroFase, 800 - 125);
+  assert.equal(r.estimadas, 2);
+  assert.equal(r.semDinheiro, 0);
+  assert.equal(r.alvo.falta, 2500 - 675);
+});
+
+test('o Sortino só olha para a variação das perdas', () => {
+  const KA = ka();
+  const l = [2, -1, 3, -1, 1].map((r, i) => op(r, { data: `2026-12-0${i + 1}` }));
+  const av = KA.insights.avancadas(l);
+  assert.ok(Math.abs(av.sortino - 0.8 / Math.sqrt(2 / 5)) < 1e-9);
+});
