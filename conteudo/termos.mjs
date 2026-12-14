@@ -7,6 +7,18 @@ export const CATEGORIAS = ['Resultados do journal', 'Gestão de risco', 'Ordens'
 export const TERMOS = [
   /* --- Resultados do journal ------------------------------------------- */
   {
+    slug: 'trading-journal', nome: 'Trading journal (diário de trading)', cat: 'Resultados do journal',
+    titulo: 'Trading journal: o que é e o que registar · Kunanga',
+    def: 'O registo de cada operação de um trader: a entrada, a saída, o stop, o lote, o resultado e a razão por que entrou. É a base de todos os números deste dicionário.',
+    explicacao: [
+      'A plataforma da corretora guarda o histórico, mas não sabe porque entraste, que modelo seguiste, se cumpriste a checklist ou como estavas. O journal junta isso ao resultado. Com dezenas de operações registadas, deixa de ser uma opinião saber que hora, que ativo ou que hábito te dá ou te tira dinheiro.',
+      'O mínimo que vale a pena registar: data e hora, ativo, direção, entrada, stop inicial, saída, lote e resultado. A seguir: o modelo ou setup, se cumpriste o plano, uma imagem do gráfico e uma nota curta. Com o stop inicial calcula-se o resultado em R, que deixa comparar operações de tamanhos diferentes.',
+      'Pode ser uma folha de cálculo ou uma aplicação. A diferença está no trabalho: numa folha escreves tudo à mão e fazes as contas; numa aplicação ligada à plataforma, as operações entram sozinhas e os indicadores calculam-se ao fechar cada uma.'
+    ],
+    noTerminal: 'O Kunanga Terminal é um trading journal em português, feito em Luanda. As operações entram sozinhas do MT5, do MT4, do cTrader ou do NinjaTrader, ou por ficheiro de outras plataformas, e juntas-lhes o modelo, a checklist, a emoção, as notas e as imagens. A partir daí calcula os indicadores deste dicionário e segue as contas das mesas proprietárias.',
+    relacionados: ['multiplo-r', 'expectativa', 'taxa-de-acerto']
+  },
+  {
     slug: 'multiplo-r', nome: 'Múltiplo R', cat: 'Resultados do journal',
     def: 'O resultado de uma operação medido em unidades do risco que se aceitou nela. 1R é o que se perde se o preço bater no stop.',
     explicacao: [

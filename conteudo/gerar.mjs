@@ -100,7 +100,7 @@ ${t.formula ? `  <h2 id="calculo">Como se calcula</h2>\n  <p class="c-formula">$
   ${convite}`;
   return pagina({
     rota, atual: '/dicionario/',
-    titulo: curto(`${t.nome}: o que é e como se calcula`, 60),
+    titulo: t.titulo || curto(`${t.nome}: o que é e como se calcula`, 60),
     desc: curto(t.def, 158),
     dados: { '@context': 'https://schema.org', '@graph': [
       { '@type': 'DefinedTerm', '@id': `${SITE}${rota}#termo`, name: t.nome, description: t.def, url: SITE + rota, inDefinedTermSet: { '@id': CONJUNTO['@id'] } },
