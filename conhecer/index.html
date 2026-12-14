@@ -1314,10 +1314,21 @@ footer { border-top: 0; position: relative; }
      da nuvem (ou na demonstração) fica tudo como está. */
   (function conta() {
     var ler = function (k) { try { return JSON.parse(localStorage.getItem('kunanga:' + k) || 'null'); } catch (e) { return null; } };
-    var s = ler('sessao-nuvem'), cfg = ler('nuvem');
-    if (!s || !s.refresh_token || !s.user || !cfg || !cfg.academiaId) return;
-    var db = ler('db:' + cfg.academiaId + ':' + s.user.id), ss = db && db.sessao;
-    if (!ss || !ss.papel) return;
+    var s = ler('sessao-nuvem');
+    if (!s || !s.refresh_token || !s.user || !s.user.id) return;
+    /* Quem usa a academia deste site não tem 'nuvem' gravado: o terminal
+       usa a de origem sem a guardar. Os dados da conta procuram-se então
+       pela chave que termina no id do utilizador. */
+    var cfg = ler('nuvem') || {}, academia = cfg.academiaId || ACADEMIA;
+    var db = ler('db:' + academia + ':' + s.user.id);
+    if (!db) {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k.indexOf('kunanga:db:') === 0 && k.slice(-s.user.id.length - 1) === ':' + s.user.id) { db = ler(k.slice(8)); break; }
+      }
+    }
+    db = db || {};
+    var ss = db.sessao || {};
     var mentor = ss.papel === 'mentor' && !ss.alunoId;
     var aluno = mentor ? null : (db.alunos || []).filter(function (a) { return a.id === ss.alunoId; })[0];
     var perfil = (aluno && aluno.perfil) || {};
@@ -1329,7 +1340,7 @@ footer { border-top: 0; position: relative; }
       : ss.bloqueado ? 'Acesso suspenso'
       : cfg.gratuitoDesde && hoje >= cfg.gratuitoDesde ? 'Grátis'
       : ss.teste && ss.teste >= hoje ? (function () { var d = Math.round((Date.parse(ss.teste) - Date.parse(hoje)) / 864e5); return d > 0 ? 'Teste · ' + d + (d === 1 ? ' dia' : ' dias') : 'Teste · último dia'; })()
-      : ({ mensal: 'Mensal', trimestral: 'Trimestral', anual: 'Anual' })[ss.plano] || (aluno && aluno.tipo === 'trader' ? 'Trader' : 'Aluno');
+      : ({ mensal: 'Mensal', trimestral: 'Trimestral', anual: 'Anual' })[ss.plano] || (!ss.papel ? '' : aluno && aluno.tipo === 'trader' ? 'Trader' : 'Aluno');
     var iniciais = nome.split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0); }).join('').toUpperCase();
     var foto = /^(data:image\/|https:\/\/)/.test(perfil.foto || '') ? perfil.foto : '';
     var inicio = mentor ? '../#/painel' : '../#/dashboard';
@@ -1352,11 +1363,11 @@ footer { border-top: 0; position: relative; }
     var caixa = acoes.firstChild, botao = caixa.querySelector('.conta-btn'), ava = caixa.querySelector('.conta-ava');
     if (foto) { var im = document.createElement('img'); im.src = foto; im.alt = ''; ava.appendChild(im); } else ava.textContent = iniciais;
     caixa.querySelector('.conta-nome').textContent = nome.split(/\s+/)[0];
-    caixa.querySelectorAll('.conta-plano').forEach(function (el) { el.textContent = plano; });
+    caixa.querySelectorAll('.conta-plano').forEach(function (el) { if (plano) el.textContent = plano; else el.remove(); });
     caixa.querySelector(".conta-quem b").textContent = nome;
     var quemEmail = caixa.querySelector(".conta-quem small");
     if (email) quemEmail.textContent = email; else quemEmail.remove();
-    botao.setAttribute('aria-label', 'A tua conta: ' + nome + ', ' + plano);
+    botao.setAttribute('aria-label', 'A tua conta: ' + nome + (plano ? ', ' + plano : ''));
     var abrir = function (sim) { caixa.classList.toggle('aberto', sim); botao.setAttribute('aria-expanded', String(sim)); };
     botao.addEventListener('click', function () { abrir(!caixa.classList.contains('aberto')); });
     document.addEventListener('click', function (e) { if (!caixa.contains(e.target)) abrir(false); });
