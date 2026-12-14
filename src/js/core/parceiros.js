@@ -140,7 +140,9 @@
       ],
       "logo": "blue-guardian.webp",
       "afiliado": {
-        "brevemente": true,
+        "link": "https://blueguardian.com/?afmc=KUNANGA",
+        "codigo": "KUNANGA",
+        "desconto": "40%",
         "cor": "#0E4C92"
       }
     },

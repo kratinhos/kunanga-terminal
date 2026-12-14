@@ -27,7 +27,7 @@
       "afiliado": { "brevemente": true, "cor": "#1B2A6B" } },
     { "nome": "FXIFY", "plataformas": ["mt5"], "logo": "fxify.webp" },
     { "nome": "Blue Guardian", "plataformas": ["mt5", "ninjatrader", "tradovate"], "logo": "blue-guardian.webp",
-      "afiliado": { "brevemente": true, "cor": "#0E4C92" } },
+      "afiliado": { "link": "https://blueguardian.com/?afmc=KUNANGA", "codigo": "KUNANGA", "desconto": "40%", "cor": "#0E4C92" } },
     { "nome": "Take Profit Trader", "plataformas": ["ninjatrader", "tradovate"], "logo": "take-profit-trader.webp" },
     { "nome": "Fintokei", "plataformas": ["mt5", "mt4", "ctrader"], "logo": "fintokei.webp" },
     { "nome": "Hola Prime", "plataformas": ["mt5", "ctrader"], "logo": "hola-prime.webp" },
