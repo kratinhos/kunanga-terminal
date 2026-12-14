@@ -43,8 +43,8 @@
 
   const operacoes = (x) => `<ul class="di-ops">${x.trades.map((t) => `<li><button data-op-ver="${u.esc(t.id)}">
       <span class="num">${u.esc(t.hora || '')}</span><b>${u.esc(t.ativo || '')}</b><small>${u.esc([t.direcao, t.modelo].filter(Boolean).join(' · '))}</small>
-      ${t.aberta ? '<span class="tag w">por fechar</span>' : `<span class="di-r ${(t.r || 0) >= 0 ? 'win' : 'loss'}" data-priv>${u.R(t.r || 0)}</span>`}</button>
-      ${t.aberta && meu() ? `<button class="btn sm pri" data-op-fechar="${u.esc(t.id)}">Fechar</button>` : ''}</li>`).join('')}</ul>`;
+      ${t.aberta ? `<span class="tag w">${t.planeada ? 'planeada' : 'por fechar'}</span>` : `<span class="di-r ${(t.r || 0) >= 0 ? 'win' : 'loss'}" data-priv>${u.R(t.r || 0)}</span>`}</button>
+      ${t.aberta && meu() ? `<button class="btn sm pri" data-op-fechar="${u.esc(t.id)}">${t.planeada ? 'Abrir' : 'Fechar'}</button>` : ''}</li>`).join('')}</ul>`;
 
   const TOM = { plano: { sim: 'g', parte: 'w', nao: 'r' }, cabeca: { calma: 'g', agitada: 'r' }, fim: { satisfeito: 'g', cansado: 'w', frustrado: 'r' } };
   const DIZ = { plano: { sim: 'Segui o plano', parte: 'Segui o plano em parte', nao: 'Não segui o plano', sem: 'Sem plano' },

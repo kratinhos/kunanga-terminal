@@ -103,7 +103,7 @@
         ${temJournal && d.fim && !d.revisao ? `<p class="cd-parado"><span>Acabaste por hoje?</span><button class="lig" data-rever="${d.id}">Rever o dia</button></p>` : ''}`)}
       ${temJournal ? bloco('ultimas', 'Últimas operações', '<button class="lig" data-ir="journal">Todas</button>',
         ult.length ? `<ul class="cd-ops">${ult.map((t) => `<li><b>${u.esc(t.ativo || '')}</b><small>${u.dataCurta(t.data)}</small>
-          ${t.aberta ? '<span class="tag w">aberta</span>' : `<span data-priv class="${(t.r || 0) >= 0 ? 'win' : 'loss'}">${u.R(t.r || 0)}</span>`}</li>`).join('')}</ul>`
+          ${t.aberta ? `<span class="tag w">${t.planeada ? 'planeada' : 'aberta'}</span>` : `<span data-priv class="${(t.r || 0) >= 0 ? 'win' : 'loss'}">${u.R(t.r || 0)}</span>`}</li>`).join('')}</ul>`
           : '<p class="small">Nada registado ainda.</p>') : ''}
     </div>`;
   }

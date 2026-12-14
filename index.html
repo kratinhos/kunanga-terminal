@@ -10280,7 +10280,8 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
   const chave = (id) => 'pausa:' + (id || 'eu');
 
   /** Operações registadas num dia (as abertas contam: já foram entradas). */
-  const doDia = (lista, data) => (lista || []).filter((t) => t.data === data).length;
+  // Um plano em que ainda não se entrou não conta para o máximo do dia.
+  const doDia = (lista, data) => (lista || []).filter((t) => t.data === data && !t.planeada).length;
 
   /**
    * O estado da pausa para registar mais uma operação hoje.
@@ -12434,13 +12435,61 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
   const agora = () => { const d = new Date(); return [d.getHours(), d.getMinutes()].map((x) => String(x).padStart(2, '0')).join(':'); };
   const copia = (o) => JSON.parse(JSON.stringify(o));
 
+  /* Os ativos mais negociados, para escolher sem ter de saber o código.
+     Cada grupo: [mercado, [código, nome]...]. O código é o que as
+     corretoras e as mesas proprietárias costumam usar. */
+  const ATIVOS = [
+    ['Forex', [['EURUSD', 'Euro / Dólar'], ['GBPUSD', 'Libra / Dólar'], ['USDJPY', 'Dólar / Iene'], ['USDCHF', 'Dólar / Franco suíço'],
+      ['AUDUSD', 'Dólar australiano / Dólar'], ['USDCAD', 'Dólar / Dólar canadiano'], ['NZDUSD', 'Dólar neozelandês / Dólar'],
+      ['EURGBP', 'Euro / Libra'], ['EURJPY', 'Euro / Iene'], ['GBPJPY', 'Libra / Iene'], ['EURCHF', 'Euro / Franco suíço'],
+      ['EURAUD', 'Euro / Dólar australiano'], ['EURCAD', 'Euro / Dólar canadiano'], ['GBPCHF', 'Libra / Franco suíço'],
+      ['GBPAUD', 'Libra / Dólar australiano'], ['AUDJPY', 'Dólar australiano / Iene'], ['CADJPY', 'Dólar canadiano / Iene'],
+      ['CHFJPY', 'Franco suíço / Iene'], ['NZDJPY', 'Dólar neozelandês / Iene'], ['AUDCAD', 'Dólar australiano / Dólar canadiano'],
+      ['AUDNZD', 'Dólar australiano / Dólar neozelandês'], ['USDZAR', 'Dólar / Rand'], ['USDMXN', 'Dólar / Peso mexicano'],
+      ['USDTRY', 'Dólar / Lira turca'], ['USDSGD', 'Dólar / Dólar de Singapura'], ['USDNOK', 'Dólar / Coroa norueguesa'],
+      ['USDSEK', 'Dólar / Coroa sueca']]],
+    ['Índice', [['US100', 'Nasdaq 100'], ['US500', 'S&P 500'], ['US30', 'Dow Jones 30'], ['US2000', 'Russell 2000'],
+      ['GER40', 'DAX 40'], ['UK100', 'FTSE 100'], ['FRA40', 'CAC 40'], ['EU50', 'Euro Stoxx 50'], ['JP225', 'Nikkei 225'],
+      ['HK50', 'Hang Seng'], ['AUS200', 'ASX 200'], ['DXY', 'Índice do dólar']]],
+    ['Futuro', [['NQ', 'E-mini Nasdaq 100'], ['MNQ', 'Micro E-mini Nasdaq 100'], ['ES', 'E-mini S&P 500'], ['MES', 'Micro E-mini S&P 500'],
+      ['YM', 'E-mini Dow'], ['MYM', 'Micro E-mini Dow'], ['RTY', 'E-mini Russell 2000'], ['M2K', 'Micro E-mini Russell 2000'],
+      ['CL', 'Petróleo WTI'], ['MCL', 'Micro petróleo WTI'], ['GC', 'Ouro'], ['MGC', 'Micro ouro'], ['SI', 'Prata'],
+      ['NG', 'Gás natural'], ['HG', 'Cobre'], ['ZN', 'Notas do Tesouro a 10 anos'], ['ZB', 'Obrigações do Tesouro a 30 anos'],
+      ['6E', 'Euro (futuro)'], ['6B', 'Libra (futuro)'], ['6J', 'Iene (futuro)'], ['6A', 'Dólar australiano (futuro)'],
+      ['FDAX', 'DAX (Eurex)']]],
+    ['Matéria-prima', [['XAUUSD', 'Ouro'], ['XAGUSD', 'Prata'], ['XPTUSD', 'Platina'], ['USOIL', 'Petróleo WTI'],
+      ['UKOIL', 'Petróleo Brent'], ['NATGAS', 'Gás natural'], ['COPPER', 'Cobre']]],
+    ['Ação', [['AAPL', 'Apple'], ['MSFT', 'Microsoft'], ['NVDA', 'NVIDIA'], ['AMZN', 'Amazon'], ['GOOGL', 'Alphabet (Google)'],
+      ['META', 'Meta'], ['TSLA', 'Tesla'], ['NFLX', 'Netflix'], ['AMD', 'AMD'], ['AVGO', 'Broadcom'], ['PLTR', 'Palantir'],
+      ['JPM', 'JPMorgan'], ['COIN', 'Coinbase'], ['BABA', 'Alibaba'], ['KO', 'Coca-Cola']]],
+    ['Cripto', [['BTCUSD', 'Bitcoin'], ['ETHUSD', 'Ethereum'], ['SOLUSD', 'Solana'], ['XRPUSD', 'XRP'], ['BNBUSD', 'BNB'],
+      ['ADAUSD', 'Cardano'], ['DOGEUSD', 'Dogecoin']]],
+    ['Sintético (Deriv)', [['VOLATILITY 75', 'Volatility 75 Index'], ['VOLATILITY 100', 'Volatility 100 Index'],
+      ['VOLATILITY 50', 'Volatility 50 Index'], ['VOLATILITY 25', 'Volatility 25 Index'], ['VOLATILITY 10', 'Volatility 10 Index'],
+      ['BOOM 1000', 'Boom 1000 Index'], ['BOOM 500', 'Boom 500 Index'], ['CRASH 1000', 'Crash 1000 Index'],
+      ['CRASH 500', 'Crash 500 Index'], ['STEP INDEX', 'Step Index'], ['JUMP 75', 'Jump 75 Index']]]
+  ];
+
   const registo = {
     num,
+    ATIVOS,
+
+    /**
+     * As sugestões do campo Ativo: primeiro os que a pessoa já usa, depois a
+     * lista de cima. Cada uma é [código, "Mercado · nome"].
+     */
+    sugestoesAtivos(proprios) {
+      const nome = new Map();
+      ATIVOS.forEach(([mercado, l]) => l.forEach(([c, n]) => nome.set(c, `${mercado} · ${n}`)));
+      const meus = [...new Set((proprios || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean))];
+      return meus.map((c) => [c, nome.get(c) || 'Já usaste'])
+        .concat([...nome].filter(([c]) => !meus.includes(c)));
+    },
 
     /* --- Estados ----------------------------------------------------------- */
     novo(o) {
       const e = {
-        aba: 'operacao', modo: 'basico', fechada: false,
+        aba: 'operacao', modo: 'basico', fechada: false, planeada: false,
         data: u.hoje(), hora: agora(), janela: '', janelaManual: false, conta: '',
         ativo: '', direcao: 'Compra', contratos: '1', modelo: '', condicao: '',
         entrada: '', stop: '', alvo: '', risco: '',
@@ -12459,9 +12508,9 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
      * fecho, que é a única coisa que lhe falta.
      */
     deOperacao(t, o) {
-      const r = t.r || 0;
+      const r = t.r || 0, plano = !!(t.aberta && t.planeada);
       return this.novo(Object.assign({
-        fechada: true, data: t.data || u.hoje(), hora: t.hora || '', janela: t.janela || '', janelaManual: true, conta: t.contaId || '',
+        fechada: !plano, planeada: plano, data: t.data || u.hoje(), hora: t.hora || '', janela: t.janela || '', janelaManual: true, conta: t.contaId || '',
         ativo: t.ativo || '', direcao: t.direcao || 'Compra', contratos: t.contratos == null ? '1' : String(t.contratos),
         modelo: t.modelo || '', condicao: t.condicao || '',
         entrada: dec(t.precoEntrada), stop: dec(t.precoStop), alvo: dec(t.precoAlvo), risco: dec(t.riscoPct),
@@ -12528,7 +12577,7 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
         return e.dComo ? null : { campo: 'dComo', texto: 'Diz como foi o dia.' };
       }
       if (!e.ativo.trim()) return { campo: 'ativo', texto: 'Indica o ativo.' };
-      if (!e.fechada && num(e.entrada) == null) return { campo: 'entrada', texto: 'Indica o preço de entrada. Sem ele a operação aberta não diz nada.' };
+      if (!e.fechada && !e.planeada && num(e.entrada) == null) return { campo: 'entrada', texto: 'Indica o preço de entrada. Sem ele a operação aberta não diz nada.' };
       if (e.fechada && this.rAssinado(e) == null) {
         return num(e.saida) != null && num(e.stop) == null
           ? { campo: 'r', texto: 'Sem stop não há como calcular o R. Preenche o stop ou escreve o tamanho em R.' }
@@ -12538,7 +12587,9 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
     },
 
     /**
-     * A operação pronta a guardar. `base` é a que se corrige: mantém o que a
+     * A operação pronta a guardar. A que está a ser planeada guarda-se como
+     * aberta e marcada `planeada`: fica fora das contas como as abertas e,
+     * quando a pessoa entra, passa a "Já entrei" ou "Já fechou". `base` é a que se corrige: mantém o que a
      * janela não mostra, como a origem (importada, ligação MT5) e a posição
      * da conta a que está ligada.
      */
@@ -12549,7 +12600,7 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
         ativo: e.ativo.trim().toUpperCase(), direcao: e.direcao, modelo: e.modelo, janela: e.janela, condicao: e.condicao,
         contratos: num(e.contratos) || 1, precoEntrada: p.entrada, precoStop: p.stop, precoAlvo: p.alvo, riscoPct: p.risco,
         checklist: e.checks.slice(), confianca: e.confianca === '' ? null : +e.confianca, emocao: e.emocao, motivo: e.motivo.trim(),
-        aberta: !f, precoSaida: f ? p.saida : null, usd: f ? p.usd : null, r: f ? this.rAssinado(e) : null,
+        aberta: !f, planeada: !f && !!e.planeada, precoSaida: f ? p.saida : null, usd: f ? p.usd : null, r: f ? this.rAssinado(e) : null,
         tempo: f && e.tempo !== '' ? num(e.tempo) : null, plano: f ? e.plano : '', emocaoSaida: f ? e.emocaoSaida : '', licao: f ? e.licao.trim() : '',
         /* Registada de uma assentada, nasceu com o resultado à vista. Não se
            proíbe (há quem registe a semana ao sábado) mas fica marcado,
@@ -17705,7 +17756,7 @@ var qrcode = function() {
         ${temJournal && d.fim && !d.revisao ? `<p class="cd-parado"><span>Acabaste por hoje?</span><button class="lig" data-rever="${d.id}">Rever o dia</button></p>` : ''}`)}
       ${temJournal ? bloco('ultimas', 'Últimas operações', '<button class="lig" data-ir="journal">Todas</button>',
         ult.length ? `<ul class="cd-ops">${ult.map((t) => `<li><b>${u.esc(t.ativo || '')}</b><small>${u.dataCurta(t.data)}</small>
-          ${t.aberta ? '<span class="tag w">aberta</span>' : `<span data-priv class="${(t.r || 0) >= 0 ? 'win' : 'loss'}">${u.R(t.r || 0)}</span>`}</li>`).join('')}</ul>`
+          ${t.aberta ? `<span class="tag w">${t.planeada ? 'planeada' : 'aberta'}</span>` : `<span data-priv class="${(t.r || 0) >= 0 ? 'win' : 'loss'}">${u.R(t.r || 0)}</span>`}</li>`).join('')}</ul>`
           : '<p class="small">Nada registado ainda.</p>') : ''}
     </div>`;
   }
@@ -18058,8 +18109,7 @@ var qrcode = function() {
   /* --- Os cartões ---------------------------------------------------------- */
   function cartoesOperacao(edicao) {
     const modelos = st.nomesModelos(), contas = KA.contasTrading.lista();
-    const fecho = cartao(edicao && !edicao.aberta ? 'O resultado' : 'Como está a operação', `
-      ${escolha('fechada', 'Estado da operação', [['', 'Ainda está aberta'], ['1', 'Já fechou']], 'seg cheio')}
+    const fecho = cartao('O resultado', `
       <div class="rg-fecho" data-fecho><div>
         <div class="two">${numero('saida', 'Preço de saída', '17281,50')}${numero('usd', 'Resultado em USD', 'opcional')}</div>
         <div class="two rg-res">
@@ -18078,9 +18128,13 @@ var qrcode = function() {
 
     const resto = [
       cartao('A operação', `
+        <div class="fgroup rg-ponto"><span class="flabel">Em que ponto estás</span>
+          ${escolha('fechada', 'Em que ponto estás', [['p', 'A planear'], ['', 'Já entrei'], ['1', 'Já fechou']], 'seg cheio')}
+          <p class="small" data-estado-nota></p></div>
         <div class="rg-linha">
-          ${campo('ativo', 'Ativo', 'list="rgAtivos" placeholder="MNQ" autocapitalize="characters"')}
-          <datalist id="rgAtivos">${st.codigosAtivos().map((a) => `<option value="${u.esc(a)}">`).join('')}</datalist>
+          ${campo('ativo', 'Ativo', 'list="rgAtivos" placeholder="Escreve ou escolhe" autocapitalize="characters"')}
+          <datalist id="rgAtivos">${rg.sugestoesAtivos(st.codigosAtivos()).map(([a, d]) =>
+            `<option value="${u.esc(a)}"${d ? ` label="${u.esc(d)}"` : ''}>`).join('')}</datalist>
           ${campo('data', 'Data', 'type="date"')}${campo('hora', 'Hora', 'type="time"')}
         </div>
         ${escolha('direcao', 'Direção', [['Compra', '<i aria-hidden="true">↑</i>Compra'], ['Venda', '<i aria-hidden="true">↓</i>Venda']], 'seg cheio rg-sentido')}
@@ -18106,7 +18160,7 @@ var qrcode = function() {
           ${texto('motivo', 'Porque entras', 'Uma frase. Exemplo: varrimento da liquidez de venda e confirmação no 1m.')}</div>`)
     ];
     /* À operação que está por fechar só falta o fecho: vem primeiro. */
-    return edicao && edicao.aberta ? [fecho, ...resto] : [...resto, fecho];
+    return edicao && edicao.aberta && !edicao.planeada ? [fecho, ...resto] : [...resto, fecho];
   }
 
   const cartoesDia = () => [
@@ -18170,7 +18224,7 @@ var qrcode = function() {
     const base = () => (edicao ? rg.deOperacao(edicao) : dia ? rg.deDia(dia) : rg.novo({ conta: KA.contasTrading.ultima() }));
     const rascunho = rg.rascunhos.ler(id);
     let e = rascunho ? rg.novo(rascunho.estado) : base();
-    let fase = edicao && edicao.aberta ? 'Saída' : KA.FASES[0][0], aCarregar = 0, folha = null;
+    let fase = edicao && edicao.aberta && !edicao.planeada ? 'Saída' : KA.FASES[0][0], aCarregar = 0, folha = null;
     /* `mudou`: há rascunho por guardar. `rever`: a página de trás ficou desatualizada. */
     let mudou = !!rascunho, rever = false;
     if (o.aba) e.aba = o.aba;
@@ -18181,7 +18235,7 @@ var qrcode = function() {
     const imagens = () => (e.aba === 'dia' ? e.dImagens : e.fases[fase]);
 
     /* --- Pintar: do estado para o ecrã --- */
-    const valor = (c) => (c === 'fase' ? fase : c === 'fechada' ? (e.fechada ? '1' : '') : e[c]);
+    const valor = (c) => (c === 'fase' ? fase : c === 'fechada' ? (e.planeada ? 'p' : e.fechada ? '1' : '') : e[c]);
     const pintarEscolha = (c) => $$(`button[data-c="${c}"]`).forEach((b) => {
       const v = valor(c), on = Array.isArray(v) ? v.includes(b.dataset.v) : v === b.dataset.v;
       b.classList.toggle('on', on);
@@ -18228,8 +18282,14 @@ var qrcode = function() {
     };
     const pintarFecho = () => {
       pintarEscolha('fechada');
-      $('[data-fecho]').classList.toggle('aberto', e.fechada);
+      const f = $('[data-fecho]');
+      /* O cartão do resultado só existe para a operação que já fechou. */
+      f.closest('.rg-cartao').hidden = !e.fechada;
+      requestAnimationFrame(() => f.classList.toggle('aberto', e.fechada));
       $('[data-fecho] > div').inert = !e.fechada;
+      $('[data-estado-nota]').textContent = e.planeada
+        ? 'Escreve o plano antes de entrar: ativo, direção, entrada, stop e alvo. Fica no journal como planeada e não conta para as estatísticas. Quando entrares, abre-a e marca "Já entrei".'
+        : '';
     };
     const pintarConfianca = () => { $('[data-conf]').textContent = e.confianca ? `${e.confianca} em 10` : 'por dizer'; };
     const pintarImagens = () => {
@@ -18247,13 +18307,15 @@ var qrcode = function() {
     const pintarMotivos = () => { $('.rg-motivos').hidden = e.dComo === 'folga'; };
     const pintarPe = () => {
       $('[data-guardar]').textContent = e.aba === 'dia' ? 'Guardar o dia'
-        : edicao && (!edicao.aberta || !e.fechada) ? 'Guardar alterações'
-          : e.fechada ? (edicao ? 'Fechar operação' : 'Guardar operação') : 'Guardar entrada';
+        : e.planeada ? (edicao ? 'Guardar alterações' : 'Guardar plano')
+          : edicao && edicao.planeada ? (e.fechada ? 'Guardar operação' : 'Guardar entrada')
+          : edicao && (!edicao.aberta || !e.fechada) ? 'Guardar alterações'
+            : e.fechada ? (edicao ? 'Fechar operação' : 'Guardar operação') : 'Guardar entrada';
       $('[data-sair-registo]').textContent = mudou ? 'Continuar depois' : 'Cancelar';
       $('[data-estado]').textContent = mudou ? 'Rascunho guardado neste aparelho' : '';
       const hist = $('[data-importar-hist]');
       if (hist) hist.hidden = e.aba === 'dia';
-      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.aberta ? 'Fechar operação' : 'Corrigir operação') : 'Registar operação';
+      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.planeada ? 'Operação planeada' : edicao.aberta ? 'Fechar operação' : 'Corrigir operação') : 'Registar operação';
       folha.setAttribute('aria-label', $('.shead h3').textContent);
     };
     const pintarAbas = () => {
@@ -18316,7 +18378,7 @@ var qrcode = function() {
       const c = b.dataset.c, v = b.dataset.v;
       if (c === 'fase') { fase = v; pintarImagens(); KA.movimento.trocar($('[data-thumbs]')); return; }
       if (c === 'dMotivos') e.dMotivos = e.dMotivos.includes(v) ? e.dMotivos.filter((x) => x !== v) : e.dMotivos.concat(v);
-      else if (c === 'fechada') e.fechada = v === '1';
+      else if (c === 'fechada') { e.fechada = v === '1'; e.planeada = v === 'p'; }
       /* Quem não sabe o que sentiu não é obrigado a inventar: tocar outra vez desmarca. */
       else if (/^(emocao|emocaoSaida|dEmocao)$/.test(c)) e[c] = e[c] === v ? '' : v;
       else e[c] = v;
@@ -18370,6 +18432,7 @@ var qrcode = function() {
       const mal = rg.validar(e);
       if (mal) return falhar(mal);
       const aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação corrigida.'
+        : e.planeada ? 'Plano guardado. Quando entrares, abre-o no journal e marca "Já entrei".'
         : e.fechada ? 'Operação guardada.' : 'Entrada guardada. Fecha-a no journal quando a operação acabar.';
       if (e.aba === 'dia') {
         if (dia && dia.id !== e.dData) KA.dia.apagarSemOperar(dia.id);
@@ -18532,8 +18595,8 @@ var qrcode = function() {
 
   const operacoes = (x) => `<ul class="di-ops">${x.trades.map((t) => `<li><button data-op-ver="${u.esc(t.id)}">
       <span class="num">${u.esc(t.hora || '')}</span><b>${u.esc(t.ativo || '')}</b><small>${u.esc([t.direcao, t.modelo].filter(Boolean).join(' · '))}</small>
-      ${t.aberta ? '<span class="tag w">por fechar</span>' : `<span class="di-r ${(t.r || 0) >= 0 ? 'win' : 'loss'}" data-priv>${u.R(t.r || 0)}</span>`}</button>
-      ${t.aberta && meu() ? `<button class="btn sm pri" data-op-fechar="${u.esc(t.id)}">Fechar</button>` : ''}</li>`).join('')}</ul>`;
+      ${t.aberta ? `<span class="tag w">${t.planeada ? 'planeada' : 'por fechar'}</span>` : `<span class="di-r ${(t.r || 0) >= 0 ? 'win' : 'loss'}" data-priv>${u.R(t.r || 0)}</span>`}</button>
+      ${t.aberta && meu() ? `<button class="btn sm pri" data-op-fechar="${u.esc(t.id)}">${t.planeada ? 'Abrir' : 'Fechar'}</button>` : ''}</li>`).join('')}</ul>`;
 
   const TOM = { plano: { sim: 'g', parte: 'w', nao: 'r' }, cabeca: { calma: 'g', agitada: 'r' }, fim: { satisfeito: 'g', cansado: 'w', frustrado: 'r' } };
   const DIZ = { plano: { sim: 'Segui o plano', parte: 'Segui o plano em parte', nao: 'Não segui o plano', sem: 'Sem plano' },
@@ -24303,7 +24366,7 @@ var qrcode = function() {
         ? `<br><span class="small">${u.esc(KA.contasTrading.nome(t.contaId))}</span>` : ''}</td>
       <td><span class="tag ${t.direcao === 'Compra' ? 'g' : 'r'}">${u.esc(t.direcao)}</span></td>
       <td>${t.aberta
-            ? `<button class="btn sm pri" data-fechar-op="${t.id}">Fechar</button>`
+            ? `<button class="btn sm pri" data-fechar-op="${t.id}">${t.planeada ? 'Abrir' : 'Fechar'}</button>`
             : `${ui.etiquetaR(t.r || 0)}${t.usd ? ` <span class="small num">${u.usd(t.usd)}</span>` : ''}`}</td>
       <td>${u.esc(t.modelo || '—')}</td>
       <td>${t.janela ? `<span class="small">${u.esc(t.janela)}</span>` : '—'}</td>
@@ -24311,7 +24374,7 @@ var qrcode = function() {
             ? `<span class="tag ${disc === checks().length ? 'g' : disc >= checks().length - 1 ? '' : 'r'}">${disc}/${checks().length}</span>`
             : '<span class="small">—</span>'}${t.plano && t.plano !== 'seguido'
               ? ` <span class="tag r">${t.plano === 'parcial' ? 'parcial' : 'desvio'}</span>` : ''}${
-              t.aberta ? ' <span class="tag w">por fechar</span>' : ''}${KA.contaUi.selo(t)}</td>
+              t.aberta ? ` <span class="tag w">${t.planeada ? 'planeada' : 'por fechar'}</span>` : ''}${KA.contaUi.selo(t)}</td>
       <td>${imgs ? `<span class="tag b">${u.icon('image', 12)} ${imgs}</span>` : '<span class="small">—</span>'}</td>
     </tr>`;
   }
@@ -24543,7 +24606,7 @@ var qrcode = function() {
         sub: `${u.dataLonga(t.data)}${t.hora ? ' · ' + t.hora : ''}${t.janela ? ' · ' + t.janela : ''}`,
         corpo: `
           <div class="dl mb-3">
-            <div><dt>Resultado</dt><dd>${t.aberta ? '<span class="tag w">por fechar</span>' : ui.etiquetaR(t.r || 0)}${t.usd ? ` <span class="num small">${u.usd(t.usd)}</span>` : ''}</dd></div>
+            <div><dt>Resultado</dt><dd>${t.aberta ? `<span class="tag w">${t.planeada ? 'planeada, ainda sem entrada' : 'por fechar'}</span>` : ui.etiquetaR(t.r || 0)}${t.usd ? ` <span class="num small">${u.usd(t.usd)}</span>` : ''}</dd></div>
             <div><dt>Modelo</dt><dd>${u.esc(t.modelo || '—')}</dd></div>
             ${t.precoAlvo != null ? `<div><dt>Alvo</dt><dd class="num">${u.esc(String(t.precoAlvo))}${t.precoEntrada != null && t.precoStop != null && t.precoEntrada !== t.precoStop
               ? ` · ${u.R(Math.abs((t.precoAlvo - t.precoEntrada) / (t.precoEntrada - t.precoStop)))} planeado` : ''}</dd></div>` : ''}
@@ -24581,7 +24644,7 @@ var qrcode = function() {
             <span class="flabel">Registo visual</span>
             ${galeria}
           </div>`,
-        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.aberta ? 'Fechar operação' : 'Corrigir'}</button>` : ''}
+        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.planeada ? 'Atualizar o plano' : t.aberta ? 'Fechar operação' : 'Corrigir'}</button>` : ''}
                  <button class="btn ghost" data-fechar>${t.aberta ? 'Voltar' : 'Fechar'}</button>
                  ${meu ? `<button class="btn danger push" data-apagar>${u.icon('trash')}Apagar operação</button>` : ''}`,
         aoMontar: (m) => {

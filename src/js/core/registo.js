@@ -20,13 +20,61 @@
   const agora = () => { const d = new Date(); return [d.getHours(), d.getMinutes()].map((x) => String(x).padStart(2, '0')).join(':'); };
   const copia = (o) => JSON.parse(JSON.stringify(o));
 
+  /* Os ativos mais negociados, para escolher sem ter de saber o código.
+     Cada grupo: [mercado, [código, nome]...]. O código é o que as
+     corretoras e as mesas proprietárias costumam usar. */
+  const ATIVOS = [
+    ['Forex', [['EURUSD', 'Euro / Dólar'], ['GBPUSD', 'Libra / Dólar'], ['USDJPY', 'Dólar / Iene'], ['USDCHF', 'Dólar / Franco suíço'],
+      ['AUDUSD', 'Dólar australiano / Dólar'], ['USDCAD', 'Dólar / Dólar canadiano'], ['NZDUSD', 'Dólar neozelandês / Dólar'],
+      ['EURGBP', 'Euro / Libra'], ['EURJPY', 'Euro / Iene'], ['GBPJPY', 'Libra / Iene'], ['EURCHF', 'Euro / Franco suíço'],
+      ['EURAUD', 'Euro / Dólar australiano'], ['EURCAD', 'Euro / Dólar canadiano'], ['GBPCHF', 'Libra / Franco suíço'],
+      ['GBPAUD', 'Libra / Dólar australiano'], ['AUDJPY', 'Dólar australiano / Iene'], ['CADJPY', 'Dólar canadiano / Iene'],
+      ['CHFJPY', 'Franco suíço / Iene'], ['NZDJPY', 'Dólar neozelandês / Iene'], ['AUDCAD', 'Dólar australiano / Dólar canadiano'],
+      ['AUDNZD', 'Dólar australiano / Dólar neozelandês'], ['USDZAR', 'Dólar / Rand'], ['USDMXN', 'Dólar / Peso mexicano'],
+      ['USDTRY', 'Dólar / Lira turca'], ['USDSGD', 'Dólar / Dólar de Singapura'], ['USDNOK', 'Dólar / Coroa norueguesa'],
+      ['USDSEK', 'Dólar / Coroa sueca']]],
+    ['Índice', [['US100', 'Nasdaq 100'], ['US500', 'S&P 500'], ['US30', 'Dow Jones 30'], ['US2000', 'Russell 2000'],
+      ['GER40', 'DAX 40'], ['UK100', 'FTSE 100'], ['FRA40', 'CAC 40'], ['EU50', 'Euro Stoxx 50'], ['JP225', 'Nikkei 225'],
+      ['HK50', 'Hang Seng'], ['AUS200', 'ASX 200'], ['DXY', 'Índice do dólar']]],
+    ['Futuro', [['NQ', 'E-mini Nasdaq 100'], ['MNQ', 'Micro E-mini Nasdaq 100'], ['ES', 'E-mini S&P 500'], ['MES', 'Micro E-mini S&P 500'],
+      ['YM', 'E-mini Dow'], ['MYM', 'Micro E-mini Dow'], ['RTY', 'E-mini Russell 2000'], ['M2K', 'Micro E-mini Russell 2000'],
+      ['CL', 'Petróleo WTI'], ['MCL', 'Micro petróleo WTI'], ['GC', 'Ouro'], ['MGC', 'Micro ouro'], ['SI', 'Prata'],
+      ['NG', 'Gás natural'], ['HG', 'Cobre'], ['ZN', 'Notas do Tesouro a 10 anos'], ['ZB', 'Obrigações do Tesouro a 30 anos'],
+      ['6E', 'Euro (futuro)'], ['6B', 'Libra (futuro)'], ['6J', 'Iene (futuro)'], ['6A', 'Dólar australiano (futuro)'],
+      ['FDAX', 'DAX (Eurex)']]],
+    ['Matéria-prima', [['XAUUSD', 'Ouro'], ['XAGUSD', 'Prata'], ['XPTUSD', 'Platina'], ['USOIL', 'Petróleo WTI'],
+      ['UKOIL', 'Petróleo Brent'], ['NATGAS', 'Gás natural'], ['COPPER', 'Cobre']]],
+    ['Ação', [['AAPL', 'Apple'], ['MSFT', 'Microsoft'], ['NVDA', 'NVIDIA'], ['AMZN', 'Amazon'], ['GOOGL', 'Alphabet (Google)'],
+      ['META', 'Meta'], ['TSLA', 'Tesla'], ['NFLX', 'Netflix'], ['AMD', 'AMD'], ['AVGO', 'Broadcom'], ['PLTR', 'Palantir'],
+      ['JPM', 'JPMorgan'], ['COIN', 'Coinbase'], ['BABA', 'Alibaba'], ['KO', 'Coca-Cola']]],
+    ['Cripto', [['BTCUSD', 'Bitcoin'], ['ETHUSD', 'Ethereum'], ['SOLUSD', 'Solana'], ['XRPUSD', 'XRP'], ['BNBUSD', 'BNB'],
+      ['ADAUSD', 'Cardano'], ['DOGEUSD', 'Dogecoin']]],
+    ['Sintético (Deriv)', [['VOLATILITY 75', 'Volatility 75 Index'], ['VOLATILITY 100', 'Volatility 100 Index'],
+      ['VOLATILITY 50', 'Volatility 50 Index'], ['VOLATILITY 25', 'Volatility 25 Index'], ['VOLATILITY 10', 'Volatility 10 Index'],
+      ['BOOM 1000', 'Boom 1000 Index'], ['BOOM 500', 'Boom 500 Index'], ['CRASH 1000', 'Crash 1000 Index'],
+      ['CRASH 500', 'Crash 500 Index'], ['STEP INDEX', 'Step Index'], ['JUMP 75', 'Jump 75 Index']]]
+  ];
+
   const registo = {
     num,
+    ATIVOS,
+
+    /**
+     * As sugestões do campo Ativo: primeiro os que a pessoa já usa, depois a
+     * lista de cima. Cada uma é [código, "Mercado · nome"].
+     */
+    sugestoesAtivos(proprios) {
+      const nome = new Map();
+      ATIVOS.forEach(([mercado, l]) => l.forEach(([c, n]) => nome.set(c, `${mercado} · ${n}`)));
+      const meus = [...new Set((proprios || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean))];
+      return meus.map((c) => [c, nome.get(c) || 'Já usaste'])
+        .concat([...nome].filter(([c]) => !meus.includes(c)));
+    },
 
     /* --- Estados ----------------------------------------------------------- */
     novo(o) {
       const e = {
-        aba: 'operacao', modo: 'basico', fechada: false,
+        aba: 'operacao', modo: 'basico', fechada: false, planeada: false,
         data: u.hoje(), hora: agora(), janela: '', janelaManual: false, conta: '',
         ativo: '', direcao: 'Compra', contratos: '1', modelo: '', condicao: '',
         entrada: '', stop: '', alvo: '', risco: '',
@@ -45,9 +93,9 @@
      * fecho, que é a única coisa que lhe falta.
      */
     deOperacao(t, o) {
-      const r = t.r || 0;
+      const r = t.r || 0, plano = !!(t.aberta && t.planeada);
       return this.novo(Object.assign({
-        fechada: true, data: t.data || u.hoje(), hora: t.hora || '', janela: t.janela || '', janelaManual: true, conta: t.contaId || '',
+        fechada: !plano, planeada: plano, data: t.data || u.hoje(), hora: t.hora || '', janela: t.janela || '', janelaManual: true, conta: t.contaId || '',
         ativo: t.ativo || '', direcao: t.direcao || 'Compra', contratos: t.contratos == null ? '1' : String(t.contratos),
         modelo: t.modelo || '', condicao: t.condicao || '',
         entrada: dec(t.precoEntrada), stop: dec(t.precoStop), alvo: dec(t.precoAlvo), risco: dec(t.riscoPct),
@@ -114,7 +162,7 @@
         return e.dComo ? null : { campo: 'dComo', texto: 'Diz como foi o dia.' };
       }
       if (!e.ativo.trim()) return { campo: 'ativo', texto: 'Indica o ativo.' };
-      if (!e.fechada && num(e.entrada) == null) return { campo: 'entrada', texto: 'Indica o preço de entrada. Sem ele a operação aberta não diz nada.' };
+      if (!e.fechada && !e.planeada && num(e.entrada) == null) return { campo: 'entrada', texto: 'Indica o preço de entrada. Sem ele a operação aberta não diz nada.' };
       if (e.fechada && this.rAssinado(e) == null) {
         return num(e.saida) != null && num(e.stop) == null
           ? { campo: 'r', texto: 'Sem stop não há como calcular o R. Preenche o stop ou escreve o tamanho em R.' }
@@ -124,7 +172,9 @@
     },
 
     /**
-     * A operação pronta a guardar. `base` é a que se corrige: mantém o que a
+     * A operação pronta a guardar. A que está a ser planeada guarda-se como
+     * aberta e marcada `planeada`: fica fora das contas como as abertas e,
+     * quando a pessoa entra, passa a "Já entrei" ou "Já fechou". `base` é a que se corrige: mantém o que a
      * janela não mostra, como a origem (importada, ligação MT5) e a posição
      * da conta a que está ligada.
      */
@@ -135,7 +185,7 @@
         ativo: e.ativo.trim().toUpperCase(), direcao: e.direcao, modelo: e.modelo, janela: e.janela, condicao: e.condicao,
         contratos: num(e.contratos) || 1, precoEntrada: p.entrada, precoStop: p.stop, precoAlvo: p.alvo, riscoPct: p.risco,
         checklist: e.checks.slice(), confianca: e.confianca === '' ? null : +e.confianca, emocao: e.emocao, motivo: e.motivo.trim(),
-        aberta: !f, precoSaida: f ? p.saida : null, usd: f ? p.usd : null, r: f ? this.rAssinado(e) : null,
+        aberta: !f, planeada: !f && !!e.planeada, precoSaida: f ? p.saida : null, usd: f ? p.usd : null, r: f ? this.rAssinado(e) : null,
         tempo: f && e.tempo !== '' ? num(e.tempo) : null, plano: f ? e.plano : '', emocaoSaida: f ? e.emocaoSaida : '', licao: f ? e.licao.trim() : '',
         /* Registada de uma assentada, nasceu com o resultado à vista. Não se
            proíbe (há quem registe a semana ao sábado) mas fica marcado,

@@ -45,8 +45,7 @@
   /* --- Os cartões ---------------------------------------------------------- */
   function cartoesOperacao(edicao) {
     const modelos = st.nomesModelos(), contas = KA.contasTrading.lista();
-    const fecho = cartao(edicao && !edicao.aberta ? 'O resultado' : 'Como está a operação', `
-      ${escolha('fechada', 'Estado da operação', [['', 'Ainda está aberta'], ['1', 'Já fechou']], 'seg cheio')}
+    const fecho = cartao('O resultado', `
       <div class="rg-fecho" data-fecho><div>
         <div class="two">${numero('saida', 'Preço de saída', '17281,50')}${numero('usd', 'Resultado em USD', 'opcional')}</div>
         <div class="two rg-res">
@@ -65,9 +64,13 @@
 
     const resto = [
       cartao('A operação', `
+        <div class="fgroup rg-ponto"><span class="flabel">Em que ponto estás</span>
+          ${escolha('fechada', 'Em que ponto estás', [['p', 'A planear'], ['', 'Já entrei'], ['1', 'Já fechou']], 'seg cheio')}
+          <p class="small" data-estado-nota></p></div>
         <div class="rg-linha">
-          ${campo('ativo', 'Ativo', 'list="rgAtivos" placeholder="MNQ" autocapitalize="characters"')}
-          <datalist id="rgAtivos">${st.codigosAtivos().map((a) => `<option value="${u.esc(a)}">`).join('')}</datalist>
+          ${campo('ativo', 'Ativo', 'list="rgAtivos" placeholder="Escreve ou escolhe" autocapitalize="characters"')}
+          <datalist id="rgAtivos">${rg.sugestoesAtivos(st.codigosAtivos()).map(([a, d]) =>
+            `<option value="${u.esc(a)}"${d ? ` label="${u.esc(d)}"` : ''}>`).join('')}</datalist>
           ${campo('data', 'Data', 'type="date"')}${campo('hora', 'Hora', 'type="time"')}
         </div>
         ${escolha('direcao', 'Direção', [['Compra', '<i aria-hidden="true">↑</i>Compra'], ['Venda', '<i aria-hidden="true">↓</i>Venda']], 'seg cheio rg-sentido')}
@@ -93,7 +96,7 @@
           ${texto('motivo', 'Porque entras', 'Uma frase. Exemplo: varrimento da liquidez de venda e confirmação no 1m.')}</div>`)
     ];
     /* À operação que está por fechar só falta o fecho: vem primeiro. */
-    return edicao && edicao.aberta ? [fecho, ...resto] : [...resto, fecho];
+    return edicao && edicao.aberta && !edicao.planeada ? [fecho, ...resto] : [...resto, fecho];
   }
 
   const cartoesDia = () => [
@@ -157,7 +160,7 @@
     const base = () => (edicao ? rg.deOperacao(edicao) : dia ? rg.deDia(dia) : rg.novo({ conta: KA.contasTrading.ultima() }));
     const rascunho = rg.rascunhos.ler(id);
     let e = rascunho ? rg.novo(rascunho.estado) : base();
-    let fase = edicao && edicao.aberta ? 'Saída' : KA.FASES[0][0], aCarregar = 0, folha = null;
+    let fase = edicao && edicao.aberta && !edicao.planeada ? 'Saída' : KA.FASES[0][0], aCarregar = 0, folha = null;
     /* `mudou`: há rascunho por guardar. `rever`: a página de trás ficou desatualizada. */
     let mudou = !!rascunho, rever = false;
     if (o.aba) e.aba = o.aba;
@@ -168,7 +171,7 @@
     const imagens = () => (e.aba === 'dia' ? e.dImagens : e.fases[fase]);
 
     /* --- Pintar: do estado para o ecrã --- */
-    const valor = (c) => (c === 'fase' ? fase : c === 'fechada' ? (e.fechada ? '1' : '') : e[c]);
+    const valor = (c) => (c === 'fase' ? fase : c === 'fechada' ? (e.planeada ? 'p' : e.fechada ? '1' : '') : e[c]);
     const pintarEscolha = (c) => $$(`button[data-c="${c}"]`).forEach((b) => {
       const v = valor(c), on = Array.isArray(v) ? v.includes(b.dataset.v) : v === b.dataset.v;
       b.classList.toggle('on', on);
@@ -215,8 +218,14 @@
     };
     const pintarFecho = () => {
       pintarEscolha('fechada');
-      $('[data-fecho]').classList.toggle('aberto', e.fechada);
+      const f = $('[data-fecho]');
+      /* O cartão do resultado só existe para a operação que já fechou. */
+      f.closest('.rg-cartao').hidden = !e.fechada;
+      requestAnimationFrame(() => f.classList.toggle('aberto', e.fechada));
       $('[data-fecho] > div').inert = !e.fechada;
+      $('[data-estado-nota]').textContent = e.planeada
+        ? 'Escreve o plano antes de entrar: ativo, direção, entrada, stop e alvo. Fica no journal como planeada e não conta para as estatísticas. Quando entrares, abre-a e marca "Já entrei".'
+        : '';
     };
     const pintarConfianca = () => { $('[data-conf]').textContent = e.confianca ? `${e.confianca} em 10` : 'por dizer'; };
     const pintarImagens = () => {
@@ -234,13 +243,15 @@
     const pintarMotivos = () => { $('.rg-motivos').hidden = e.dComo === 'folga'; };
     const pintarPe = () => {
       $('[data-guardar]').textContent = e.aba === 'dia' ? 'Guardar o dia'
-        : edicao && (!edicao.aberta || !e.fechada) ? 'Guardar alterações'
-          : e.fechada ? (edicao ? 'Fechar operação' : 'Guardar operação') : 'Guardar entrada';
+        : e.planeada ? (edicao ? 'Guardar alterações' : 'Guardar plano')
+          : edicao && edicao.planeada ? (e.fechada ? 'Guardar operação' : 'Guardar entrada')
+          : edicao && (!edicao.aberta || !e.fechada) ? 'Guardar alterações'
+            : e.fechada ? (edicao ? 'Fechar operação' : 'Guardar operação') : 'Guardar entrada';
       $('[data-sair-registo]').textContent = mudou ? 'Continuar depois' : 'Cancelar';
       $('[data-estado]').textContent = mudou ? 'Rascunho guardado neste aparelho' : '';
       const hist = $('[data-importar-hist]');
       if (hist) hist.hidden = e.aba === 'dia';
-      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.aberta ? 'Fechar operação' : 'Corrigir operação') : 'Registar operação';
+      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.planeada ? 'Operação planeada' : edicao.aberta ? 'Fechar operação' : 'Corrigir operação') : 'Registar operação';
       folha.setAttribute('aria-label', $('.shead h3').textContent);
     };
     const pintarAbas = () => {
@@ -303,7 +314,7 @@
       const c = b.dataset.c, v = b.dataset.v;
       if (c === 'fase') { fase = v; pintarImagens(); KA.movimento.trocar($('[data-thumbs]')); return; }
       if (c === 'dMotivos') e.dMotivos = e.dMotivos.includes(v) ? e.dMotivos.filter((x) => x !== v) : e.dMotivos.concat(v);
-      else if (c === 'fechada') e.fechada = v === '1';
+      else if (c === 'fechada') { e.fechada = v === '1'; e.planeada = v === 'p'; }
       /* Quem não sabe o que sentiu não é obrigado a inventar: tocar outra vez desmarca. */
       else if (/^(emocao|emocaoSaida|dEmocao)$/.test(c)) e[c] = e[c] === v ? '' : v;
       else e[c] = v;
@@ -357,6 +368,7 @@
       const mal = rg.validar(e);
       if (mal) return falhar(mal);
       const aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação corrigida.'
+        : e.planeada ? 'Plano guardado. Quando entrares, abre-o no journal e marca "Já entrei".'
         : e.fechada ? 'Operação guardada.' : 'Entrada guardada. Fecha-a no journal quando a operação acabar.';
       if (e.aba === 'dia') {
         if (dia && dia.id !== e.dData) KA.dia.apagarSemOperar(dia.id);

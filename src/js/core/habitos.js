@@ -79,7 +79,8 @@
   const chave = (id) => 'pausa:' + (id || 'eu');
 
   /** Operações registadas num dia (as abertas contam: já foram entradas). */
-  const doDia = (lista, data) => (lista || []).filter((t) => t.data === data).length;
+  // Um plano em que ainda não se entrou não conta para o máximo do dia.
+  const doDia = (lista, data) => (lista || []).filter((t) => t.data === data && !t.planeada).length;
 
   /**
    * O estado da pausa para registar mais uma operação hoje.

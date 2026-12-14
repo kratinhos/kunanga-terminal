@@ -56,7 +56,7 @@
         ? `<br><span class="small">${u.esc(KA.contasTrading.nome(t.contaId))}</span>` : ''}</td>
       <td><span class="tag ${t.direcao === 'Compra' ? 'g' : 'r'}">${u.esc(t.direcao)}</span></td>
       <td>${t.aberta
-            ? `<button class="btn sm pri" data-fechar-op="${t.id}">Fechar</button>`
+            ? `<button class="btn sm pri" data-fechar-op="${t.id}">${t.planeada ? 'Abrir' : 'Fechar'}</button>`
             : `${ui.etiquetaR(t.r || 0)}${t.usd ? ` <span class="small num">${u.usd(t.usd)}</span>` : ''}`}</td>
       <td>${u.esc(t.modelo || '—')}</td>
       <td>${t.janela ? `<span class="small">${u.esc(t.janela)}</span>` : '—'}</td>
@@ -64,7 +64,7 @@
             ? `<span class="tag ${disc === checks().length ? 'g' : disc >= checks().length - 1 ? '' : 'r'}">${disc}/${checks().length}</span>`
             : '<span class="small">—</span>'}${t.plano && t.plano !== 'seguido'
               ? ` <span class="tag r">${t.plano === 'parcial' ? 'parcial' : 'desvio'}</span>` : ''}${
-              t.aberta ? ' <span class="tag w">por fechar</span>' : ''}${KA.contaUi.selo(t)}</td>
+              t.aberta ? ` <span class="tag w">${t.planeada ? 'planeada' : 'por fechar'}</span>` : ''}${KA.contaUi.selo(t)}</td>
       <td>${imgs ? `<span class="tag b">${u.icon('image', 12)} ${imgs}</span>` : '<span class="small">—</span>'}</td>
     </tr>`;
   }
@@ -296,7 +296,7 @@
         sub: `${u.dataLonga(t.data)}${t.hora ? ' · ' + t.hora : ''}${t.janela ? ' · ' + t.janela : ''}`,
         corpo: `
           <div class="dl mb-3">
-            <div><dt>Resultado</dt><dd>${t.aberta ? '<span class="tag w">por fechar</span>' : ui.etiquetaR(t.r || 0)}${t.usd ? ` <span class="num small">${u.usd(t.usd)}</span>` : ''}</dd></div>
+            <div><dt>Resultado</dt><dd>${t.aberta ? `<span class="tag w">${t.planeada ? 'planeada, ainda sem entrada' : 'por fechar'}</span>` : ui.etiquetaR(t.r || 0)}${t.usd ? ` <span class="num small">${u.usd(t.usd)}</span>` : ''}</dd></div>
             <div><dt>Modelo</dt><dd>${u.esc(t.modelo || '—')}</dd></div>
             ${t.precoAlvo != null ? `<div><dt>Alvo</dt><dd class="num">${u.esc(String(t.precoAlvo))}${t.precoEntrada != null && t.precoStop != null && t.precoEntrada !== t.precoStop
               ? ` · ${u.R(Math.abs((t.precoAlvo - t.precoEntrada) / (t.precoEntrada - t.precoStop)))} planeado` : ''}</dd></div>` : ''}
@@ -334,7 +334,7 @@
             <span class="flabel">Registo visual</span>
             ${galeria}
           </div>`,
-        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.aberta ? 'Fechar operação' : 'Corrigir'}</button>` : ''}
+        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.planeada ? 'Atualizar o plano' : t.aberta ? 'Fechar operação' : 'Corrigir'}</button>` : ''}
                  <button class="btn ghost" data-fechar>${t.aberta ? 'Voltar' : 'Fechar'}</button>
                  ${meu ? `<button class="btn danger push" data-apagar>${u.icon('trash')}Apagar operação</button>` : ''}`,
         aoMontar: (m) => {

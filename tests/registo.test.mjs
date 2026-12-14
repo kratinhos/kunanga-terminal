@@ -5,7 +5,7 @@ import { carregar, NUCLEO } from './carregar.mjs';
 
 const simples = (o) => JSON.parse(JSON.stringify(o));
 function novo() {
-  const KA = carregar([...NUCLEO, 'js/core/dia.js', 'js/core/registo.js']);
+  const KA = carregar([...NUCLEO, 'js/core/dia.js', 'js/core/registo.js', 'js/core/habitos.js']);
   KA.state.root = { versao: 1, mentor: { nome: 'M' }, sessao: {}, alunos: [], pacotes: [], aulas: [] };
   const eu = KA.ALUNO_VAZIO('Teste');
   KA.state.root.alunos.push(eu);
@@ -135,4 +135,40 @@ test('um dia sem operar junta-se ao plano desse dia e sai se afinal houve opera�
   assert.equal(KA.dia.semOperar().length, 0);
   const junto = KA.sync.juntarPorId(eu.diario, [{ id: '2026-12-03', semOperar: { como: 'perdido' } }]);
   assert.equal(junto[0].semOperar, null, 'o outro aparelho não o volta a trazer');
+});
+
+test('a operação planeada guarda-se sem entrada, fica fora das contas e passa a aberta quando se entra', () => {
+  const { rg, KA } = novo();
+  const e = rg.novo({ ativo: 'eurusd', planeada: true, direcao: 'Venda', stop: '1,0850', alvo: '1,0790' });
+  assert.equal(rg.validar(e), null, 'o plano não precisa do preço de entrada');
+  const t = rg.operacao(e);
+  assert.equal(t.aberta, true);
+  assert.equal(t.planeada, true);
+  assert.equal(t.r, null);
+  // Ao reabrir, mostra "A planear" e não o fecho.
+  const de = rg.deOperacao(Object.assign({ id: 'p1' }, simples(t)));
+  assert.equal(de.planeada, true);
+  assert.equal(de.fechada, false);
+  // "Já entrei": deixa de ser plano e passa a pedir a entrada.
+  Object.assign(de, { planeada: false });
+  assert.equal(rg.validar(de).campo, 'entrada');
+  de.entrada = '1,0820';
+  const entrou = rg.operacao(de, t);
+  assert.equal(entrou.aberta, true);
+  assert.equal(entrou.planeada, false);
+  // Um plano não conta para o máximo de operações do dia.
+  KA.state.db.metas = { maxDia: 1 };
+  KA.state.db.trades = [Object.assign({ id: 'p2', data: KA.u.hoje() }, simples(t))];
+  assert.equal(KA.habitos.pausa(KA.state.db).livre, true);
+});
+
+test('a lista de ativos põe primeiro os da pessoa e traz os mercados todos', () => {
+  const { rg } = novo();
+  const l = simples(rg.sugestoesAtivos(['mnq', 'NASDAQ', 'MNQ']));
+  assert.deepEqual(l[0], ['MNQ', 'Futuro · Micro E-mini Nasdaq 100']);
+  assert.deepEqual(l[1], ['NASDAQ', 'Já usaste']);
+  assert.equal(l.filter(([c]) => c === 'MNQ').length, 1, 'sem repetidos');
+  const mercados = new Set(l.slice(2).map(([, d]) => d.split(' · ')[0]));
+  ['Forex', 'Índice', 'Futuro', 'Matéria-prima', 'Ação', 'Cripto', 'Sintético (Deriv)'].forEach((m) => assert.ok(mercados.has(m), m));
+  assert.ok(l.some(([c]) => c === 'XAUUSD'));
 });
