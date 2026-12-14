@@ -130,7 +130,7 @@ function pagina({ rota, titulo, desc, corpo, migalhas }) {
 <body>
 <header class="topo"><div class="wrap">
   <a class="marca" href="/conhecer/"><img src="/conhecer/img/logo.png" alt="" width="28" height="28">Kunanga Terminal</a>
-  <nav><a href="/guias/"${rota ? '' : ' aria-current="page"'}>Guias</a><a href="/#registo">Criar conta</a><a href="/#entrar">Entrar</a></nav>
+  <nav><a href="/guias/"${rota ? '' : ' aria-current="page"'}>Guias</a><a href="/dicionario/">Dicionário</a><a href="/#registo">Criar conta</a><a href="/#entrar">Entrar</a></nav>
 </div></header>
 
 <main><div class="wrap">
@@ -139,7 +139,7 @@ ${corpo}
 
 <footer><div class="wrap">
   <span>Kunanga Terminal · uma ferramenta da Kunanga Academy</span>
-  <a href="/guias/">Guias</a><a href="/termos/">Termos de Uso</a><a href="/privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
+  <a href="/guias/">Guias</a><a href="/dicionario/">Dicionário</a><a href="/como-trabalhamos/">Como trabalhamos</a><a href="/termos/">Termos de Uso</a><a href="/privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
 </div></footer>
 </body>
 </html>

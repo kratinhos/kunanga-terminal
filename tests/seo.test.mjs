@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PAGINAS as CONTEUDO } from '../conteudo/gerar.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ler = (f) => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const SITE = 'https://terminal.kunangacourse.com';
 const PAGINAS = { '/conhecer/': 'conhecer/index.html', '/termos/': 'termos/index.html', '/privacidade/': 'privacidade/index.html',
-  ...Object.fromEntries(['', 'mt5/', 'mt4/', 'ctrader/', 'ninjatrader/', 'importar-historico/'].map((g) => [`/guias/${g}`, `guias/${g}index.html`])) };
+  ...Object.fromEntries(['', 'mt5/', 'mt4/', 'ctrader/', 'ninjatrader/', 'importar-historico/'].map((g) => [`/guias/${g}`, `guias/${g}index.html`])),
+  ...Object.fromEntries(Object.keys(CONTEUDO).map((r) => [r, `${r.slice(1)}index.html`])) };
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 test('cada página pública tem título, descrição curta e endereço canónico próprio', () => {

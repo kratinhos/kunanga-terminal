@@ -51,7 +51,7 @@ test('a aplicação instalada, sem internet ou aberta de um ficheiro fica no ter
 });
 
 test('os botões Entrar das páginas públicas vão para o formulário, não para a raiz', () => {
-  for (const f of ['conhecer/index.html', '404.html', 'termos/index.html', 'privacidade/index.html', 'guias/index.html', 'guias/mt5/index.html']) {
+  for (const f of ['conhecer/index.html', '404.html', 'termos/index.html', 'privacidade/index.html', 'guias/index.html', 'guias/mt5/index.html', 'dicionario/index.html', 'dicionario/sqn/index.html', 'como-trabalhamos/index.html']) {
     const t = fs.readFileSync(path.join(RAIZ, f), 'utf8');
     assert.ok(!/href="(\/|\.\.\/)"/.test(t), f);
     assert.match(t, /href="(\/|\.\.\/)#entrar"/, f);

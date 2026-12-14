@@ -63,3 +63,12 @@ a:focus-visible { outline: 2px solid var(--brand-lt); outline-offset: 3px; borde
 .ilu-sobe { fill: var(--win); }
 .ilu-desce { fill: var(--loss); }
 .ilu-veu { fill: var(--scrim); }
+
+/* Dicionário e páginas editoriais (conteudo/gerar.mjs). */
+.c-rotulos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; font-size: 14px; }
+.c-rotulos span { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--mute); }
+.c-rotulos .c-tipo { border-color: var(--brand-line); color: var(--brand-lt); }
+.c-formula { padding: 14px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font-weight: 600; line-height: 1.6; }
+.c-aviso { margin-top: 40px; padding: 18px 22px; border-radius: 14px; border: 1px solid var(--line); color: var(--mute); font-size: 15px; }
+.c-aviso p { margin: 0; max-width: 70ch; } .c-aviso p + p { margin-top: 8px; }
+.c-aviso b { color: var(--ink); }
