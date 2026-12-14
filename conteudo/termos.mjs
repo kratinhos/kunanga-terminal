@@ -9,7 +9,7 @@ export const TERMOS = [
   {
     slug: 'trading-journal', nome: 'Trading journal (diário de trading)', cat: 'Resultados do journal',
     titulo: 'Trading journal: o que é e o que registar · Kunanga',
-    def: 'O registo de cada operação de um trader: a entrada, a saída, o stop, o lote, o resultado e a razão por que entrou. É a base de todos os números deste dicionário.',
+    def: 'O registo de cada operação de um trader: a entrada, a saída, o stop, o lote, o resultado e a razão por que entrou. No Brasil diz-se também diário de trade ou diário de operações.',
     explicacao: [
       'A plataforma da corretora guarda o histórico, mas não sabe porque entraste, que modelo seguiste, se cumpriste a checklist ou como estavas. O journal junta isso ao resultado. Com dezenas de operações registadas, deixa de ser uma opinião saber que hora, que ativo ou que hábito te dá ou te tira dinheiro.',
       'O mínimo que vale a pena registar: data e hora, ativo, direção, entrada, stop inicial, saída, lote e resultado. A seguir: o modelo ou setup, se cumpriste o plano, uma imagem do gráfico e uma nota curta. Com o stop inicial calcula-se o resultado em R, que deixa comparar operações de tamanhos diferentes.',

@@ -113,6 +113,8 @@ function pagina({ rota, titulo, desc, corpo, migalhas }) {
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Kunanga Terminal">
 <meta property="og:locale" content="pt_AO">
+<meta property="og:locale:alternate" content="pt_PT">
+<meta property="og:locale:alternate" content="pt_BR">
 <meta property="og:title" content="${esc(titulo)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
