@@ -101,8 +101,8 @@
       ${R(14, 76, 452, 26, 'ilu-fundo', 4)}${T(26, 93, 'Variável', 'ilu-fraco', 10)}${T(240, 93, 'Valor', 'ilu-fraco', 10)}
       ${R(14, 106, 452, 30, 'ilu-realce', 4)}${T(26, 125, rotulo, 'ilu-forte', 11)}
       ${R(232, 111, 224, 20, 'ilu-campo', 3)}${T(240, 125, 'kt_3f9a…  (cola aqui o teu código)', 'ilu-marca-txt', 10)}${marca(460, 121, '1')}
-      ${R(14, 140, 452, 30, 'ilu-fundo', 4)}${T(26, 159, prog === 'cTrader' ? 'Na primeira vez, enviar os últimos N dias' : 'DiasHistorico', 'ilu-txt', 11)}${T(240, 159, '30', 'ilu-txt', 11)}
-      ${prog === 'cTrader' ? '' : `${caixa(26, 186, 'Permitir negociação algorítmica (separador Comum)', true)}`}
+      ${R(14, 140, 452, 30, 'ilu-fundo', 4)}${T(26, 159, 'DiasHistorico', 'ilu-txt', 11)}${T(240, 159, '30', 'ilu-txt', 11)}
+      ${caixa(26, 186, 'Permitir negociação algorítmica (separador Comum)', true)}
       ${botao(300, 226, 80, 'OK', true, 26)}${botao(388, 226, 80, 'Cancelar', false, 26)}${cursor(345, 240)}${marca(290, 239, '2')}`),
 
     ativar: (botaoNome, prog, conta) => janela(prog, `
@@ -114,28 +114,43 @@
       ${T(30, 102, `Kunanga Terminal · conta ${conta} 12345678`, 'ilu-forte', 10)}${T(30, 118, 'ligado · 14:32 · 12 operação(ões) enviadas', 'ilu-bom', 10)}
       ${marca(275, 106, '2')}`),
 
-    ctraderNovo: () => janela('cTrader · Algo', `
-      ${R(12, 40, 150, 218, 'ilu-fundo', 6)}
-      ${['Trade', 'Copy', 'Algo', 'Analyze'].map((a, i) => `${R(20, 50 + i * 30, 134, 24, i === 2 ? 'ilu-marca' : 'ilu-caixa', 5)}${T(30, 66 + i * 30, a, i === 2 ? 'ilu-branco' : 'ilu-txt', 11)}`).join('')}
-      ${marca(150, 122, '1')}
-      ${R(172, 40, 296, 218, 'ilu-fundo', 6)}
-      ${T(184, 60, 'cBots', 'ilu-forte', 12, 'font-weight="700"')}${botao(394, 46, 64, '+ Novo', true)}${cursor(430, 62)}${marca(400, 92, '2')}
-      ${T(184, 112, 'Nome: KunangaTerminal', 'ilu-txt', 11)}
-      ${[0, 1, 2, 3, 4, 5].map((i) => R(184, 126 + i * 15, 80 + (i * 61) % 180, 7, 'ilu-codigo', 3)).join('')}
-      ${T(184, 230, 'Apaga o código que vem por defeito e cola o do ficheiro', 'ilu-fraco', 10)}`),
+    ctraderNovo: () => janela('cTrader · Algo · cBots', `
+      ${R(12, 40, 110, 218, 'ilu-fundo', 6)}
+      ${['Trade', 'Copy', 'Algo', 'Analyze'].map((a, i) => `${R(20, 50 + i * 30, 94, 24, i === 2 ? 'ilu-marca' : 'ilu-caixa', 5)}${T(30, 66 + i * 30, a, i === 2 ? 'ilu-branco' : 'ilu-txt', 11)}`).join('')}
+      ${marca(122, 122, '1')}
+      ${R(132, 40, 336, 218, 'ilu-fundo', 6)}
+      ${T(144, 60, 'cBots', 'ilu-forte', 12, 'font-weight="700"')}${botao(398, 46, 60, 'New', true)}${marca(388, 58, '2')}
+      ${R(146, 80, 312, 170, 'ilu-janela', 8)}
+      ${T(158, 102, 'Nome', 'ilu-fraco', 10)}${R(236, 90, 210, 18, 'ilu-campo', 3)}${T(244, 103, 'KunangaTerminal', 'ilu-forte', 10)}
+      ${T(158, 132, 'Linguagem', 'ilu-fraco', 10)}${botao(236, 120, 60, 'C#', true, 20)}${botao(302, 120, 70, 'Python', false, 20)}${marca(392, 130, '3')}
+      ${T(158, 162, 'Como criar', 'ilu-fraco', 10)}${botao(236, 150, 100, 'From scratch', true, 20)}${botao(342, 150, 104, 'Using a template', false, 20)}
+      ${botao(362, 214, 84, 'Create', true, 26)}${cursor(404, 228)}${marca(344, 227, '4')}`),
 
     ctraderBuild: () => janela('cTrader · Algo · KunangaTerminal', `
-      ${R(12, 40, 456, 30, 'ilu-fundo', 5)}${botao(20, 43, 80, 'Build', true)}${cursor(70, 60)}${marca(118, 56, '1')}
+      ${R(12, 40, 456, 30, 'ilu-fundo', 5)}${botao(20, 43, 70, 'Save', false)}${botao(96, 43, 80, 'Build', true)}${cursor(146, 60)}${marca(194, 56, '2')}
       ${R(12, 78, 456, 130, 'ilu-fundo', 5)}
-      ${[0, 1, 2, 3, 4, 5, 6].map((i) => R(24, 92 + i * 15, 70 + (i * 71) % 260, 7, 'ilu-codigo', 3)).join('')}
-      ${R(12, 214, 456, 44, 'ilu-fundo', 5)}${T(24, 241, 'Build succeeded', 'ilu-bom', 12, 'font-weight="700"')}${marca(140, 236, '2')}`),
+      ${T(24, 96, 'Ctrl+A, apagar, Ctrl+V: o código do ficheiro', 'ilu-fraco', 10)}${marca(440, 92, '1')}
+      ${[0, 1, 2, 3, 4, 5].map((i) => R(24, 108 + i * 15, 70 + (i * 71) % 260, 7, 'ilu-codigo', 3)).join('')}
+      ${R(12, 214, 456, 44, 'ilu-fundo', 5)}${T(24, 231, 'Build result', 'ilu-fraco', 10)}${T(24, 249, 'Build succeeded', 'ilu-bom', 12, 'font-weight="700"')}${marca(150, 244, '3')}`),
+
+    ctraderInstancia: () => janela('cTrader · Algo · cBots', `
+      ${R(12, 40, 172, 218, 'ilu-fundo', 6)}
+      ${T(22, 60, 'cBots', 'ilu-forte', 11, 'font-weight="700"')}
+      ${R(20, 70, 156, 24, 'ilu-realce', 4)}${T(28, 86, 'KunangaTerminal', 'ilu-forte', 10)}
+      ${botao(28, 102, 116, 'Add instance', true, 22)}${cursor(100, 116)}${marca(160, 113, '1')}
+      ${R(28, 134, 148, 22, 'ilu-caixa', 4)}${T(36, 149, 'EURUSD · h1 · local', 'ilu-txt', 10)}
+      ${R(192, 40, 276, 218, 'ilu-fundo', 6)}${T(204, 60, 'Parameters', 'ilu-forte', 11, 'font-weight="700"')}
+      ${T(204, 86, 'Código de ligação', 'ilu-forte', 10)}
+      ${R(204, 92, 252, 22, 'ilu-campo', 3)}${T(212, 107, 'kt_3f9a…  (cola aqui o teu código)', 'ilu-marca-txt', 10)}${marca(446, 103, '2')}
+      ${T(204, 138, 'Na primeira vez, enviar os últimos N dias', 'ilu-txt', 10)}
+      ${R(204, 144, 60, 22, 'ilu-campo', 3)}${T(212, 159, '30', 'ilu-txt', 10)}`),
 
     ctraderAcesso: () => janela('cTrader', `
       ${grafico(12, 40, 456, 218)}
       <rect x="0" y="0" width="480" height="270" rx="10" class="ilu-veu"/>
       ${R(90, 70, 300, 140, 'ilu-janela', 8)}
-      ${T(110, 98, 'KunangaTerminal pede acesso', 'ilu-forte', 12, 'font-weight="700"')}
-      ${T(110, 122, 'Full Access: precisa da internet para', 'ilu-txt', 11)}${T(110, 138, 'enviar as posições ao terminal.', 'ilu-txt', 11)}
+      ${T(110, 98, 'KunangaTerminal pede acesso total', 'ilu-forte', 12, 'font-weight="700"')}
+      ${T(110, 122, 'Full Access: usa a internet para', 'ilu-txt', 11)}${T(110, 138, 'enviar as posições ao terminal.', 'ilu-txt', 11)}
       ${botao(200, 168, 84, 'Permitir', true, 26)}${botao(292, 168, 84, 'Recusar', false, 26)}${cursor(246, 182)}${marca(180, 181, '!')}`),
 
     ninjaPasta: () => janela('Documentos · NinjaTrader 8', `
@@ -205,18 +220,19 @@
       ]
     },
     cTrader: {
-      nome: 'cTrader', robo: 'o cBot', ficheiro: 'ctrader/KunangaTerminal.cs', descarregar: 'Descarregar o cBot para cTrader',
+      nome: 'cTrader', robo: 'o cBot', ficheiro: 'ctrader/KunangaTerminal.cs', descarregar: 'Descarregar o cBot (KunangaTerminal.cs)',
+      nota: 'O cBot está escrito em C#, uma das duas linguagens do cTrader (a outra é Python). Não precisas de instalar nada nem de saber programar: crias um cBot vazio em C#, colas o código e compilas. Faz-se no cTrader para Windows ou Mac; o cTrader Web e a app do telemóvel não criam cBots.',
       passos: () => [
-        { titulo: 'Cria um cBot novo', ilu: ILU.ctraderNovo(),
-          texto: 'Descarrega o ficheiro e abre-o no Bloco de Notas: seleciona tudo e copia. No cTrader, vai a <b>Algo → cBots → Novo</b> e chama-lhe <b>KunangaTerminal</b>. Apaga o código que vem por defeito e cola o que copiaste.', baixar: true },
-        { titulo: 'Compila com Build', ilu: ILU.ctraderBuild(),
-          texto: 'Carrega em <b>Build</b>. Em baixo deve aparecer <b>Build succeeded</b>. Se aparecer um erro, manda-o ao teu mentor.' },
-        { titulo: 'Adiciona uma instância e cola o código', ilu: ILU.entradas('KunangaTerminal', 'Código de ligação', 'cTrader'),
-          texto: 'Em <b>KunangaTerminal</b>, carrega em <b>Adicionar instância</b> e escolhe qualquer símbolo. Nos parâmetros, cola o teu código em <b>Código de ligação</b>.' },
-        { titulo: 'Carrega em Start e permite o acesso', ilu: ILU.ctraderAcesso(),
-          texto: 'Carrega em <b>Start</b>. O cTrader pede acesso à internet (Full Access): <b>permite</b>. É só por aí que as posições seguem para o terminal; o cBot não abre nem fecha operações.' },
-        { titulo: 'Confirma no gráfico', ilu: ILU.ativar('Start', 'cTrader', 'cTrader'),
-          texto: 'No canto do gráfico aparece <b>ligado</b> com a hora do último envio. O cTrader tem de ficar aberto com o cBot a correr para enviar.' }
+        { titulo: 'Cria um cBot novo, em C#', ilu: ILU.ctraderNovo(),
+          texto: 'No cTrader, abre <b>Algo</b> na barra da esquerda e, no separador <b>cBots</b>, carrega em <b>New</b>. Na janela que abre: nome <b>KunangaTerminal</b>, linguagem <b>C#</b> (não escolhas Python) e <b>From scratch</b>. Carrega em <b>Create</b>. Abre-se o editor com um código de exemplo.' },
+        { titulo: 'Cola o código e compila', ilu: ILU.ctraderBuild(),
+          texto: 'Descarrega o ficheiro <code>KunangaTerminal.cs</code> e abre-o no Bloco de Notas (botão direito → <b>Abrir com</b>; no Mac, TextEdit). Copia tudo com Ctrl+A e Ctrl+C. No editor do cTrader, carrega em Ctrl+A e apaga o código de exemplo; cola com Ctrl+V. Carrega em <b>Build</b> (Ctrl+B). Em <b>Build result</b> tem de aparecer que correu bem. Se aparecer um erro, manda-o ao teu mentor.', baixar: true },
+        { titulo: 'Adiciona uma instância e cola o código de ligação', ilu: ILU.ctraderInstancia(),
+          texto: 'Por baixo do KunangaTerminal, carrega em <b>Add instance</b>. Serve qualquer símbolo e qualquer período, e a instância deve correr no computador (local), não na nuvem. Clica na instância: à direita, em <b>Parameters</b>, cola o teu código em <b>Código de ligação</b>.' },
+        { titulo: 'Carrega em Start cBot e aceita o acesso', ilu: ILU.ctraderAcesso(),
+          texto: 'Carrega em <b>Start cBot</b>. O cTrader mostra uma janela a avisar que o cBot pede acesso total (Full Access): aceita. O cBot só o usa para enviar as posições pela internet; não abre, não fecha nem altera operações.' },
+        { titulo: 'Confirma no gráfico', ilu: ILU.ativar('Start cBot', 'cTrader', 'cTrader'),
+          texto: 'No canto do gráfico aparece <b>ligado</b> com a hora do último envio. O cTrader tem de ficar aberto, com o cBot a correr, para enviar.' }
       ]
     },
     NinjaTrader: {
@@ -271,7 +287,8 @@
       <p class="small guia-outras">Operas na <b>Tradovate</b> ou no <b>TradingView</b>? Não têm ligação automática: exporta o CSV e junta-o em
         <a href="#/journal">Trading Journal</a> → Importar histórico.</p>`;
 
-      const aviso = p.aviso ? `<p class="msg mb-3" data-tom="aviso">${u.esc(p.aviso)}</p>` : '';
+      const aviso = (p.aviso ? `<p class="msg mb-3" data-tom="aviso">${u.esc(p.aviso)}</p>` : '')
+        + (p.nota ? `<p class="msg mb-3">${u.esc(p.nota)}</p>` : '');
       const passoCodigo = `<section class="panel guia-passo">
         <div class="guia-txt">
           <span class="guia-n">1</span>

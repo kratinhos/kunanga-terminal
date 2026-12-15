@@ -9,7 +9,7 @@
    mudar nada à mão. Os pedidos à base de dados (outra origem) nunca passam
    por aqui.
    ========================================================================== */
-const VERSAO = 'kunanga-499ed13e5055';
+const VERSAO = 'kunanga-edfad222039d';
 const ESSENCIAIS = ['./', './index.html', './manifest.json', './icones/icon-192.png', './icones/icon-512.png', './fontes/geist.woff2', './fontes/geist-mono.woff2'];
 
 self.addEventListener('install', (e) => {

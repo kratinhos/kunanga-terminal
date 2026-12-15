@@ -60,9 +60,10 @@ const GUIAS = {
     desc: 'Cria o cBot no cTrader, cola o teu código e as posições fechadas entram no journal. Inclui o significado de cada mensagem no gráfico.',
     h1: 'Como ligar o cTrader ao teu trading journal',
     intro: 'No cTrader a ligação faz-se com um cBot: um pequeno programa que lê o histórico da conta e envia as posições fechadas para o teu journal. Colas o código do cBot, compilas e dás-lhe o teu código de ligação.',
-    precisas: ['O cTrader instalado no computador, com o separador Algo.', 'Uma conta no Kunanga Terminal.', 'Cerca de dez minutos.'],
+    precisas: ['O cTrader para Windows ou Mac. O cTrader Web e a app do telemóvel não criam cBots.', 'Uma conta no Kunanga Terminal.', 'Cerca de dez minutos.'],
     mensagens: [ligado, internet, recusado, acesso],
     perguntas: [
+      ['O cBot é em Python?', 'Não, é em C#. Ao criar o cBot, o cTrader pergunta a linguagem: escolhe C#. Não precisas de instalar o Python nem mais nada.'],
       ['Porque é que o cTrader pede Full Access?', 'Porque o cBot precisa da internet para enviar as posições ao terminal, e no cTrader essa autorização chama-se Full Access. O cBot não abre nem fecha operações.'],
       ['Que operações entram quando ligo pela primeira vez?', 'As dos últimos 30 dias. Podes mudar esse número nos parâmetros, entre 1 e 365.'],
       ['O stop de algumas operações não aparece. Porquê?', 'O cTrader não guarda o stop inicial no histórico. O cBot só o conhece se já estava a correr quando abriste a posição.'],
@@ -165,7 +166,7 @@ function guiaPlataforma(rota, g) {
   <h1>${esc(g.h1)}</h1>
   <p class="data">Atualizado a ${ATUALIZADO.texto}</p>
   <p class="g-intro">${esc(g.intro)}</p>
-${p.aviso ? `  <p class="g-aviso">${esc(p.aviso)}</p>\n` : ''}
+${p.aviso ? `  <p class="g-aviso">${esc(p.aviso)}</p>\n` : ''}${p.nota ? `  <p>${esc(p.nota)}</p>\n` : ''}
   <h2 id="precisas">O que precisas</h2>
   <ul>${g.precisas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
 

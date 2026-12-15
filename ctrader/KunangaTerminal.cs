@@ -4,13 +4,18 @@
 // (ativo, direção, lote, preços, stop inicial e final, resultado).
 // Não abre, não fecha e não altera nenhuma operação: só lê.
 //
+// Este ficheiro é código C#. Não precisa de Python nem de mais nada
+// instalado: só do cTrader para Windows ou Mac.
+//
 // Instalação
-//  1. cTrader → Algo → cBots → Novo (+) → dá-lhe o nome KunangaTerminal,
-//     apaga o código que vem por defeito e cola este. Carrega em Build.
-//  2. Adiciona uma instância num gráfico qualquer, cola o código de
-//     ligação gerado no Kunanga Terminal e carrega em Start.
-//  3. O cTrader pede acesso à internet (Full Access): aceita. É por aí
-//     que as posições seguem para o terminal.
+//  1. cTrader → Algo → separador cBots → New. Nome: KunangaTerminal;
+//     linguagem: C# (não Python); From scratch. Carrega em Create.
+//  2. No editor, apaga o código de exemplo (Ctrl+A) e cola este.
+//     Carrega em Build (Ctrl+B).
+//  3. Add instance (local, qualquer símbolo). Em Parameters, cola o
+//     código de ligação gerado no Kunanga Terminal e carrega em Start cBot.
+//  4. O cTrader avisa que o cBot pede acesso total (Full Access): aceita.
+//     É por aí que as posições seguem para o terminal.
 //  O cTrader tem de estar aberto com o cBot a correr para enviar; o que
 //  fechar enquanto estiver desligado é enviado da próxima vez.
 //
