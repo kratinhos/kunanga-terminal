@@ -573,6 +573,19 @@ em.roda .fr.sai { transform: translateY(-.3em); }
 .nav .marca { justify-self: start; white-space: nowrap; } .nav .marca small { color: var(--mute); }
 .nav .links { align-items: center; gap: 30px; margin: 0; } .nav .links a { color: var(--ink); white-space: nowrap; } .nav .links img { width: 32px; height: 32px; margin: 0 4px; }
 .nav .acoes { justify-self: end; } .nav .btn { white-space: nowrap; }
+/* O topo sem sessão, como no Liquid: Entrar em texto simples e o convite numa
+   cápsula preta com brilho por cima. */
+.nav .acoes { align-items: center; gap: 4px; }
+.nav .btn.sec { height: 44px; padding: 0 12px; background: none; box-shadow: none; font-size: 14px; font-weight: 500; color: var(--ink); }
+.nav .btn.sec:hover { color: var(--brand); transform: none; }
+.nav .btn.pri { position: relative; overflow: hidden; height: 38px; padding: 0 18px; border: 1px solid transparent; color: #fff;
+  font-size: 14px; font-weight: 500; letter-spacing: -.01em;
+  background: linear-gradient(180deg, #3A3A3C 0%, #151516 55%, #000 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 -1px 0 rgba(0, 0, 0, .6), 0 10px 22px -12px rgba(0, 0, 0, .55); }
+.nav .btn.pri::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(150px at 50% 0%, rgba(255, 255, 255, .22), transparent 70%); }
+.nav .btn.pri:hover { background: linear-gradient(180deg, #4A4A4D 0%, #1E1E20 55%, #000 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 -1px 0 rgba(0, 0, 0, .6), 0 14px 26px -12px rgba(0, 0, 0, .6); }
 .nav.com-fundo { background: #fff; border-color: var(--line); }
 @media (max-width: 1140px) { .nav .marca small { display: none; } .nav .links { gap: 18px; font-size: 14.5px; } }
 
@@ -1314,13 +1327,18 @@ footer { border-top: 0; position: relative; }
      da nuvem (ou na demonstração) fica tudo como está. */
   (function conta() {
     var ler = function (k) { try { return JSON.parse(localStorage.getItem('kunanga:' + k) || 'null'); } catch (e) { return null; } };
-    var s = ler('sessao-nuvem');
-    if (!s || !s.refresh_token || !s.user || !s.user.id) return;
+    var s = ler('sessao-nuvem'), demo = null;
+    if (!s || !s.refresh_token || !s.user || !s.user.id) {
+      /* Sem conta na nuvem, pode estar dentro da demonstração do terminal. */
+      demo = ler('db');
+      if (!demo || !demo.sessao || !demo.sessao.papel) return;
+      s = { user: { id: '', email: '' } };
+    }
     /* Quem usa a academia deste site não tem 'nuvem' gravado: o terminal
        usa a de origem sem a guardar. Os dados da conta procuram-se então
        pela chave que termina no id do utilizador. */
     var cfg = ler('nuvem') || {}, academia = cfg.academiaId || ACADEMIA;
-    var db = ler('db:' + academia + ':' + s.user.id);
+    var db = demo || ler('db:' + academia + ':' + s.user.id);
     if (!db) {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i) || '';
@@ -1336,7 +1354,7 @@ footer { border-top: 0; position: relative; }
     if (/@alunos\.kunanga\.app$/.test(email)) email = aluno && aluno.username ? '@' + aluno.username : '';
     var nome = String((mentor ? (db.mentor || {}).nome : perfil.nome) || email.split('@')[0] || 'A minha conta').trim();
     var hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Luanda' });
-    var plano = mentor ? 'Mentor'
+    var plano = demo ? 'Demonstração' : mentor ? 'Mentor'
       : ss.bloqueado ? 'Acesso suspenso'
       : cfg.gratuitoDesde && hoje >= cfg.gratuitoDesde ? 'Grátis'
       : ss.teste && ss.teste >= hoje ? (function () { var d = Math.round((Date.parse(ss.teste) - Date.parse(hoje)) / 864e5); return d > 0 ? 'Teste · ' + d + (d === 1 ? ' dia' : ' dias') : 'Teste · último dia'; })()

@@ -124,6 +124,7 @@
         return;
       }
       this.novo = st.carregar('db');
+      if (location.hash === '#sair' && KA.Auth.papel()) { this.sair(); return; }
       if (!KA.Auth.papel()) { KA.login.mostrar(); return; }
       this.arrancar();
     },
