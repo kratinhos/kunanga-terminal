@@ -12,7 +12,9 @@
    O par faz-se pelo ticket quando a operação veio da conta (importada ou
    automática). As registadas à mão emparelham pelo ativo, pela direção e
    pela hora de entrada (até 20 minutos de diferença), escolhendo a mais
-   próxima — e cada posição só serve a uma operação.
+   próxima — e cada posição só serve a uma operação. Uma operação que ainda
+   está aberta no journal tem 12 horas de folga: muitas vezes regista-se o
+   plano antes de entrar, ou a entrada um bom bocado depois.
 
    Funções puras sobre listas: nada toca no estado nem no ecrã
    (tests/terminal.test.mjs).
@@ -21,6 +23,7 @@
   'use strict';
 
   const JANELA_MIN = 20;          // minutos de tolerância entre a hora do journal e a da conta
+  const JANELA_ABERTA_MIN = 12 * 60;   // o mesmo, para a operação que ainda está aberta no journal
   const LIMIAR_R = 0.15;          // abaixo disto, uma diferença em R é arredondamento
 
   /* --- Ativos ----------------------------------------------------------------
@@ -196,7 +199,7 @@
         let custo;
         if (t.hora) {
           const dm = Math.abs(ta - ti) / 60000;
-          if (dm > JANELA_MIN) return;
+          if (dm > (t.aberta ? JANELA_ABERTA_MIN : JANELA_MIN)) return;
           custo = dm;
         } else {
           if (local(op.abertura).data !== t.data) return;
@@ -372,9 +375,42 @@
       precoEntrada: op.precoEntrada, precoSaida: op.precoSaida, contratos: op.volume,
       precoStop: t.precoStop || op.slInicial || null, usd: op.lucro,
       r: r != null ? r : t.r, rEstimado: r == null ? t.rEstimado : false,
-      aberta: false, conta: { ticket: String(op.ticket), conta: op.conta || '' }
+      aberta: false, planeada: false, conta: { ticket: String(op.ticket), conta: op.conta || '' },
+      /* A hora certa da entrada é a da conta (o plano pode ter sido escrito antes). */
+      data: local(op.abertura).data || t.data, hora: local(op.abertura).hora || t.hora,
+      tempo: t.tempo != null ? t.tempo : Math.max(0, Math.round((Date.parse(op.fecho) - Date.parse(op.abertura)) / 60000)) || null
     });
   }
 
-  KA.conciliar = { conciliar, achados, verificadas, corrigir, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
+  /**
+   * Operações que a conta meteu no journal em duplicado: a posição entrou
+   * sozinha (com ticket, sem nada escrito pelo aluno) e a mesma operação já
+   * estava registada à mão. Devolve [{ manual, auto, op }]; quem chama junta-as.
+   */
+  function duplicadas(trades, ops) {
+    const porTicket = new Map((ops || []).map((x) => [String(x.ticket), x]));
+    const vazia = (t) => !t.modelo && !t.motivo && !t.licao && !t.emocao && !t.emocaoSaida
+      && !Object.values(t.fases || {}).some((l) => l && l.length) && !t.imagem;
+    const autos = trades.filter((t) => ticketDe(t) && porTicket.has(String(ticketDe(t))) && vazia(t));
+    const manuais = trades.filter((t) => !ticketDe(t) && !t.importada);
+    const cand = [];
+    autos.forEach((a) => {
+      const op = porTicket.get(String(ticketDe(a))), ta = Date.parse(op.abertura);
+      manuais.forEach((m) => {
+        if (m.direcao !== op.direcao || !mesmoAtivo(m.ativo, op.ativo)) return;
+        if (m.contaId && a.contaId && m.contaId !== a.contaId) return;
+        const dm = m.hora ? Math.abs(ta - instante(m)) / 60000 : (local(op.abertura).data === m.data ? JANELA_MIN : Infinity);
+        if (dm <= (m.aberta ? JANELA_ABERTA_MIN : JANELA_MIN)) cand.push({ manual: m, auto: a, op, custo: dm });
+      });
+    });
+    cand.sort((x, y) => x.custo - y.custo);
+    const usados = new Set();
+    return cand.filter((c) => {
+      if (usados.has(c.manual) || usados.has(c.auto)) return false;
+      usados.add(c.manual); usados.add(c.auto);
+      return true;
+    });
+  }
+
+  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
 })(window.KA = window.KA || {});

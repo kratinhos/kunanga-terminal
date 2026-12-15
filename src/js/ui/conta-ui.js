@@ -165,8 +165,12 @@
         await KA.conta.atualizar();
         KA.conta.associarContas();
         const novas = KA.conta.aplicarAutomatico();
-        if (novas) u.toast(`${novas} operação(ões) novas da conta ligada entraram no journal.`);
-        if (novas || KA.conta.ops().length !== antes) KA.app.render(true);
+        const { fechadas = 0, juntadas = 0 } = KA.conta.ultimas || {};
+        const partes = [novas && `${novas} operação(ões) novas da conta entraram no journal`,
+          fechadas && `${fechadas} das que registaste fecharam com os números da conta`,
+          juntadas && `${juntadas} duplicada(s) juntaram-se à que já tinhas registado`].filter(Boolean);
+        if (partes.length) u.toast(partes.join('. ') + '.');
+        if (partes.length || KA.conta.ops().length !== antes) KA.app.render(true);
       } catch (e) { /* sem rede: fica o que havia */ }
     },
 

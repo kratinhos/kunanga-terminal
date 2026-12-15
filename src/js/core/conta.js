@@ -167,14 +167,28 @@
     aplicarAutomatico() {
       if (this.modo() !== 'automatico' || !this._podeEscrever()) return 0;
       this.associarContas();
+      this.ultimas = { fechadas: 0, juntadas: 0 };
+      /* Primeiro desfazem-se os duplicados de antes: a posição que entrou sozinha
+         junta-se à operação que o aluno já tinha registado, e sai. */
+      KA.conciliar.duplicadas(st.db.trades, this.ops()).forEach(({ manual, auto, op }) => {
+        KA.conciliar.corrigir(manual, op);
+        if (!manual.contaId && auto.contaId) manual.contaId = auto.contaId;
+        st.db.trades = st.db.trades.filter((t) => t !== auto);
+        this.ultimas.juntadas++;
+      });
+      if (this.ultimas.juntadas) this._c = null;
       const c = this.conciliacao();
-      if (!c) return 0;
-      // As registadas à mão que emparelharam pela hora ficam ligadas de vez.
-      c.pares.forEach((p) => { if (!p.trade.conta) p.trade.conta = { ticket: String(p.op.ticket), conta: p.op.conta || '' }; });
+      if (!c) { if (this.ultimas.juntadas) st.guardar(); return 0; }
+      // As registadas à mão que emparelharam pela hora ficam ligadas de vez;
+      // as que ainda estavam abertas fecham com os números da conta.
+      c.pares.forEach((p) => {
+        if (p.trade.aberta) { KA.conciliar.corrigir(p.trade, p.op); p.trade.fechadaPelaConta = true; this.ultimas.fechadas++; }
+        else if (!p.trade.conta) p.trade.conta = { ticket: String(p.op.ticket), conta: p.op.conta || '' };
+      });
       const rMon = KA.conciliar.rMonetario(this.ops());
       const novas = c.soNaConta.map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { contaId: this.contaDe(op) }));
       if (novas.length) st.importarTrades(novas);
-      else if (c.pares.length) st.guardar();
+      else if (c.pares.length || this.ultimas.juntadas) st.guardar();
       this._c = null;
       return novas.length;
     },

@@ -303,3 +303,32 @@ test('o painel mostra o mesmo total que a Análise: com conta ligada, conta o qu
   assert.equal(r.rTotal, analise.reduce((s, t) => s + (t.r || 0), 0), 'o mesmo número da Análise');
   assert.notEqual(r.rTotal, 2, 'já não é o +2R que o journal dizia');
 });
+
+test('uma operação aberta no journal junta-se à posição até 12 horas depois', () => {
+  const KA = carregar(MODULOS);
+  const ops = [posicao({ ticket: 7, data: '2026-10-05', hora: '13:40' })];
+  const aberta = trade({ hora: '10:00', aberta: true, precoSaida: null, r: null, usd: null, modelo: 'Bloco' });
+  const c = KA.conciliar.conciliar([aberta], ops);
+  assert.equal(c.pares.length, 1, 'registada às 10:00, executada às 13:40');
+  assert.equal(c.soNaConta.length, 0);
+  KA.conciliar.corrigir(aberta, ops[0]);
+  assert.equal(aberta.aberta, false);
+  assert.equal(aberta.hora, '13:40', 'fica a hora real da entrada');
+  assert.equal(aberta.modelo, 'Bloco', 'o que o aluno escreveu fica');
+  assert.equal(aberta.conta.ticket, '7');
+  const fechada = trade({ hora: '10:00' });
+  assert.equal(KA.conciliar.conciliar([fechada], ops).pares.length, 0, 'fechada, continua a precisar dos 20 minutos');
+});
+
+test('a posição que entrou em duplicado junta-se à operação registada', () => {
+  const KA = carregar(MODULOS);
+  const ops = [posicao({ ticket: 9, data: '2026-10-05', hora: '11:00' })];
+  const manual = trade({ hora: '09:30', aberta: true, precoSaida: null, r: null, modelo: 'Varrimento' });
+  const auto = Object.assign(KA.conciliar.paraTrade(ops[0], null), { id: 'auto' });
+  const comNotas = Object.assign(KA.conciliar.paraTrade(ops[0], null), { id: 'auto2', licao: 'escrevi aqui' });
+  const d = KA.conciliar.duplicadas([manual, auto], ops);
+  assert.equal(d.length, 1);
+  assert.equal(d[0].manual, manual);
+  assert.equal(d[0].auto, auto);
+  assert.equal(KA.conciliar.duplicadas([manual, comNotas], ops).length, 0, 'a que o aluno já completou não se apaga');
+});
