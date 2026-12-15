@@ -204,12 +204,23 @@
         const on = v ? l.includes(v) : !l.length;
         return `<button type="button" data-conta="${u.esc(v)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${u.esc(t)}</button>`;
       }).join('') + `<button type="button" data-conta="__nova">${u.icon('plus', 13)}Nova conta</button>`;
+      pintarTamanho(l);
       const nota = $('[data-contas-nota]');
       if (nota) {
         nota.textContent = !variasContas ? '' : l.length > 1
           ? `Fica registada em ${l.length} contas, uma operação em cada, com os mesmos dados.`
           : 'Podes marcar várias contas se entraste na mesma operação em todas.';
       }
+    };
+    /* Futuros em contratos, CFD em lotes: o rótulo segue as contas escolhidas. */
+    const pintarTamanho = (l) => {
+      const rot = $('label[for="rg-contratos"]'), inp = $('#rg-contratos');
+      if (!rot || !inp) return;
+      const un = new Set((l.length ? l : ['']).map((id) => KA.contasTrading.unidade(id)));
+      const lotes = un.size === 1 && un.has('lotes');
+      rot.textContent = un.size > 1 ? 'Contratos ou lotes' : lotes ? 'Lotes' : 'Contratos';
+      inp.placeholder = lotes ? '0,10' : '1';
+      rot.title = un.size > 1 ? 'Escolheste contas de futuros e de CFD: o mesmo número vai para todas.' : '';
     };
     const pintarChecks = () => {
       $$('[data-chk]').forEach((x) => { x.checked = !!e.checks[x.dataset.chk]; });
@@ -264,7 +275,7 @@
       $('[data-estado]').textContent = mudou ? 'Rascunho guardado neste aparelho' : '';
       const hist = $('[data-importar-hist]');
       if (hist) hist.hidden = e.aba === 'dia';
-      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.planeada ? 'Operação planeada' : edicao.aberta ? 'Fechar operação' : 'Corrigir operação') : 'Registar operação';
+      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.planeada ? 'Operação planeada' : edicao.aberta ? 'Fechar operação' : 'Editar operação') : 'Registar operação';
       folha.setAttribute('aria-label', $('.shead h3').textContent);
     };
     const pintarAbas = () => {
@@ -383,7 +394,7 @@
       if (aCarregar) return falhar({ texto: 'Ainda há uma imagem a entrar. Tenta outra vez daqui a um instante.' });
       const mal = rg.validar(e);
       if (mal) return falhar(mal);
-      let aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação corrigida.'
+      let aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação editada.'
         : e.planeada ? 'Plano guardado. Quando entrares, abre-o no journal e marca "Já entrei".'
         : e.fechada ? 'Operação guardada.' : 'Entrada guardada. Fecha-a no journal quando a operação acabar.';
       if (e.aba === 'dia') {

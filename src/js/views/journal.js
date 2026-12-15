@@ -66,6 +66,8 @@
               ? ` <span class="tag r">${t.plano === 'parcial' ? 'parcial' : 'desvio'}</span>` : ''}${
               t.aberta ? ` <span class="tag w">${t.planeada ? 'planeada' : 'por fechar'}</span>` : ''}${KA.contaUi.selo(t)}</td>
       <td>${imgs ? `<span class="tag b">${u.icon('image', 12)} ${imgs}</span>` : '<span class="small">—</span>'}</td>
+      <td class="j-acao">${st.root.sessao.papel === 'mentor' ? ''
+        : `<button class="btn sm ghost ic" data-editar-op="${t.id}" aria-label="Editar a operação de ${u.esc(t.ativo)}" title="Editar">${u.icon('edit', 15)}</button>`}</td>
     </tr>`;
   }
 
@@ -91,7 +93,7 @@
         <div class="tablewrap"><table>
           <thead><tr>
             <th>Data</th><th>Ativo</th><th>Direção</th><th>Resultado</th>
-            <th>Modelo</th><th>Janela</th><th>Processo</th><th>Registo</th>
+            <th>Modelo</th><th>Janela</th><th>Processo</th><th>Registo</th><th><span class="sr-only">Editar</span></th>
           </tr></thead>
           <tbody>${lista.slice(0, mostradas).map(linha).join('')}</tbody>
         </table></div>
@@ -167,10 +169,10 @@
       const abrir = (e) => {
         /* O botão "Fechar" vive dentro da linha, e a linha abre a ficha. Sem
            isto, fechar uma operação abria a ficha por cima do formulário. */
-        const btn = e.target.closest('[data-fechar-op]');
+        const btn = e.target.closest('[data-fechar-op], [data-editar-op]');
         if (btn && e.type === 'click') {
           e.stopPropagation();
-          const t = st.db.trades.find((x) => x.id === btn.dataset.fecharOp);
+          const t = st.db.trades.find((x) => x.id === (btn.dataset.fecharOp || btn.dataset.editarOp));
           if (t) this.formulario(t);
           return;
         }
@@ -334,7 +336,7 @@
             <span class="flabel">Registo visual</span>
             ${galeria}
           </div>`,
-        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.planeada ? 'Atualizar o plano' : t.aberta ? 'Fechar operação' : 'Corrigir'}</button>` : ''}
+        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.planeada ? 'Atualizar o plano' : t.aberta ? 'Fechar operação' : 'Editar operação'}</button>` : ''}
                  <button class="btn ghost" data-fechar>${t.aberta ? 'Voltar' : 'Fechar'}</button>
                  ${meu ? `<button class="btn danger push" data-apagar>${u.icon('trash')}Apagar operação</button>` : ''}`,
         aoMontar: (m) => {

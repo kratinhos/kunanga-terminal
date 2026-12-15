@@ -24,9 +24,27 @@
   const COM_LIGACAO = ['MT5', 'MT4', 'cTrader', 'NinjaTrader'];
   const PLATAFORMAS = [...COM_LIGACAO, 'Tradovate', 'Outra'];
   const DO_MT5 = { real: 'Real', demo: 'Demo', concurso: 'Concurso' };
+  /* Futuros contam-se em contratos, CFD em lotes. Quando a conta não diz,
+     a plataforma e o nome da mesa costumam dizer. */
+  const MERCADOS = ['Futuros', 'CFD'];
+  const PLAT_FUTUROS = ['NinjaTrader', 'Tradovate'];
+  const PLAT_CFD = ['MT5', 'MT4', 'cTrader'];
+  const MESAS_FUTUROS = /apex|topstep|tradeify|take ?profit|lucid|my ?funded ?futures|mffu|alpha ?futures|earn2trade|bulenox|tradovate|rithmic|ninja|futur/i;
 
   const contasTrading = {
-    TIPOS, PLATAFORMAS, COM_LIGACAO,
+    TIPOS, PLATAFORMAS, COM_LIGACAO, MERCADOS,
+
+    /** 'Futuros', 'CFD' ou '' quando não há por onde saber. */
+    detetarMercado(c) {
+      if (!c) return '';
+      if (PLAT_FUTUROS.includes(c.plataforma)) return 'Futuros';
+      if (MESAS_FUTUROS.test(`${c.nome || ''} ${c.corretora || ''} ${c.servidor || ''}`)) return 'Futuros';
+      if (PLAT_CFD.includes(c.plataforma)) return 'CFD';
+      return '';
+    },
+    mercado(c) { return c && MERCADOS.includes(c.mercado) ? c.mercado : this.detetarMercado(c); },
+    /** Como se conta o tamanho de uma operação nessa conta. */
+    unidade(id, db) { return this.mercado(this.porId(id, db)) === 'CFD' ? 'lotes' : 'contratos'; },
 
     lista(db) {
       db = db || st.db;
@@ -49,6 +67,7 @@
         id: u.uid(), nome,
         tipo: TIPOS.includes(dados.tipo) ? dados.tipo : 'Real',
         plataforma: PLATAFORMAS.includes(dados.plataforma) ? dados.plataforma : '',
+        mercado: MERCADOS.includes(dados.mercado) ? dados.mercado : '',
         corretora: String(dados.corretora || '').trim(),
         servidor: String(dados.servidor || '').trim(),
         numero: String(dados.numero || '').trim(),

@@ -268,6 +268,9 @@
             <div class="fgroup"><label for="ecPlataforma">Plataforma</label><select id="ecPlataforma" class="inp">${ui.opcoes(ct.PLATAFORMAS, de.plataforma || 'MT5')}</select></div>
             <div class="fgroup"><label for="ecCorretora">Corretora ou mesa</label><input id="ecCorretora" class="inp" value="${val('corretora')}" placeholder="FTMO, XM, IC Markets…"></div></div>
           <div class="two">
+            <div class="fgroup"><label for="ecMercado">Mercado</label><select id="ecMercado" class="inp">${ui.opcoes(ct.MERCADOS, ct.mercado(de) || 'CFD')}</select>
+              <p class="small" id="ecMercadoNota"></p></div><div></div></div>
+          <div class="two">
             <div class="fgroup"><label for="ecNumero">Número da conta (login)</label><input id="ecNumero" class="inp num" value="${val('numero')}" placeholder="12345678"></div>
             <div class="fgroup"><label for="ecServidor">Servidor</label><input id="ecServidor" class="inp" value="${val('servidor')}" placeholder="FTMO-Demo, XMGlobal-Real 5…"></div></div>
           <div class="two">
@@ -276,17 +279,18 @@
           <p class="small">Nunca pedimos a senha da conta. O número liga as operações à conta certa: com a ligação ao MT5, MT4, cTrader ou NinjaTrader, elas entram aqui sozinhas.</p>
           <p class="msg" id="ecErro" data-tom="erro"></p>`,
         rodape: `<button class="btn pri" data-sim>${c ? 'Guardar' : 'Criar conta'}</button><button class="btn ghost" data-fechar>Cancelar</button>`,
-        aoMontar: (m) => m.querySelector('[data-sim]').addEventListener('click', () => {
+        aoMontar: (m) => (m.querySelector('[data-sim]').addEventListener('click', () => {
           const v = (id) => u.$('#' + id, m).value.trim();
           try {
             if (c) {
+              c.mercado = v('ecMercado');
               if (!v('ecNome')) throw new Error('Dá um nome à conta.');
               Object.assign(c, { nome: v('ecNome'), tipo: v('ecTipo'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'),
                 servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda').toUpperCase(),
                 saldoInicial: Number(v('ecSaldo')) > 0 ? Number(v('ecSaldo')) : null });
             } else {
               const nova = ct.nova({ nome: v('ecNome'), tipo: v('ecTipo'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'),
-                servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda'), saldoInicial: v('ecSaldo') });
+                servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda'), saldoInicial: v('ecSaldo'), mercado: v('ecMercado') });
               if (COM_REGRAS.includes(nova.tipo)) {
                 st.guardar(); ui.fechar();
                 if (KA.app.atual === 'mesas') KA.app.ir('contas'); else KA.app.render(true);
@@ -301,8 +305,24 @@
             }
             st.guardar(); ui.fechar(); KA.app.render(true);
           } catch (err) { u.$('#ecErro', m).textContent = err.message; }
-        })
+        }), this.ligarMercado(m, !!(c && c.mercado)))
       });
+    },
+
+    /** Enquanto a pessoa não escolhe o mercado à mão, segue a plataforma e o nome da mesa. */
+    ligarMercado(m, escolhido) {
+      const sel = u.$('#ecMercado', m), nota = u.$('#ecMercadoNota', m);
+      let mao = escolhido;
+      const ver = () => {
+        const v = (id) => u.$('#' + id, m).value;
+        const det = ct.detetarMercado({ nome: v('ecNome'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'), servidor: v('ecServidor') });
+        if (!mao && det) sel.value = det;
+        nota.textContent = sel.value === 'Futuros' ? 'O tamanho das operações conta-se em contratos.' : 'O tamanho das operações conta-se em lotes.';
+      };
+      sel.addEventListener('change', () => { mao = true; ver(); });
+      ['ecNome', 'ecPlataforma', 'ecCorretora', 'ecServidor'].forEach((id) => u.$('#' + id, m).addEventListener('input', ver));
+      u.$('#ecPlataforma', m).addEventListener('change', ver);
+      ver();
     },
 
     /** As regras da avaliação ou da conta financiada. */

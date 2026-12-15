@@ -177,3 +177,8 @@
 @media (prefers-reduced-motion: reduce) {
   .rg-fecho, .rg-fecho > div, .rg-zona svg, .sem-op summary::after { transition: none; }
 }
+
+/* Journal: o botão de editar de cada linha, discreto até se passar por cima. */
+td.j-acao { width: 1%; text-align: right; }
+td.j-acao .btn.ic { padding: 0; width: 30px; height: 30px; justify-content: center; opacity: .45; }
+tr:hover td.j-acao .btn.ic, td.j-acao .btn.ic:focus-visible { opacity: 1; }

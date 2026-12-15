@@ -3466,6 +3466,11 @@ body.oculto :is(.cc-med b, .cd-ops span, .ab-barras b)[data-priv]::after { left:
   .rg-fecho, .rg-fecho > div, .rg-zona svg, .sem-op summary::after { transition: none; }
 }
 
+/* Journal: o botão de editar de cada linha, discreto até se passar por cima. */
+td.j-acao { width: 1%; text-align: right; }
+td.j-acao .btn.ic { padding: 0; width: 30px; height: 30px; justify-content: center; opacity: .45; }
+tr:hover td.j-acao .btn.ic, td.j-acao .btn.ic:focus-visible { opacity: 1; }
+
 </style>
 <style>
 /* === css/diario.css === */
@@ -11493,9 +11498,27 @@ html[data-tamanho="grande"] body { zoom: 1.1; }
   const COM_LIGACAO = ['MT5', 'MT4', 'cTrader', 'NinjaTrader'];
   const PLATAFORMAS = [...COM_LIGACAO, 'Tradovate', 'Outra'];
   const DO_MT5 = { real: 'Real', demo: 'Demo', concurso: 'Concurso' };
+  /* Futuros contam-se em contratos, CFD em lotes. Quando a conta não diz,
+     a plataforma e o nome da mesa costumam dizer. */
+  const MERCADOS = ['Futuros', 'CFD'];
+  const PLAT_FUTUROS = ['NinjaTrader', 'Tradovate'];
+  const PLAT_CFD = ['MT5', 'MT4', 'cTrader'];
+  const MESAS_FUTUROS = /apex|topstep|tradeify|take ?profit|lucid|my ?funded ?futures|mffu|alpha ?futures|earn2trade|bulenox|tradovate|rithmic|ninja|futur/i;
 
   const contasTrading = {
-    TIPOS, PLATAFORMAS, COM_LIGACAO,
+    TIPOS, PLATAFORMAS, COM_LIGACAO, MERCADOS,
+
+    /** 'Futuros', 'CFD' ou '' quando não há por onde saber. */
+    detetarMercado(c) {
+      if (!c) return '';
+      if (PLAT_FUTUROS.includes(c.plataforma)) return 'Futuros';
+      if (MESAS_FUTUROS.test(`${c.nome || ''} ${c.corretora || ''} ${c.servidor || ''}`)) return 'Futuros';
+      if (PLAT_CFD.includes(c.plataforma)) return 'CFD';
+      return '';
+    },
+    mercado(c) { return c && MERCADOS.includes(c.mercado) ? c.mercado : this.detetarMercado(c); },
+    /** Como se conta o tamanho de uma operação nessa conta. */
+    unidade(id, db) { return this.mercado(this.porId(id, db)) === 'CFD' ? 'lotes' : 'contratos'; },
 
     lista(db) {
       db = db || st.db;
@@ -11518,6 +11541,7 @@ html[data-tamanho="grande"] body { zoom: 1.1; }
         id: u.uid(), nome,
         tipo: TIPOS.includes(dados.tipo) ? dados.tipo : 'Real',
         plataforma: PLATAFORMAS.includes(dados.plataforma) ? dados.plataforma : '',
+        mercado: MERCADOS.includes(dados.mercado) ? dados.mercado : '',
         corretora: String(dados.corretora || '').trim(),
         servidor: String(dados.servidor || '').trim(),
         numero: String(dados.numero || '').trim(),
@@ -18684,12 +18708,23 @@ var qrcode = function() {
         const on = v ? l.includes(v) : !l.length;
         return `<button type="button" data-conta="${u.esc(v)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${u.esc(t)}</button>`;
       }).join('') + `<button type="button" data-conta="__nova">${u.icon('plus', 13)}Nova conta</button>`;
+      pintarTamanho(l);
       const nota = $('[data-contas-nota]');
       if (nota) {
         nota.textContent = !variasContas ? '' : l.length > 1
           ? `Fica registada em ${l.length} contas, uma operação em cada, com os mesmos dados.`
           : 'Podes marcar várias contas se entraste na mesma operação em todas.';
       }
+    };
+    /* Futuros em contratos, CFD em lotes: o rótulo segue as contas escolhidas. */
+    const pintarTamanho = (l) => {
+      const rot = $('label[for="rg-contratos"]'), inp = $('#rg-contratos');
+      if (!rot || !inp) return;
+      const un = new Set((l.length ? l : ['']).map((id) => KA.contasTrading.unidade(id)));
+      const lotes = un.size === 1 && un.has('lotes');
+      rot.textContent = un.size > 1 ? 'Contratos ou lotes' : lotes ? 'Lotes' : 'Contratos';
+      inp.placeholder = lotes ? '0,10' : '1';
+      rot.title = un.size > 1 ? 'Escolheste contas de futuros e de CFD: o mesmo número vai para todas.' : '';
     };
     const pintarChecks = () => {
       $$('[data-chk]').forEach((x) => { x.checked = !!e.checks[x.dataset.chk]; });
@@ -18744,7 +18779,7 @@ var qrcode = function() {
       $('[data-estado]').textContent = mudou ? 'Rascunho guardado neste aparelho' : '';
       const hist = $('[data-importar-hist]');
       if (hist) hist.hidden = e.aba === 'dia';
-      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.planeada ? 'Operação planeada' : edicao.aberta ? 'Fechar operação' : 'Corrigir operação') : 'Registar operação';
+      $('.shead h3').textContent = e.aba === 'dia' ? 'Registar um dia sem operar' : edicao ? (edicao.planeada ? 'Operação planeada' : edicao.aberta ? 'Fechar operação' : 'Editar operação') : 'Registar operação';
       folha.setAttribute('aria-label', $('.shead h3').textContent);
     };
     const pintarAbas = () => {
@@ -18863,7 +18898,7 @@ var qrcode = function() {
       if (aCarregar) return falhar({ texto: 'Ainda há uma imagem a entrar. Tenta outra vez daqui a um instante.' });
       const mal = rg.validar(e);
       if (mal) return falhar(mal);
-      let aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação corrigida.'
+      let aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação editada.'
         : e.planeada ? 'Plano guardado. Quando entrares, abre-o no journal e marca "Já entrei".'
         : e.fechada ? 'Operação guardada.' : 'Entrada guardada. Fecha-a no journal quando a operação acabar.';
       if (e.aba === 'dia') {
@@ -24822,6 +24857,8 @@ var qrcode = function() {
               ? ` <span class="tag r">${t.plano === 'parcial' ? 'parcial' : 'desvio'}</span>` : ''}${
               t.aberta ? ` <span class="tag w">${t.planeada ? 'planeada' : 'por fechar'}</span>` : ''}${KA.contaUi.selo(t)}</td>
       <td>${imgs ? `<span class="tag b">${u.icon('image', 12)} ${imgs}</span>` : '<span class="small">—</span>'}</td>
+      <td class="j-acao">${st.root.sessao.papel === 'mentor' ? ''
+        : `<button class="btn sm ghost ic" data-editar-op="${t.id}" aria-label="Editar a operação de ${u.esc(t.ativo)}" title="Editar">${u.icon('edit', 15)}</button>`}</td>
     </tr>`;
   }
 
@@ -24847,7 +24884,7 @@ var qrcode = function() {
         <div class="tablewrap"><table>
           <thead><tr>
             <th>Data</th><th>Ativo</th><th>Direção</th><th>Resultado</th>
-            <th>Modelo</th><th>Janela</th><th>Processo</th><th>Registo</th>
+            <th>Modelo</th><th>Janela</th><th>Processo</th><th>Registo</th><th><span class="sr-only">Editar</span></th>
           </tr></thead>
           <tbody>${lista.slice(0, mostradas).map(linha).join('')}</tbody>
         </table></div>
@@ -24923,10 +24960,10 @@ var qrcode = function() {
       const abrir = (e) => {
         /* O botão "Fechar" vive dentro da linha, e a linha abre a ficha. Sem
            isto, fechar uma operação abria a ficha por cima do formulário. */
-        const btn = e.target.closest('[data-fechar-op]');
+        const btn = e.target.closest('[data-fechar-op], [data-editar-op]');
         if (btn && e.type === 'click') {
           e.stopPropagation();
-          const t = st.db.trades.find((x) => x.id === btn.dataset.fecharOp);
+          const t = st.db.trades.find((x) => x.id === (btn.dataset.fecharOp || btn.dataset.editarOp));
           if (t) this.formulario(t);
           return;
         }
@@ -25090,7 +25127,7 @@ var qrcode = function() {
             <span class="flabel">Registo visual</span>
             ${galeria}
           </div>`,
-        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.planeada ? 'Atualizar o plano' : t.aberta ? 'Fechar operação' : 'Corrigir'}</button>` : ''}
+        rodape: `${meu ? `<button class="btn pri" data-corrigir>${u.icon('edit')}${t.planeada ? 'Atualizar o plano' : t.aberta ? 'Fechar operação' : 'Editar operação'}</button>` : ''}
                  <button class="btn ghost" data-fechar>${t.aberta ? 'Voltar' : 'Fechar'}</button>
                  ${meu ? `<button class="btn danger push" data-apagar>${u.icon('trash')}Apagar operação</button>` : ''}`,
         aoMontar: (m) => {
@@ -28510,6 +28547,9 @@ var qrcode = function() {
             <div class="fgroup"><label for="ecPlataforma">Plataforma</label><select id="ecPlataforma" class="inp">${ui.opcoes(ct.PLATAFORMAS, de.plataforma || 'MT5')}</select></div>
             <div class="fgroup"><label for="ecCorretora">Corretora ou mesa</label><input id="ecCorretora" class="inp" value="${val('corretora')}" placeholder="FTMO, XM, IC Markets…"></div></div>
           <div class="two">
+            <div class="fgroup"><label for="ecMercado">Mercado</label><select id="ecMercado" class="inp">${ui.opcoes(ct.MERCADOS, ct.mercado(de) || 'CFD')}</select>
+              <p class="small" id="ecMercadoNota"></p></div><div></div></div>
+          <div class="two">
             <div class="fgroup"><label for="ecNumero">Número da conta (login)</label><input id="ecNumero" class="inp num" value="${val('numero')}" placeholder="12345678"></div>
             <div class="fgroup"><label for="ecServidor">Servidor</label><input id="ecServidor" class="inp" value="${val('servidor')}" placeholder="FTMO-Demo, XMGlobal-Real 5…"></div></div>
           <div class="two">
@@ -28518,17 +28558,18 @@ var qrcode = function() {
           <p class="small">Nunca pedimos a senha da conta. O número liga as operações à conta certa: com a ligação ao MT5, MT4, cTrader ou NinjaTrader, elas entram aqui sozinhas.</p>
           <p class="msg" id="ecErro" data-tom="erro"></p>`,
         rodape: `<button class="btn pri" data-sim>${c ? 'Guardar' : 'Criar conta'}</button><button class="btn ghost" data-fechar>Cancelar</button>`,
-        aoMontar: (m) => m.querySelector('[data-sim]').addEventListener('click', () => {
+        aoMontar: (m) => (m.querySelector('[data-sim]').addEventListener('click', () => {
           const v = (id) => u.$('#' + id, m).value.trim();
           try {
             if (c) {
+              c.mercado = v('ecMercado');
               if (!v('ecNome')) throw new Error('Dá um nome à conta.');
               Object.assign(c, { nome: v('ecNome'), tipo: v('ecTipo'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'),
                 servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda').toUpperCase(),
                 saldoInicial: Number(v('ecSaldo')) > 0 ? Number(v('ecSaldo')) : null });
             } else {
               const nova = ct.nova({ nome: v('ecNome'), tipo: v('ecTipo'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'),
-                servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda'), saldoInicial: v('ecSaldo') });
+                servidor: v('ecServidor'), numero: v('ecNumero'), moeda: v('ecMoeda'), saldoInicial: v('ecSaldo'), mercado: v('ecMercado') });
               if (COM_REGRAS.includes(nova.tipo)) {
                 st.guardar(); ui.fechar();
                 if (KA.app.atual === 'mesas') KA.app.ir('contas'); else KA.app.render(true);
@@ -28543,8 +28584,24 @@ var qrcode = function() {
             }
             st.guardar(); ui.fechar(); KA.app.render(true);
           } catch (err) { u.$('#ecErro', m).textContent = err.message; }
-        })
+        }), this.ligarMercado(m, !!(c && c.mercado)))
       });
+    },
+
+    /** Enquanto a pessoa não escolhe o mercado à mão, segue a plataforma e o nome da mesa. */
+    ligarMercado(m, escolhido) {
+      const sel = u.$('#ecMercado', m), nota = u.$('#ecMercadoNota', m);
+      let mao = escolhido;
+      const ver = () => {
+        const v = (id) => u.$('#' + id, m).value;
+        const det = ct.detetarMercado({ nome: v('ecNome'), plataforma: v('ecPlataforma'), corretora: v('ecCorretora'), servidor: v('ecServidor') });
+        if (!mao && det) sel.value = det;
+        nota.textContent = sel.value === 'Futuros' ? 'O tamanho das operações conta-se em contratos.' : 'O tamanho das operações conta-se em lotes.';
+      };
+      sel.addEventListener('change', () => { mao = true; ver(); });
+      ['ecNome', 'ecPlataforma', 'ecCorretora', 'ecServidor'].forEach((id) => u.$('#' + id, m).addEventListener('input', ver));
+      u.$('#ecPlataforma', m).addEventListener('change', ver);
+      ver();
     },
 
     /** As regras da avaliação ou da conta financiada. */
