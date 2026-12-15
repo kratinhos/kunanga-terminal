@@ -1,0 +1,156 @@
+/* ==========================================================================
+   CALENDÁRIO — o resultado das contas ligadas, dia a dia (views/calendario.js).
+   ========================================================================== */
+.cp { position: relative; display: grid; gap: 14px; min-width: 0; }
+.cp small { font-size: 12px; color: var(--faint); line-height: 1.45; }
+
+/* --- O mês ----------------------------------------------------------------- */
+.cp-topo { display: grid; gap: 22px; position: relative; overflow: hidden; isolation: isolate; padding: 24px; }
+.cp-topo::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 190px; pointer-events: none;
+  background: radial-gradient(90% 100% at 12% 0, color-mix(in srgb, var(--brand) 18%, transparent), transparent 70%);
+}
+[data-tema="claro"] .cp-topo::before { opacity: .45; }
+.cp-mes-nome:focus { outline: none; }
+.cp-topo .di-valor p { margin-top: 6px; }
+.cp-topo .di-valor p b { font-size: inherit; display: inline; margin: 0; letter-spacing: 0; font-weight: 600; }
+.cp-carrega { color: var(--brand-lt); }
+.cp-nums { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.cp-nums dd.win, .cp-topo .win { color: var(--win); } .cp-nums dd.loss, .cp-topo .loss { color: var(--loss); }
+.cp-nums small .lig { font-size: 12px; }
+
+/* --- Os filtros ------------------------------------------------------------- */
+.cp-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cp-filtro { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mute); }
+.cp-filtro select {
+  height: 34px; padding: 0 30px 0 12px; border-radius: 10px; border: 1px solid var(--edge); background-color: var(--panel); color: var(--ink);
+  font: inherit; font-size: 13px; max-width: 220px;
+}
+.cp-filtro select:focus { outline: none; border-color: var(--brand-lt); box-shadow: 0 0 0 3px var(--brand-soft); }
+.cp-fuso { margin-left: auto; }
+
+/* --- A grelha --------------------------------------------------------------- */
+.cp-cal { display: grid; gap: 6px; background: var(--panel); border-radius: 18px; padding: 14px; }
+[data-tema="claro"] .cp-cal { border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.cp-cab, .cp-linha { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(92px, .95fr); gap: 6px; }
+.cp-cab span { padding: 2px 10px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+.cp-cab .fds { color: var(--faint); }
+.cp-cab span:last-child { text-align: right; }
+
+.cp-dia {
+  position: relative; display: grid; grid-template-rows: auto 1fr auto; align-content: start; gap: 4px; min-width: 0; min-height: 92px;
+  padding: 9px 10px 9px; text-align: left; color: var(--ink); background: var(--panel-2); border: 1px solid transparent; border-radius: 12px;
+  font: inherit; transition: background-color .18s, border-color .18s, transform .18s var(--ease);
+}
+.cp-dia.fora { background: none; }
+.cp-dia.fds { background: color-mix(in srgb, var(--panel-2) 45%, transparent); }
+.cp-dia.futuro .cp-n { color: var(--faint); }
+.cp-n { font-size: 12.5px; font-weight: 600; color: var(--mute); font-variant-numeric: tabular-nums; }
+.cp-dia.fds .cp-n { color: var(--faint); }
+.cp-dia b { align-self: end; font-size: 15.5px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-dia small { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; white-space: nowrap; }
+.cp-dia.ganho { background: var(--win-soft); } .cp-dia.ganho b { color: var(--win); }
+.cp-dia.perda { background: var(--loss-soft); } .cp-dia.perda b { color: var(--loss); }
+.cp-dia.hoje { border-color: var(--brand-line); }
+.cp-dia.hoje .cp-n { color: var(--brand-lt); }
+button.cp-dia { cursor: pointer; }
+button.cp-dia:hover { border-color: color-mix(in srgb, var(--ink) 16%, transparent); }
+button.cp-dia.ganho:hover { border-color: color-mix(in srgb, var(--win) 45%, transparent); }
+button.cp-dia.perda:hover { border-color: color-mix(in srgb, var(--loss) 45%, transparent); }
+button.cp-dia:focus-visible { outline: 2px solid var(--brand-lt); outline-offset: 1px; }
+button.cp-dia:active { transform: scale(.98); }
+
+.cp-sem { display: grid; align-content: center; justify-items: end; gap: 2px; padding: 9px 10px; border-radius: 12px; text-align: right; border: 1px dashed var(--edge); }
+.cp-sem b { font-size: 14.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cp-sem.win b { color: var(--win); } .cp-sem.loss b { color: var(--loss); }
+.cp-sem .di-nada { color: var(--faint); font-weight: 500; }
+
+/* A dica de cada dia. */
+.cp-dica {
+  position: absolute; z-index: 5; width: 250px; padding: 12px 14px; border-radius: 12px; pointer-events: none;
+  background: var(--panel-3); border: 1px solid var(--edge); box-shadow: var(--shadow-sm); font-size: 12.5px;
+  opacity: 0; translate: 0 4px; transition: opacity .14s, translate .14s var(--ease);
+}
+.cp-dica.on { opacity: 1; translate: 0 0; }
+.cp-dica > b { display: block; font-size: 13px; font-weight: 600; }
+.cp-dica p { margin: 3px 0 8px; color: var(--mute); }
+.cp-dica ul { list-style: none; display: grid; gap: 4px; }
+.cp-dica li { display: flex; justify-content: space-between; gap: 10px; }
+.cp-dica li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mute); }
+.cp-dica li b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cp-dica .win { color: var(--win); } .cp-dica .loss { color: var(--loss); }
+
+/* --- O ano ------------------------------------------------------------------ */
+.cp-ano { display: grid; gap: 14px; }
+.cp-ano-total { font-size: 13px; color: var(--mute); }
+.cp-ano-total b { font-weight: 650; } .cp-ano-total .win { color: var(--win); } .cp-ano-total .loss { color: var(--loss); }
+.cp-meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.cp-meses button { display: grid; gap: 6px; justify-items: center; padding: 8px 2px 6px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--mute); transition: background-color .18s, border-color .18s; }
+.cp-meses button:hover:not(:disabled) { background: var(--panel-2); }
+.cp-meses button.on { background: var(--panel-2); border-color: var(--brand-line); color: var(--ink); }
+.cp-meses button:disabled { opacity: .4; cursor: default; }
+.cp-meses small { font-size: 11.5px; color: inherit; text-transform: capitalize; }
+.cp-col { position: relative; width: 100%; height: 56px; }
+.cp-col::before { content: ""; position: absolute; inset-inline: 4px; top: 50%; height: 1px; background: var(--edge); }
+.cp-col i { position: absolute; left: 50%; width: min(18px, 60%); translate: -50% 0; max-height: 50%; }
+.cp-col i.win { bottom: 50%; background: var(--win); border-radius: 4px 4px 0 0; }
+.cp-col i.loss { top: 50%; background: var(--loss); border-radius: 0 0 4px 4px; }
+
+.cp-fonte { font-size: 12px; color: var(--faint); line-height: 1.5; max-width: 72ch; }
+.cp-vazio .empty { padding-block: 34px; }
+
+/* Com os valores escondidos, a cor dos dias e a altura das colunas também os diziam. */
+body.oculto .cp-dia:is(.ganho, .perda) { background: var(--panel-2); }
+body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
+
+/* --- O detalhe do dia ------------------------------------------------------- */
+.cp-j-topo b { display: block; font-size: 32px; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.cp-j-topo p { margin-top: 4px; font-size: 13px; color: var(--mute); }
+.cp-janela .win { color: var(--win); } .cp-janela .loss { color: var(--loss); }
+.cp-j-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 16px; margin-top: 14px; }
+.cp-j-nums dt { font-size: 12px; color: var(--mute); }
+.cp-j-nums dd { margin-top: 2px; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cp-j-nums dd small { display: block; font-size: 12px; font-weight: 500; color: var(--mute); }
+.cp-nota { margin-top: 10px; color: var(--faint); }
+.cp-j-bloco { margin-top: 18px; }
+.cp-j-bloco h4 { font-size: 13.5px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: baseline; gap: 8px; }
+.cp-j-bloco h4 small { font-weight: 500; }
+.cp-tabela td small { display: block; font-size: 11.5px; color: var(--faint); }
+.cp-tabela .tag { margin-left: 6px; }
+.cp-tabela td.num, .cp-tabela th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --- Ecrãs mais pequenos ----------------------------------------------------- */
+@media (max-width: 1100px) {
+  .cp-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cp-dia small span + span { display: none; }
+}
+@media (max-width: 860px) {
+  .cp-fuso { margin-left: 0; }
+  .cp-cal { padding: 10px; gap: 4px; }
+  .cp-cab, .cp-linha { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cp-cab span:last-child { display: none; }
+  .cp-cab span { padding: 2px 2px 4px; text-align: center; font-size: 10.5px; letter-spacing: 0; }
+  /* No telemóvel o total da semana passa para uma linha por baixo dos dias. */
+  .cp-sem { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-style: solid; border-color: var(--line); }
+  .cp-sem small:last-child { display: none; }
+  .cp-dia { min-height: 58px; padding: 6px 5px; gap: 2px; text-align: center; justify-items: center; }
+  .cp-dia b { font-size: 11px; letter-spacing: -.01em; }
+  .cp-dia small { display: none; }
+  .cp-n { font-size: 11px; }
+  .cp-meses { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cp-nums { grid-template-columns: 1fr 1fr; }
+}
+/* Com o quarto separador do journal, os ícones saem antes de os nomes deixarem de caber. */
+@media (max-width: 520px) {
+  #topAbas .seg svg { display: none; }
+  #topAbas .seg button { padding-inline: 9px; font-size: 13px; }
+}
+@media (max-width: 360px) { #topAbas .seg button { padding-inline: 5px; font-size: 12.5px; } }
+@media (max-width: 420px) {
+  .cp-dia b { font-size: 10px; }
+  .cp-filtro select { max-width: 160px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-dia, .cp-dica, .cp-meses button { transition: none; }
+}
