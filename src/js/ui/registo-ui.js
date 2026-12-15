@@ -78,7 +78,7 @@
         <div class="fgroup"><span class="flabel">Janela do mercado</span>${pastilhas('janela', 'Janela do mercado', KA.JANELAS)}
           <p class="small" data-janela-nota></p></div>
         <div class="${contas.length ? 'rg-conta' : ''}">
-          ${contas.length ? `<span class="flabel">Conta</span><div class="rg-pils" role="group" aria-label="Conta" data-contas></div>` : ''}
+          ${contas.length ? `<span class="flabel">Conta</span><div class="rg-pils" role="group" aria-label="Conta" data-contas></div><p class="small" data-contas-nota></p>` : ''}
           ${KA.contaEscolha.html('rg', '')}</div>
         ${modelos.length ? lista('modelo', 'Modelo operacional', 'Sem modelo definido', modelos)
           : '<p class="small">Ainda não tens modelos escritos. Cria-os em Modelos e Ativos para comparares o desempenho de cada um.</p>'}
@@ -163,6 +163,11 @@
     let fase = edicao && edicao.aberta && !edicao.planeada ? 'Saída' : KA.FASES[0][0], aCarregar = 0, folha = null;
     /* `mudou`: há rascunho por guardar. `rever`: a página de trás ficou desatualizada. */
     let mudou = !!rascunho, rever = false;
+    /* Uma operação nova pode ir para várias contas de uma vez (a mesma entrada
+       copiada em várias mesas). Corrigir uma que já existe mexe só nessa. */
+    const variasContas = !edicao && !dia;
+    const escolhidas = () => (Array.isArray(e.contas) ? e.contas : e.conta ? [e.conta] : []);
+    const marcarContas = (l) => { e.contas = l; e.conta = l[0] || ''; const s = $('#rgConta'); if (s) s.value = e.conta; };
     if (o.aba) e.aba = o.aba;
     e.modo = KA.Store.get(MODO) === 'avancado' ? 'avancado' : 'basico';
 
@@ -194,9 +199,17 @@
     const pintarContas = () => {
       const onde = $('[data-contas]');
       if (!onde) return;
-      onde.innerHTML = [['', 'Sem conta'], ...KA.contasTrading.lista().map((c) => [c.id, c.nome])].map(([v, t]) =>
-        `<button type="button" data-conta="${u.esc(v)}" class="${v === e.conta ? 'on' : ''}" aria-pressed="${v === e.conta}">${u.esc(t)}</button>`).join('')
-        + `<button type="button" data-conta="__nova">${u.icon('plus', 13)}Nova conta</button>`;
+      const l = variasContas ? escolhidas() : [e.conta].filter(Boolean);
+      onde.innerHTML = [['', 'Sem conta'], ...KA.contasTrading.lista().map((c) => [c.id, c.nome])].map(([v, t]) => {
+        const on = v ? l.includes(v) : !l.length;
+        return `<button type="button" data-conta="${u.esc(v)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${u.esc(t)}</button>`;
+      }).join('') + `<button type="button" data-conta="__nova">${u.icon('plus', 13)}Nova conta</button>`;
+      const nota = $('[data-contas-nota]');
+      if (nota) {
+        nota.textContent = !variasContas ? '' : l.length > 1
+          ? `Fica registada em ${l.length} contas, uma operação em cada, com os mesmos dados.`
+          : 'Podes marcar várias contas se entraste na mesma operação em todas.';
+      }
     };
     const pintarChecks = () => {
       $$('[data-chk]').forEach((x) => { x.checked = !!e.checks[x.dataset.chk]; });
@@ -275,7 +288,10 @@
       new Set($$('button[data-c]').map((b) => b.dataset.c)).forEach(pintarEscolha);
       if (!dia) {
         $('#rgConta').value = e.conta;
-        KA.contaEscolha.ligar(folha, 'rg', (c) => { e.conta = c; pintarContas(); guardarRascunho(); });
+        KA.contaEscolha.ligar(folha, 'rg', (c) => {
+          if (variasContas) { const l = escolhidas(); marcarContas(!c ? [] : l.includes(c) ? l : [...l, c]); } else e.conta = c;
+          pintarContas(); guardarRascunho();
+        });
         pintarJanela(); pintarPlanoDia(); pintarContas(); pintarChecks(); pintarContasDoR(false); pintarFecho(); pintarConfianca();
         /* Um modelo ou uma condição que já não está na lista continua a ser o que ficou registado. */
         ['modelo', 'condicao'].forEach((c) => { const s = $(`#rg-${c}`); if (s && e[c] && s.value !== e[c]) { s.add(new Option(e[c], e[c])); s.value = e[c]; } });
@@ -367,12 +383,20 @@
       if (aCarregar) return falhar({ texto: 'Ainda há uma imagem a entrar. Tenta outra vez daqui a um instante.' });
       const mal = rg.validar(e);
       if (mal) return falhar(mal);
-      const aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação corrigida.'
+      let aviso = e.aba === 'dia' ? 'Dia guardado.' : edicao && !edicao.aberta ? 'Operação corrigida.'
         : e.planeada ? 'Plano guardado. Quando entrares, abre-o no journal e marca "Já entrei".'
         : e.fechada ? 'Operação guardada.' : 'Entrada guardada. Fecha-a no journal quando a operação acabar.';
       if (e.aba === 'dia') {
         if (dia && dia.id !== e.dData) KA.dia.apagarSemOperar(dia.id);
         KA.dia.guardar({ semOperar: rg.semOperar(e) }, e.dData);
+      } else if (variasContas && escolhidas().length > 1) {
+        const l = escolhidas();
+        l.forEach((c) => {
+          KA.contasTrading.lembrar(c);
+          const fases = Object.fromEntries(Object.entries(e.fases).map(([k, v]) => [k, (v || []).slice()]));
+          st.guardarTrade(rg.operacao(Object.assign({}, e, { conta: c, fases }), null));
+        });
+        aviso = aviso.replace(/^(Plano|Operação|Entrada) guardad([ao])\./, `$1 guardad$2 em ${l.length} contas.`);
       } else {
         if (e.conta) KA.contasTrading.lembrar(e.conta);
         st.guardarTrade(rg.operacao(e, edicao));
@@ -416,7 +440,11 @@
           if (aba) mudarAba(aba.dataset.aba);
           else if (b) escolher(b);
           else if (rm) { imagens().splice(+rm.dataset.rm, 1); pintarImagens(); guardarRascunho(); }
-          else if (conta) { const s = $('#rgConta'); s.value = conta.dataset.conta; s.dispatchEvent(new Event('change')); }
+          else if (conta && variasContas && conta.dataset.conta !== '__nova') {
+            const v = conta.dataset.conta, l = escolhidas();
+            marcarContas(!v ? [] : l.includes(v) ? l.filter((x) => x !== v) : [...l, v]);
+            limparErro(); pintarContas(); guardarRascunho();
+          } else if (conta) { const s = $('#rgConta'); s.value = conta.dataset.conta; s.dispatchEvent(new Event('change')); }
           else if (em('[data-guardar]')) guardar();
           else if (em('[data-zero]')) {
             rg.rascunhos.apagar(id); const aqui = e.aba, modo = e.modo;

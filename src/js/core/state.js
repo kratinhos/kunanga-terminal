@@ -479,8 +479,8 @@
 
     remover(colecao, id) {
       const item = this.db[colecao].find((x) => x.id === id);
-      if (item) this._libertarImagens(item);
       this.db[colecao] = this.db[colecao].filter((x) => x.id !== id);
+      if (item) this._libertarImagens(item);
       this.guardar();
     },
 
@@ -491,7 +491,10 @@
       if (KA.imagens.eReferencia(item.imagem)) refs.push(item.imagem);
       Object.values(item.fases || {}).forEach((lista) =>
         (lista || []).forEach((v) => { if (KA.imagens.eReferencia(v)) refs.push(v); }));
-      refs.forEach((ref) => KA.imagens.apagar(ref));
+      /* Uma operação registada em várias contas partilha as capturas. */
+      const usadas = new Set();
+      this.db.trades.forEach((t) => Object.values(t.fases || {}).forEach((l) => (l || []).forEach((v) => usadas.add(v))));
+      refs.filter((ref) => !usadas.has(ref)).forEach((ref) => KA.imagens.apagar(ref));
     },
 
     marcarDia(data, horas) {
