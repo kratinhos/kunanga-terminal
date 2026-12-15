@@ -102,6 +102,7 @@
           <div class="fi-corpo">
             <nav class="fi-ficha" aria-label="A tua ficha"></nav>
             <div class="fi-palco"><form id="gateForm" class="fi-form" autocomplete="on" novalidate></form></div>
+            <div class="fi-pensador">${KA.pensador ? KA.pensador.html('grande') : ''}</div>
           </div>
         </div>`;
       KA.tema.pintarBotoes();

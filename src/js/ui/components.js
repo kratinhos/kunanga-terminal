@@ -63,7 +63,7 @@
   /** Ecrã vazio com ação. */
   ui.vazio = ({ titulo, texto, acao }) => `
     <div class="empty">
-      ${u.icon('empty')}
+      ${KA.pensador ? KA.pensador.html('pequeno') : u.icon('empty')}
       <h4>${u.esc(titulo)}</h4>
       <p>${u.esc(texto)}</p>
       ${acao || ''}

@@ -102,6 +102,7 @@
         })}</div>` : '';
 
       return `
+        ${KA.pensador ? KA.pensador.topo() : ''}
         ${painelPedidos}
         ${chips}
         <div class="stats mb-3">

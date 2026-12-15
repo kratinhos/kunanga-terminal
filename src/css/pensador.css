@@ -1,0 +1,28 @@
+/* ==========================================================================
+   PENSADOR — tamanhos e o topo das zonas de estudo (ui/pensador.js).
+   ========================================================================== */
+.pensador { display: block; image-rendering: pixelated; aspect-ratio: 150 / 244; }
+.pensador-grande { height: 280px; }
+.pensador-pequeno { height: 84px; margin: 0 auto; }
+
+.pz-topo {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px;
+  padding: 26px clamp(20px, 4vw, 48px) 30px; margin-bottom: var(--sp-4);
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden;
+}
+.pz-texto { max-width: 460px; }
+.pz-frase { margin: 14px 0 18px; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.22; letter-spacing: -.025em; font-weight: 450; color: var(--ink); }
+.pz-fonte { font-family: var(--rotulo); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.pz-topo .pensador-grande { height: 220px; margin-right: clamp(0px, 4vw, 40px); }
+.pz-credito { position: absolute; right: 14px; bottom: 8px; font-size: 10.5px; color: var(--faint); }
+
+.fi-pensador { display: none; }
+@media (min-width: 1180px) {
+  .fi-corpo { grid-template-columns: 250px minmax(0, 1fr) 200px; max-width: 1340px; }
+  .fi-pensador { display: block; align-self: center; }
+}
+@media (max-width: 640px) {
+  .pz-topo { grid-template-columns: 1fr; }
+  .pz-topo .pensador-grande { display: none; }
+  .pz-credito { display: none; }
+}

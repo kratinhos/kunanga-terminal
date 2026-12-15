@@ -40,6 +40,7 @@
       }).join('');
 
       return `
+        ${KA.pensador ? KA.pensador.topo() : ''}
         ${ui.panel({
           titulo: 'Progresso de leitura',
           meta: `${mats.length ? Math.round(lidos / mats.length * 100) : 0}%`,
