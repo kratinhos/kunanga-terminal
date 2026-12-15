@@ -250,23 +250,23 @@ p.lead { font-size: clamp(18px, 1.6vw, 21px); color: var(--mute); max-width: 60c
 .nav .acoes { display: flex; gap: 10px; }
 /* A conta, quando há sessão neste navegador: iniciais ou foto, nome, plano e um menu. */
 .conta-topo { position: relative; }
-.conta-btn { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 4px 12px 4px 4px; border: 0; border-radius: 99px; background: #fff; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; box-shadow: 0 0 0 1px var(--line), 0 8px 20px -12px rgba(13, 40, 100, .35); transition: box-shadow .2s; }
-.conta-btn:hover { box-shadow: 0 0 0 1px rgba(13, 27, 62, .22), 0 8px 20px -12px rgba(13, 40, 100, .5); }
-.conta-ava { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: #0B1324; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.conta-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 4px 10px 4px 4px; border: 0; border-radius: 99px; background: #fff; color: #0B0B0C; font: inherit; font-size: 15px; font-weight: 500; letter-spacing: -.01em; cursor: pointer; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 6px 18px -8px rgba(0, 0, 0, .22); transition: box-shadow .2s; }
+.conta-btn:hover { box-shadow: 0 0 0 1px rgba(0, 0, 0, .1), 0 8px 22px -8px rgba(0, 0, 0, .3); }
+.conta-ava { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: #0B0B0C; color: #fff; font-size: 14px; font-weight: 500; }
 .conta-ava img { width: 100%; height: 100%; object-fit: cover; }
 .conta-nome { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conta-plano { padding: 3px 10px; border-radius: 99px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; font-weight: 600; color: var(--mute); white-space: nowrap; }
-.conta-seta { color: var(--mute); transition: transform .3s var(--suave); } .conta-topo.aberto .conta-seta { transform: rotate(180deg); }
-.conta-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 30; width: 284px; padding: 18px 10px 10px; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -24px rgba(13, 40, 100, .45);
+.conta-plano { padding: 3px 10px; border-radius: 99px; background: #F0F0F2; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .07); font-size: 13px; font-weight: 400; color: #2A2A2E; white-space: nowrap; }
+.conta-seta { color: #3A3A40; transition: transform .3s var(--suave); } .conta-topo.aberto .conta-seta { transform: rotate(180deg); }
+.conta-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 240px; padding: 16px 8px 8px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 24px 50px -18px rgba(0, 0, 0, .3);
   opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: top right; transition: opacity .2s, transform .3s var(--suave), visibility 0s .3s; }
 .conta-topo.aberto .conta-menu { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .3s var(--suave); }
-.conta-menu .conta-quem { margin-bottom: 6px; padding: 0 10px 14px; border-bottom: 1px solid var(--line); }
-.conta-menu .conta-quem b { display: block; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conta-menu .conta-quem small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta-menu .conta-quem { margin: 0 8px 6px; padding: 0 4px 14px; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.conta-menu .conta-quem b { display: block; font-size: 16px; font-weight: 500; color: #0B0B0C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta-menu .conta-quem small { display: block; margin-top: 3px; font-size: 13px; color: #6B6B73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conta-menu .conta-quem .conta-plano { display: inline-block; margin-top: 10px; }
-.conta-menu a { display: flex; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 12px; text-decoration: none; color: var(--ink); font-size: 15px; font-weight: 500; }
-.conta-menu a:hover, .conta-menu a:focus-visible { background: var(--panel-2); }
-.conta-menu a svg { flex: none; color: var(--mute); }
+.conta-menu a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; text-decoration: none; color: #0B0B0C; font-size: 15px; font-weight: 500; }
+.conta-menu a:hover, .conta-menu a:focus-visible { background: #F4F4F6; }
+.conta-menu a svg { flex: none; color: #2A2A2E; }
 @media (max-width: 640px) { .conta-btn .conta-nome, .conta-btn .conta-plano { display: none; } .conta-btn { padding-right: 9px; } }
 .nav .btn { padding: 10px 16px; font-size: 14.5px; border-radius: 10px; }
 
@@ -1359,7 +1359,7 @@ footer { border-top: 0; position: relative; }
       : cfg.gratuitoDesde && hoje >= cfg.gratuitoDesde ? 'Grátis'
       : ss.teste && ss.teste >= hoje ? (function () { var d = Math.round((Date.parse(ss.teste) - Date.parse(hoje)) / 864e5); return d > 0 ? 'Teste · ' + d + (d === 1 ? ' dia' : ' dias') : 'Teste · último dia'; })()
       : ({ mensal: 'Mensal', trimestral: 'Trimestral', anual: 'Anual' })[ss.plano] || (!ss.papel ? '' : aluno && aluno.tipo === 'trader' ? 'Trader' : 'Aluno');
-    var iniciais = nome.split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0); }).join('').toUpperCase();
+    var iniciais = nome.charAt(0).toUpperCase();
     var foto = /^(data:image\/|https:\/\/)/.test(perfil.foto || '') ? perfil.foto : '';
     var inicio = mentor ? '../#/painel' : '../#/dashboard';
     var ico = function (d) { return svg(d, 18); };
