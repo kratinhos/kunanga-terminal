@@ -234,20 +234,44 @@
     _podeEscrever() { return !st.exemplo && ( st.eDemo() || !KA.Auth.eMentor()); },
 
     /** Cada conta MT5 que mandou posições tem a sua conta no terminal (criada se faltar). */
+    /**
+     * De que plataforma vêm as posições de uma conta, para o tamanho contar em
+     * lotes ou em contratos. O servidor novo diz a plataforma de cada conta; o
+     * antigo só diz o servidor da última que enviou ('cTrader' e 'NinjaTrader'
+     * são os nomes que esses robôs mandam). O NinjaTrader chama às contas por
+     * nomes (Sim101, APEX-…); o MT5, o MT4 e o cTrader por números, e nos três
+     * o tamanho conta em lotes, por isso basta saber que é CFD.
+     */
+    origemDe(num, e) {
+      e = e || {};
+      if (KA.contasTrading.COM_LIGACAO.includes(e.plataforma)) return { plataforma: e.plataforma };
+      if (e.servidor === 'cTrader' || e.servidor === 'NinjaTrader') return { plataforma: e.servidor };
+      if (!/^\d+$/.test(String(num).trim())) return { plataforma: 'NinjaTrader' };
+      return { plataforma: '', mercado: 'CFD' };
+    },
+
     associarContas() {
       if (!this._podeEscrever()) return 0;
       const est = this.estado() || {};
-      let n = 0;
+      let n = 0, mudou = false;
       [...new Set(this.ops().map((o) => o.conta).filter(Boolean))].forEach((num) => {
-        if (KA.contasTrading.porNumero(num)) return;
-        const o = this.ops().find((x) => x.conta === num) || {};
-        /* A corretora e a moeda só se copiam do estado dessa mesma conta: com
-           várias contas, o estado antigo era o da última que enviou. */
+        /* A corretora, a moeda e a plataforma só se copiam do estado dessa mesma
+           conta: com várias contas, o estado antigo era o da última que enviou. */
         const e = this.estadoDe(num) || (String(est.conta) === String(num) ? est : {});
-        KA.contasTrading.garantirMt5(num, { corretora: e.corretora || '', tipo: o.tipoConta || e.tipo, moeda: e.moeda || '' });
+        const origem = this.origemDe(num, e);
+        const existe = KA.contasTrading.porNumero(num);
+        if (existe) {
+          /* As contas criadas antes ficaram sem plataforma. Preenche-se o que está
+             vazio; o que o aluno escolheu não se toca. */
+          if (!existe.plataforma && origem.plataforma) { existe.plataforma = origem.plataforma; mudou = true; }
+          if (!existe.plataforma && !existe.mercado && origem.mercado) { existe.mercado = origem.mercado; mudou = true; }
+          return;
+        }
+        const o = this.ops().find((x) => x.conta === num) || {};
+        KA.contasTrading.garantirMt5(num, Object.assign({ corretora: e.corretora || '', tipo: o.tipoConta || e.tipo, moeda: e.moeda || '' }, origem));
         n++;
       });
-      if (n) st.guardar();
+      if (n || mudou) st.guardar();
       return n;
     },
 
@@ -283,6 +307,57 @@
       return resultado;
     },
     invalidar() { this._c = null; },
+
+    /**
+     * Operações do journal que podem ser a mesma que `t`: mesmo ativo e
+     * direção, a mesma conta (ou sem conta), menos de um dia entre as duas, e
+     * uma entrou pela conta (tem ticket) enquanto a outra foi registada à mão.
+     * A mais próxima no tempo vem primeiro. A junção automática só apanha as
+     * que estão a menos de 20 minutos; estas o aluno junta à mão.
+     */
+    candidatasJuntar(t) {
+      if (!t || !this._podeEscrever()) return [];
+      const c = KA.conciliar, comTicket = !!c.ticketDe(t);
+      const quando = (x) => Date.parse(`${x.data}T${x.hora || '12:00'}:00`);
+      const perto = (x) => Math.abs(quando(x) - quando(t));
+      return st.db.trades.filter((o) => o.id !== t.id && o.direcao === t.direcao && c.mesmoAtivo(o.ativo, t.ativo)
+        && !!c.ticketDe(o) !== comTicket && !(o.contaId && t.contaId && o.contaId !== t.contaId) && perto(o) <= 24 * 3600e3)
+        .sort((a, b) => perto(a) - perto(b));
+    },
+
+    /** A posição da conta de uma operação que entrou pela conta, se este navegador a tiver. */
+    posicaoDe(t) {
+      const tk = KA.conciliar.ticketDe(t), num = t.conta && t.conta.conta;
+      if (!tk) return null;
+      return this.ops().find((o) => String(o.ticket) === String(tk) && (!num || String(o.conta) === String(num))) || null;
+    },
+
+    /**
+     * Junta duas operações que são a mesma. Fica a registada à mão, com o que
+     * o aluno escreveu e com os números e o ticket da posição da conta; a cópia
+     * que entrou pela conta sai do journal. Com o ticket, a limpeza de cópias
+     * repetidas tira-a outra vez se a nuvem a trouxer de volta.
+     */
+    juntarOperacoes(a, b) {
+      const c = KA.conciliar;
+      const [manter, tirar] = c.ticketDe(a) ? [b, a] : [a, b];
+      const op = this.posicaoDe(tirar);
+      c.juntarTrabalho(manter, tirar);
+      if (op) c.corrigir(manter, op);
+      else {
+        /* Sem a posição neste navegador, os números vêm da própria cópia. */
+        ['precoEntrada', 'precoSaida', 'contratos', 'usd', 'r', 'rEstimado', 'conta', 'fechoUtc', 'data', 'hora', 'tempo']
+          .forEach((k) => { if (tirar[k] != null) manter[k] = tirar[k]; });
+        if (!manter.precoStop && tirar.precoStop) manter.precoStop = tirar.precoStop;
+        manter.aberta = false; manter.planeada = false;
+      }
+      if (!manter.contaId && tirar.contaId) manter.contaId = tirar.contaId;
+      /* As capturas da cópia passaram para a que fica: sai sem apagar nenhuma. */
+      st.db.trades = st.db.trades.filter((x) => x.id !== tirar.id);
+      st.guardarTrade(manter);
+      this._c = null;
+      return manter;
+    },
 
     /**
      * A mesma posição duas vezes no journal, sem nada escrito numa das cópias:

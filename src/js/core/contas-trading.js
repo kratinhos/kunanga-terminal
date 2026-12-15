@@ -91,7 +91,8 @@
       const base = `${i.corretora ? String(i.corretora).split(/[ ,.]/)[0] : 'Conta'} ${numero}`;
       let nome = base, n = 2;
       while (this.lista(db).some((c) => c.nome === nome)) nome = `${base} (${n++})`;
-      return this.nova({ nome, tipo: DO_MT5[i.tipo] || 'Real', corretora: i.corretora || '', numero, moeda: i.moeda || '' }, db);
+      return this.nova({ nome, tipo: DO_MT5[i.tipo] || 'Real', corretora: i.corretora || '', numero, moeda: i.moeda || '',
+        plataforma: i.plataforma || '', mercado: i.mercado || '' }, db);
     },
 
     /** A última conta usada no registo, para vir já escolhida no formulário. */

@@ -328,6 +328,7 @@
             }).join('')}</div></div>` : ''}
 
           ${KA.contaUi.fichaHtml(t)}
+          ${KA.contaUi.juntarHtml(t)}
 
           ${t.motivo ? `<div class="fgroup"><span class="flabel">Porque entraste</span><p>${u.esc(t.motivo)}</p></div>` : ''}
           <div class="fgroup"><span class="flabel">O que aconteceu</span><p>${u.esc(t.licao || '—')}</p></div>

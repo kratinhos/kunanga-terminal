@@ -11696,11 +11696,6 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     });
   }
 
-  /**
-   * Operações que a conta meteu no journal em duplicado: a posição entrou
-   * sozinha (com ticket, sem nada escrito pelo aluno) e a mesma operação já
-   * estava registada à mão. Devolve [{ manual, auto, op }]; quem chama junta-as.
-   */
   /** Uma operação em que o aluno ainda não escreveu nada. */
   const vazia = (t) => !t.modelo && !t.motivo && !t.licao && !t.emocao && !t.emocaoSaida && !t.plano
     && !Object.values(t.fases || {}).some((l) => l && l.length) && !t.imagem && !(t.checklist && t.checklist.length);
@@ -11731,6 +11726,39 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     return tirar;
   }
 
+  /**
+   * Passa para `manter` o trabalho escrito em `tirar` (modelo, notas, emoções,
+   * checklist, capturas) que `manter` ainda não tem. Nada do que `manter` já
+   * tem é substituído; as capturas das duas juntam-se.
+   */
+  function juntarTrabalho(manter, tirar) {
+    ['modelo', 'motivo', 'licao', 'emocao', 'emocaoSaida', 'plano', 'janela', 'condicao', 'riscoPct', 'precoStop', 'precoAlvo']
+      .forEach((k) => { if ((manter[k] == null || manter[k] === '') && tirar[k] != null && tirar[k] !== '') manter[k] = tirar[k]; });
+    if (!(manter.checklist && manter.checklist.some(Boolean)) && tirar.checklist && tirar.checklist.length) manter.checklist = tirar.checklist.slice();
+    /* As capturas de uma operação: as das fases e a imagem antiga, se houver. */
+    const capturas = (t) => {
+      const f = {};
+      Object.entries(t.fases || {}).forEach(([k, l]) => { if (l && l.length) f[k] = l.slice(); });
+      if (t.imagem && !Object.values(f).some((l) => l.includes(t.imagem))) f.Entrada = (f.Entrada || []).concat(t.imagem);
+      return Object.keys(f).length ? f : null;
+    };
+    const daOutra = capturas(tirar);
+    if (daOutra) {
+      const fases = capturas(manter) || {};
+      Object.keys(daOutra).forEach((f) => {
+        fases[f] = [...new Set((fases[f] || []).concat(daOutra[f] || []))];
+      });
+      manter.fases = fases;
+      delete manter.imagem;
+    }
+    return manter;
+  }
+
+  /**
+   * Operações que a conta meteu no journal em duplicado: a posição entrou
+   * sozinha (com ticket, sem nada escrito pelo aluno) e a mesma operação já
+   * estava registada à mão. Devolve [{ manual, auto, op }]; quem chama junta-as.
+   */
   function duplicadas(trades, ops) {
     const porTicket = new Map((ops || []).map((x) => [String(x.ticket), x]));
     const autos = trades.filter((t) => ticketDe(t) && porTicket.has(String(ticketDe(t))) && vazia(t));
@@ -11754,7 +11782,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     });
   }
 
-  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, repetidas, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
+  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, repetidas, juntarTrabalho, ticketDe, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
 })(window.KA = window.KA || {});
 
 </script>
@@ -11853,7 +11881,8 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       const base = `${i.corretora ? String(i.corretora).split(/[ ,.]/)[0] : 'Conta'} ${numero}`;
       let nome = base, n = 2;
       while (this.lista(db).some((c) => c.nome === nome)) nome = `${base} (${n++})`;
-      return this.nova({ nome, tipo: DO_MT5[i.tipo] || 'Real', corretora: i.corretora || '', numero, moeda: i.moeda || '' }, db);
+      return this.nova({ nome, tipo: DO_MT5[i.tipo] || 'Real', corretora: i.corretora || '', numero, moeda: i.moeda || '',
+        plataforma: i.plataforma || '', mercado: i.mercado || '' }, db);
     },
 
     /** A última conta usada no registo, para vir já escolhida no formulário. */
@@ -13058,20 +13087,44 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     _podeEscrever() { return !st.exemplo && ( st.eDemo() || !KA.Auth.eMentor()); },
 
     /** Cada conta MT5 que mandou posições tem a sua conta no terminal (criada se faltar). */
+    /**
+     * De que plataforma vêm as posições de uma conta, para o tamanho contar em
+     * lotes ou em contratos. O servidor novo diz a plataforma de cada conta; o
+     * antigo só diz o servidor da última que enviou ('cTrader' e 'NinjaTrader'
+     * são os nomes que esses robôs mandam). O NinjaTrader chama às contas por
+     * nomes (Sim101, APEX-…); o MT5, o MT4 e o cTrader por números, e nos três
+     * o tamanho conta em lotes, por isso basta saber que é CFD.
+     */
+    origemDe(num, e) {
+      e = e || {};
+      if (KA.contasTrading.COM_LIGACAO.includes(e.plataforma)) return { plataforma: e.plataforma };
+      if (e.servidor === 'cTrader' || e.servidor === 'NinjaTrader') return { plataforma: e.servidor };
+      if (!/^\d+$/.test(String(num).trim())) return { plataforma: 'NinjaTrader' };
+      return { plataforma: '', mercado: 'CFD' };
+    },
+
     associarContas() {
       if (!this._podeEscrever()) return 0;
       const est = this.estado() || {};
-      let n = 0;
+      let n = 0, mudou = false;
       [...new Set(this.ops().map((o) => o.conta).filter(Boolean))].forEach((num) => {
-        if (KA.contasTrading.porNumero(num)) return;
-        const o = this.ops().find((x) => x.conta === num) || {};
-        /* A corretora e a moeda só se copiam do estado dessa mesma conta: com
-           várias contas, o estado antigo era o da última que enviou. */
+        /* A corretora, a moeda e a plataforma só se copiam do estado dessa mesma
+           conta: com várias contas, o estado antigo era o da última que enviou. */
         const e = this.estadoDe(num) || (String(est.conta) === String(num) ? est : {});
-        KA.contasTrading.garantirMt5(num, { corretora: e.corretora || '', tipo: o.tipoConta || e.tipo, moeda: e.moeda || '' });
+        const origem = this.origemDe(num, e);
+        const existe = KA.contasTrading.porNumero(num);
+        if (existe) {
+          /* As contas criadas antes ficaram sem plataforma. Preenche-se o que está
+             vazio; o que o aluno escolheu não se toca. */
+          if (!existe.plataforma && origem.plataforma) { existe.plataforma = origem.plataforma; mudou = true; }
+          if (!existe.plataforma && !existe.mercado && origem.mercado) { existe.mercado = origem.mercado; mudou = true; }
+          return;
+        }
+        const o = this.ops().find((x) => x.conta === num) || {};
+        KA.contasTrading.garantirMt5(num, Object.assign({ corretora: e.corretora || '', tipo: o.tipoConta || e.tipo, moeda: e.moeda || '' }, origem));
         n++;
       });
-      if (n) st.guardar();
+      if (n || mudou) st.guardar();
       return n;
     },
 
@@ -13107,6 +13160,57 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       return resultado;
     },
     invalidar() { this._c = null; },
+
+    /**
+     * Operações do journal que podem ser a mesma que `t`: mesmo ativo e
+     * direção, a mesma conta (ou sem conta), menos de um dia entre as duas, e
+     * uma entrou pela conta (tem ticket) enquanto a outra foi registada à mão.
+     * A mais próxima no tempo vem primeiro. A junção automática só apanha as
+     * que estão a menos de 20 minutos; estas o aluno junta à mão.
+     */
+    candidatasJuntar(t) {
+      if (!t || !this._podeEscrever()) return [];
+      const c = KA.conciliar, comTicket = !!c.ticketDe(t);
+      const quando = (x) => Date.parse(`${x.data}T${x.hora || '12:00'}:00`);
+      const perto = (x) => Math.abs(quando(x) - quando(t));
+      return st.db.trades.filter((o) => o.id !== t.id && o.direcao === t.direcao && c.mesmoAtivo(o.ativo, t.ativo)
+        && !!c.ticketDe(o) !== comTicket && !(o.contaId && t.contaId && o.contaId !== t.contaId) && perto(o) <= 24 * 3600e3)
+        .sort((a, b) => perto(a) - perto(b));
+    },
+
+    /** A posição da conta de uma operação que entrou pela conta, se este navegador a tiver. */
+    posicaoDe(t) {
+      const tk = KA.conciliar.ticketDe(t), num = t.conta && t.conta.conta;
+      if (!tk) return null;
+      return this.ops().find((o) => String(o.ticket) === String(tk) && (!num || String(o.conta) === String(num))) || null;
+    },
+
+    /**
+     * Junta duas operações que são a mesma. Fica a registada à mão, com o que
+     * o aluno escreveu e com os números e o ticket da posição da conta; a cópia
+     * que entrou pela conta sai do journal. Com o ticket, a limpeza de cópias
+     * repetidas tira-a outra vez se a nuvem a trouxer de volta.
+     */
+    juntarOperacoes(a, b) {
+      const c = KA.conciliar;
+      const [manter, tirar] = c.ticketDe(a) ? [b, a] : [a, b];
+      const op = this.posicaoDe(tirar);
+      c.juntarTrabalho(manter, tirar);
+      if (op) c.corrigir(manter, op);
+      else {
+        /* Sem a posição neste navegador, os números vêm da própria cópia. */
+        ['precoEntrada', 'precoSaida', 'contratos', 'usd', 'r', 'rEstimado', 'conta', 'fechoUtc', 'data', 'hora', 'tempo']
+          .forEach((k) => { if (tirar[k] != null) manter[k] = tirar[k]; });
+        if (!manter.precoStop && tirar.precoStop) manter.precoStop = tirar.precoStop;
+        manter.aberta = false; manter.planeada = false;
+      }
+      if (!manter.contaId && tirar.contaId) manter.contaId = tirar.contaId;
+      /* As capturas da cópia passaram para a que fica: sai sem apagar nenhuma. */
+      st.db.trades = st.db.trades.filter((x) => x.id !== tirar.id);
+      st.guardarTrade(manter);
+      this._c = null;
+      return manter;
+    },
 
     /**
      * A mesma posição duas vezes no journal, sem nada escrito numa das cópias:
@@ -18471,16 +18575,53 @@ var qrcode = function() {
       </div>`;
     },
 
+    /** "A mesma operação?": as operações que podem ser esta, para juntar as duas. */
+    juntarHtml(t) {
+      if (KA.Auth.eMentor() && !st.eDemo()) return '';
+      const lista = KA.conta.candidatasJuntar(t).slice(0, 4);
+      if (!lista.length) return '';
+      const veio = !!KA.conciliar.ticketDe(t);
+      return `<div class="fgroup conta-juntar">
+        <span class="flabel">${u.icon('ligar', 13)} A mesma operação?</span>
+        <p class="small">${veio ? 'Esta entrou pela conta ligada.' : 'Esta foi registada por ti.'}
+          Se for a mesma que uma destas, junta as duas: fica a que registaste, com os números da conta, e a cópia sai do journal.</p>
+        <div class="row mt-2">${lista.map((o) => `<button class="btn sm" data-juntar="${u.esc(o.id)}">
+          ${u.dataCurta(o.data)}${o.hora ? ' ' + u.esc(o.hora) : ''} · ${o.aberta ? 'por fechar' : u.R(o.r || 0)}
+          · ${KA.conciliar.ticketDe(o) ? 'veio da conta' : u.esc(o.modelo || 'registada por ti')}</button>`).join('')}</div>
+      </div>`;
+    },
+
     montarFicha(m, t) {
       const b = m.querySelector('[data-corrigir-conta]');
       const p = porTrade.get(t.id);
-      if (!b || !p) return;
-      b.addEventListener('click', () => {
+      if (b && p) b.addEventListener('click', () => {
         st.guardarTrade(KA.conciliar.corrigir(t, p.op));
         KA.conta.invalidar();
         ui.fechar(); KA.app.render(true);
         u.toast('Operação corrigida com os números da conta.');
       });
+      m.querySelectorAll('[data-juntar]').forEach((bt) => bt.addEventListener('click', () => {
+        const o = st.db.trades.find((x) => x.id === bt.dataset.juntar);
+        if (!o) return;
+        const c = KA.conciliar;
+        const [manter, tirar] = c.ticketDe(t) ? [o, t] : [t, o];
+        const op = KA.conta.posicaoDe(tirar);
+        const hora = (x) => `${u.dataCurta(x.data)}${x.hora ? ' às ' + x.hora : ''}`;
+        let texto = `Fica a operação de ${hora(manter)}, com o que escreveste e as capturas, e passa a ter os números da posição ${c.ticketDe(tirar)} da conta`
+          + (op ? ` (abertura às ${c.local(op.abertura).hora}, ${u.usd(op.lucro)})` : '') + `. A cópia de ${hora(tirar)} sai do journal.`;
+        /* A registada à mão pode estar a ser comparada com outra posição, pela hora. */
+        const antes = porTrade.get(manter.id);
+        if (antes && String(antes.op.ticket) !== String(c.ticketDe(tirar))) {
+          texto += ` Até agora, a operação de ${hora(manter)} estava a ser comparada com outra posição da conta, a ${antes.op.ticket},`
+            + ` aberta às ${c.local(antes.op.abertura).hora} (${u.usd(antes.op.lucro)}). Essa passa a aparecer à parte.`;
+        }
+        ui.fechar();
+        ui.confirmar('Juntar as duas operações', `${t.ativo} · ${t.direcao}`, () => {
+          KA.conta.juntarOperacoes(manter, tirar);
+          KA.app.render(true);
+          u.toast('As duas operações ficaram numa só, com os números da conta.');
+        }, { botao: 'Juntar', classe: 'pri', corpo: texto, manter: 'Cancelar' });
+      }));
     },
 
     /* --- A janela da ligação -------------------------------------------------- */
@@ -26077,6 +26218,7 @@ var qrcode = function() {
             }).join('')}</div></div>` : ''}
 
           ${KA.contaUi.fichaHtml(t)}
+          ${KA.contaUi.juntarHtml(t)}
 
           ${t.motivo ? `<div class="fgroup"><span class="flabel">Porque entraste</span><p>${u.esc(t.motivo)}</p></div>` : ''}
           <div class="fgroup"><span class="flabel">O que aconteceu</span><p>${u.esc(t.licao || '—')}</p></div>

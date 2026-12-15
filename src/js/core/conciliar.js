@@ -382,11 +382,6 @@
     });
   }
 
-  /**
-   * Operações que a conta meteu no journal em duplicado: a posição entrou
-   * sozinha (com ticket, sem nada escrito pelo aluno) e a mesma operação já
-   * estava registada à mão. Devolve [{ manual, auto, op }]; quem chama junta-as.
-   */
   /** Uma operação em que o aluno ainda não escreveu nada. */
   const vazia = (t) => !t.modelo && !t.motivo && !t.licao && !t.emocao && !t.emocaoSaida && !t.plano
     && !Object.values(t.fases || {}).some((l) => l && l.length) && !t.imagem && !(t.checklist && t.checklist.length);
@@ -417,6 +412,39 @@
     return tirar;
   }
 
+  /**
+   * Passa para `manter` o trabalho escrito em `tirar` (modelo, notas, emoções,
+   * checklist, capturas) que `manter` ainda não tem. Nada do que `manter` já
+   * tem é substituído; as capturas das duas juntam-se.
+   */
+  function juntarTrabalho(manter, tirar) {
+    ['modelo', 'motivo', 'licao', 'emocao', 'emocaoSaida', 'plano', 'janela', 'condicao', 'riscoPct', 'precoStop', 'precoAlvo']
+      .forEach((k) => { if ((manter[k] == null || manter[k] === '') && tirar[k] != null && tirar[k] !== '') manter[k] = tirar[k]; });
+    if (!(manter.checklist && manter.checklist.some(Boolean)) && tirar.checklist && tirar.checklist.length) manter.checklist = tirar.checklist.slice();
+    /* As capturas de uma operação: as das fases e a imagem antiga, se houver. */
+    const capturas = (t) => {
+      const f = {};
+      Object.entries(t.fases || {}).forEach(([k, l]) => { if (l && l.length) f[k] = l.slice(); });
+      if (t.imagem && !Object.values(f).some((l) => l.includes(t.imagem))) f.Entrada = (f.Entrada || []).concat(t.imagem);
+      return Object.keys(f).length ? f : null;
+    };
+    const daOutra = capturas(tirar);
+    if (daOutra) {
+      const fases = capturas(manter) || {};
+      Object.keys(daOutra).forEach((f) => {
+        fases[f] = [...new Set((fases[f] || []).concat(daOutra[f] || []))];
+      });
+      manter.fases = fases;
+      delete manter.imagem;
+    }
+    return manter;
+  }
+
+  /**
+   * Operações que a conta meteu no journal em duplicado: a posição entrou
+   * sozinha (com ticket, sem nada escrito pelo aluno) e a mesma operação já
+   * estava registada à mão. Devolve [{ manual, auto, op }]; quem chama junta-as.
+   */
   function duplicadas(trades, ops) {
     const porTicket = new Map((ops || []).map((x) => [String(x.ticket), x]));
     const autos = trades.filter((t) => ticketDe(t) && porTicket.has(String(ticketDe(t))) && vazia(t));
@@ -440,5 +468,5 @@
     });
   }
 
-  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, repetidas, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
+  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, repetidas, juntarTrabalho, ticketDe, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
 })(window.KA = window.KA || {});

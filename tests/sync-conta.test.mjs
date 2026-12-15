@@ -215,3 +215,31 @@ test('a perda diária conta no dia em que a posição fechou, à hora da mesa', 
   const r2 = KA.desafio.calcular(d, trades, '2026-12-16');
   assert.equal(r2.violacao && r2.violacao.regra, 'diaria');
 });
+
+test('a conta criada pelo robô fica com a plataforma, e o tamanho conta em lotes ou contratos', () => {
+  const KA = carregar(MODULOS);
+  aluno(KA);
+  const ct = KA.contasTrading;
+  KA.conta._ops.a1 = [{ ticket: '1', conta: '111' }, { ticket: '2', conta: 'APEX-4410-01' }, { ticket: '3', conta: '333' }];
+  KA.conta._estado.a1 = { conta: '333', servidor: 'cTrader', contas: [] };
+  KA.conta.associarContas();
+  assert.equal(ct.porNumero('APEX-4410-01').plataforma, 'NinjaTrader', 'o NinjaTrader usa nomes de conta');
+  assert.equal(ct.unidade(ct.porNumero('APEX-4410-01').id), 'contratos');
+  assert.equal(ct.porNumero('333').plataforma, 'cTrader');
+  // Só um número e nada a dizer de onde vem: MT5, MT4 ou cTrader, todas em lotes.
+  assert.equal(ct.porNumero('111').plataforma, '');
+  assert.equal(ct.unidade(ct.porNumero('111').id), 'lotes');
+});
+
+test('as contas criadas sem plataforma ficam com ela; a escolha do aluno não se toca', () => {
+  const KA = carregar(MODULOS);
+  aluno(KA);
+  const ct = KA.contasTrading;
+  const vazia = ct.nova({ nome: 'Conta 9001', numero: '9001' });
+  const escolhida = ct.nova({ nome: 'Conta 9002', numero: '9002', plataforma: 'MT4' });
+  KA.conta._ops.a1 = [{ ticket: '1', conta: '9001' }, { ticket: '2', conta: '9002' }];
+  KA.conta._estado.a1 = { conta: '9001', contas: [{ conta: '9001', plataforma: 'MT5' }, { conta: '9002', plataforma: 'MT5' }] };
+  assert.equal(KA.conta.associarContas(), 0, 'nenhuma conta nova');
+  assert.equal(vazia.plataforma, 'MT5');
+  assert.equal(escolhida.plataforma, 'MT4');
+});

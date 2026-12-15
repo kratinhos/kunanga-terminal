@@ -267,16 +267,53 @@
       </div>`;
     },
 
+    /** "A mesma operação?": as operações que podem ser esta, para juntar as duas. */
+    juntarHtml(t) {
+      if (KA.Auth.eMentor() && !st.eDemo()) return '';
+      const lista = KA.conta.candidatasJuntar(t).slice(0, 4);
+      if (!lista.length) return '';
+      const veio = !!KA.conciliar.ticketDe(t);
+      return `<div class="fgroup conta-juntar">
+        <span class="flabel">${u.icon('ligar', 13)} A mesma operação?</span>
+        <p class="small">${veio ? 'Esta entrou pela conta ligada.' : 'Esta foi registada por ti.'}
+          Se for a mesma que uma destas, junta as duas: fica a que registaste, com os números da conta, e a cópia sai do journal.</p>
+        <div class="row mt-2">${lista.map((o) => `<button class="btn sm" data-juntar="${u.esc(o.id)}">
+          ${u.dataCurta(o.data)}${o.hora ? ' ' + u.esc(o.hora) : ''} · ${o.aberta ? 'por fechar' : u.R(o.r || 0)}
+          · ${KA.conciliar.ticketDe(o) ? 'veio da conta' : u.esc(o.modelo || 'registada por ti')}</button>`).join('')}</div>
+      </div>`;
+    },
+
     montarFicha(m, t) {
       const b = m.querySelector('[data-corrigir-conta]');
       const p = porTrade.get(t.id);
-      if (!b || !p) return;
-      b.addEventListener('click', () => {
+      if (b && p) b.addEventListener('click', () => {
         st.guardarTrade(KA.conciliar.corrigir(t, p.op));
         KA.conta.invalidar();
         ui.fechar(); KA.app.render(true);
         u.toast('Operação corrigida com os números da conta.');
       });
+      m.querySelectorAll('[data-juntar]').forEach((bt) => bt.addEventListener('click', () => {
+        const o = st.db.trades.find((x) => x.id === bt.dataset.juntar);
+        if (!o) return;
+        const c = KA.conciliar;
+        const [manter, tirar] = c.ticketDe(t) ? [o, t] : [t, o];
+        const op = KA.conta.posicaoDe(tirar);
+        const hora = (x) => `${u.dataCurta(x.data)}${x.hora ? ' às ' + x.hora : ''}`;
+        let texto = `Fica a operação de ${hora(manter)}, com o que escreveste e as capturas, e passa a ter os números da posição ${c.ticketDe(tirar)} da conta`
+          + (op ? ` (abertura às ${c.local(op.abertura).hora}, ${u.usd(op.lucro)})` : '') + `. A cópia de ${hora(tirar)} sai do journal.`;
+        /* A registada à mão pode estar a ser comparada com outra posição, pela hora. */
+        const antes = porTrade.get(manter.id);
+        if (antes && String(antes.op.ticket) !== String(c.ticketDe(tirar))) {
+          texto += ` Até agora, a operação de ${hora(manter)} estava a ser comparada com outra posição da conta, a ${antes.op.ticket},`
+            + ` aberta às ${c.local(antes.op.abertura).hora} (${u.usd(antes.op.lucro)}). Essa passa a aparecer à parte.`;
+        }
+        ui.fechar();
+        ui.confirmar('Juntar as duas operações', `${t.ativo} · ${t.direcao}`, () => {
+          KA.conta.juntarOperacoes(manter, tirar);
+          KA.app.render(true);
+          u.toast('As duas operações ficaram numa só, com os números da conta.');
+        }, { botao: 'Juntar', classe: 'pri', corpo: texto, manter: 'Cancelar' });
+      }));
     },
 
     /* --- A janela da ligação -------------------------------------------------- */
