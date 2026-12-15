@@ -11425,7 +11425,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       contratos: op.volume, precoEntrada: op.precoEntrada, precoStop: op.slInicial || null, precoSaida: op.precoSaida,
       r, rEstimado: estimado, usd: op.lucro, tempo: tempo > 0 ? Math.round(tempo) : null,
       aberta: false, modelo: '', janela: '', condicao: '', checklist: [], emocao: '', emocaoSaida: '',
-      plano: '', licao: '', fecho: fim,
+      plano: '', licao: '', fecho: fim, fechoUtc: op.fecho || null,
       importada: { plataforma: 'mt5', ticket: String(op.ticket) },
       conta: { ticket: String(op.ticket), conta: op.conta || '' }
     };
@@ -11675,7 +11675,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       const real = p.rReal != null ? p.rReal : rMon ? Math.round(p.op.lucro / rMon * 100) / 100 : t.r;
       return Object.assign({}, t, {
         precoEntrada: p.op.precoEntrada, precoSaida: p.op.precoSaida, contratos: p.op.volume,
-        r: real, usd: p.op.lucro, verificada: true, contaNum: String(p.op.conta || '')
+        r: real, usd: p.op.lucro, verificada: true, contaNum: String(p.op.conta || ''), fechoUtc: p.op.fecho || t.fechoUtc || null
       });
     });
     c.soNaConta.forEach((op) => lista.push(Object.assign(paraTrade(op, rMon), { soNaConta: true, verificada: true })));
@@ -11689,7 +11689,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       precoEntrada: op.precoEntrada, precoSaida: op.precoSaida, contratos: op.volume,
       precoStop: t.precoStop || op.slInicial || null, usd: op.lucro,
       r: r != null ? r : t.r, rEstimado: r == null ? t.rEstimado : false,
-      aberta: false, planeada: false, conta: { ticket: String(op.ticket), conta: op.conta || '' },
+      aberta: false, planeada: false, conta: { ticket: String(op.ticket), conta: op.conta || '' }, fechoUtc: op.fecho || null,
       /* A hora certa da entrada é a da conta (o plano pode ter sido escrito antes). */
       data: local(op.abertura).data || t.data, hora: local(op.abertura).hora || t.hora,
       tempo: t.tempo != null ? t.tempo : Math.max(0, Math.round((Date.parse(op.fecho) - Date.parse(op.abertura)) / 60000)) || null
@@ -11701,10 +11701,38 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
    * sozinha (com ticket, sem nada escrito pelo aluno) e a mesma operação já
    * estava registada à mão. Devolve [{ manual, auto, op }]; quem chama junta-as.
    */
+  /** Uma operação em que o aluno ainda não escreveu nada. */
+  const vazia = (t) => !t.modelo && !t.motivo && !t.licao && !t.emocao && !t.emocaoSaida && !t.plano
+    && !Object.values(t.fases || {}).some((l) => l && l.length) && !t.imagem && !(t.checklist && t.checklist.length);
+
+  /**
+   * Cópias da mesma posição (mesma conta e ticket) no journal. Fica a que tem
+   * trabalho do aluno; entre iguais, a de id fixo (cx_…) e depois a de id mais
+   * baixo, para todos os aparelhos escolherem a mesma. Só se devolvem cópias
+   * vazias: uma com trabalho escrito nunca sai.
+   */
+  function repetidas(trades) {
+    const grupos = new Map();
+    (trades || []).forEach((t) => {
+      const tk = ticketDe(t);
+      if (!tk || t.aberta) return;
+      const k = `${(t.conta && t.conta.conta) || ''}|${tk}`;
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(t);
+    });
+    const tirar = [];
+    grupos.forEach((g) => {
+      if (g.length < 2) return;
+      const ordem = g.slice().sort((a, b) => (vazia(a) - vazia(b))
+        || ((String(b.id).startsWith('cx_')) - (String(a.id).startsWith('cx_')))
+        || String(a.id).localeCompare(String(b.id)));
+      ordem.slice(1).forEach((t) => { if (vazia(t)) tirar.push(t); });
+    });
+    return tirar;
+  }
+
   function duplicadas(trades, ops) {
     const porTicket = new Map((ops || []).map((x) => [String(x.ticket), x]));
-    const vazia = (t) => !t.modelo && !t.motivo && !t.licao && !t.emocao && !t.emocaoSaida
-      && !Object.values(t.fases || {}).some((l) => l && l.length) && !t.imagem;
     const autos = trades.filter((t) => ticketDe(t) && porTicket.has(String(ticketDe(t))) && vazia(t));
     const manuais = trades.filter((t) => !ticketDe(t) && !t.importada);
     const cand = [];
@@ -11726,7 +11754,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     });
   }
 
-  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
+  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, repetidas, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
 })(window.KA = window.KA || {});
 
 </script>
@@ -12521,7 +12549,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
   const BASE = {
     baseDiaria: 'ontem', paraNoInicial: true, maxContratos: null, consistenciaPct: null, consistenciaFinPct: null,
     divisaoPct: 80, cicloDias: 14, diasLucroMin: 0, lucroMinDia: 0, saqueMin: 0, saqueMax: null, almofada: 0,
-    custoInicial: 0, custoMensal: 0
+    custoInicial: 0, custoMensal: 0, fechoDia: 'local'
   };
   const fasesAval = (alvo, dias) => [{ nome: 'Avaliação', alvoPct: alvo, diasMin: dias }, { nome: 'Financiada', alvoPct: null, diasMin: 0 }];
 
@@ -12538,11 +12566,11 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       tamanhoSugerido: 50000, unidade: 'dinheiro',
       fases: fasesAval(6, 2), perdaDiariaPct: null, perdaMaxPct: 4, drawdown: 'fimdodia', maxContratos: 5,
       consistenciaPct: 50, consistenciaFinPct: 40, divisaoPct: 90, cicloDias: 7, diasLucroMin: 5, lucroMinDia: 150,
-      saqueMin: 250, custoMensal: 100 }) },
+      saqueMin: 250, custoMensal: 100, fechoDia: 'ny17' }) },
     { id: 'futuros-intradiario', nome: 'Futuros · drawdown intradiário, saque diário', regras: Object.assign({}, BASE, {
       tamanhoSugerido: 50000, unidade: 'dinheiro',
       fases: fasesAval(6, 1), perdaDiariaPct: null, perdaMaxPct: 4, drawdown: 'intradiario', maxContratos: 5,
-      consistenciaPct: 30, divisaoPct: 80, cicloDias: 1, saqueMin: 250, custoMensal: 130 }) },
+      consistenciaPct: 30, divisaoPct: 80, cicloDias: 1, saqueMin: 250, custoMensal: 130, fechoDia: 'ny17' }) },
     { id: 'instantanea', nome: 'Financiamento instantâneo (sem avaliação)', regras: Object.assign({}, BASE, {
       fases: [{ nome: 'Financiada', alvoPct: null, diasMin: 0 }],
       perdaDiariaPct: 3, perdaMaxPct: 6, drawdown: 'fimdodia', consistenciaFinPct: 20, divisaoPct: 70, cicloDias: 14 }) },
@@ -12550,6 +12578,32 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       fases: [{ nome: 'Financiada', alvoPct: null, diasMin: 0 }],
       perdaDiariaPct: 5, perdaMaxPct: 10, drawdown: 'estatico', divisaoPct: 80, cicloDias: 14 }) }
   ];
+
+  /* Quando acaba o dia de trading. Cada mesa reinicia a perda diária a uma
+     hora sua; nos futuros da CME o dia fecha entre as 17:00 e as 18:00 de
+     Nova Iorque, com o mercado parado, e qualquer hora nesse intervalo dá o
+     mesmo dia. O trader escolhe a da sua mesa. */
+  const FECHOS = {
+    local: 'À meia-noite deste aparelho',
+    ny17: 'Às 17:00 de Nova Iorque (futuros)',
+    praga: 'À meia-noite da Europa Central',
+    utc: 'À meia-noite UTC'
+  };
+  const noFuso = (ms, tz) => {
+    const p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(new Date(ms)).forEach((x) => { p[x.type] = x.value; });
+    return `${p.year}-${p.month}-${p.day}`;
+  };
+  /** O dia de trading (AAAA-MM-DD) de um instante em UTC, segundo a regra da mesa. */
+  function diaDeTrading(iso, regra) {
+    const ms = typeof iso === 'number' ? iso : Date.parse(iso);
+    if (isNaN(ms)) return '';
+    if (regra === 'ny17') return noFuso(ms + 7 * 3600e3, 'America/New_York');   // 17:00 passa a ser a meia-noite do dia seguinte
+    if (regra === 'praga') return noFuso(ms, 'Europe/Prague');
+    if (regra === 'utc') return new Date(ms).toISOString().slice(0, 10);
+    return u.iso(new Date(ms));
+  }
 
   const DRAWDOWNS = {
     estatico: 'Fixa (não se mexe)',
@@ -12608,7 +12662,11 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
   }
 
   function calcular(d, trades, hoje) {
-    hoje = hoje || u.hoje();
+    /* O resultado de uma posição conta no dia em que fechou, à hora em que a
+       mesa muda de dia. Sem a hora de fecho da conta, fica a data do journal. */
+    const regra = FECHOS[d.fechoDia] ? d.fechoDia : 'local';
+    trades = (trades || []).map((t) => (t.fechoUtc && !t.aberta ? Object.assign({}, t, { data: diaDeTrading(t.fechoUtc, regra) || t.data }) : t));
+    hoje = hoje || diaDeTrading(Date.now(), regra);
     const fase = d.fases[d.faseAtual] || d.fases[0];
     const financiada = fase.alvoPct == null;
     const T = Number(d.tamanho) || 0;
@@ -12758,7 +12816,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     return d;
   }
 
-  KA.desafio = { MODELOS, DRAWDOWNS, novo, calcular, avancar, eFinanciada, dinheiro, inicioEfetivo };
+  KA.desafio = { MODELOS, DRAWDOWNS, FECHOS, novo, calcular, avancar, eFinanciada, dinheiro, inicioEfetivo, diaDeTrading };
 })(window.KA = window.KA || {});
 
 </script>
@@ -12789,21 +12847,33 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
   'use strict';
 
   const st = KA.state;
-  const MAX = 3000;
+  const MAX = 3000;              // posições guardadas neste navegador; as mais antigas pedem-se quando fazem falta
+  const PAGINA = 1000;           // o Supabase devolve no máximo 1000 linhas por pedido
+  const SOBREPOR_MS = 3 * 60000; // um envio que demorou a gravar ainda é apanhado no pedido seguinte
+  const TUDO_MS = 6 * 3600e3;    // de seis em seis horas lê-se tudo outra vez, por segurança
 
+  const n = (v) => (v == null ? null : +v);
   const deLinha = (l) => ({
-    ticket: String(l.ticket), conta: l.conta, ativo: l.ativo, direcao: l.direcao, volume: +l.volume,
+    ticket: String(l.ticket), conta: String(l.conta), ativo: l.ativo, direcao: l.direcao, volume: +l.volume,
     abertura: l.abertura, fecho: l.fecho,
     precoEntrada: +l.preco_entrada, precoSaida: +l.preco_saida,
-    slInicial: l.sl_inicial == null ? null : +l.sl_inicial, slFinal: l.sl_final == null ? null : +l.sl_final,
-    tp: l.tp == null ? null : +l.tp, lucro: +l.lucro,
-    mfe: l.mfe == null ? null : +l.mfe, mae: l.mae == null ? null : +l.mae, tipoConta: l.tipo_conta
+    slInicial: n(l.sl_inicial), slFinal: n(l.sl_final), tp: n(l.tp), lucro: +l.lucro,
+    comissao: n(l.comissao), swap: n(l.swap),
+    mfe: n(l.mfe), mae: n(l.mae), tipoConta: l.tipo_conta, recebida: l.recebida_em || null
   });
+
+  /** Uma posição é a mesma se for da mesma conta e tiver o mesmo ticket. */
+  const chave = (o) => `${o.conta}|${o.ticket}`;
+  const ms = (iso) => { const v = Date.parse(iso); return isNaN(v) ? 0 : v; };
 
   const conta = {
     _ops: {},       // aluno → posições
-    _estado: {},    // aluno → { conta, corretora, tipo, ultimo_contacto, … } | null
+    _estado: {},    // aluno → { conta, corretora, tipo, ultimo_contacto, contas?: [...] } | null
     _c: null,       // a última conciliação { chave, resultado }
+    _aCorrer: {},   // aluno → pedido em curso (dois pedidos ao mesmo tempo não se pisam)
+    _sync: {},      // aluno → { em, erro, novas, mudadas }
+    _historico: {}, // pedidos de meses antigos já feitos
+    MAX, chave,
 
     alunoId() { const a = st.alunoAtivo(); return a ? a.id : null; },
 
@@ -12837,23 +12907,133 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     /* --- Nuvem -------------------------------------------------------------- */
     _podeNuvem() { return !st.eDemo() && KA.nuvem.ativa(); },
 
-    /** Vai buscar as posições e o estado da ligação do aluno. */
-    async atualizar(id) {
+    /**
+     * Junta posições recebidas às que já havia. A mesma posição fica uma só
+     * vez; entre duas versões dela fica a que o servidor gravou mais tarde,
+     * para um envio atrasado nunca apagar um mais recente.
+     */
+    juntar(antigas, novas, max = MAX) {
+      const m = new Map((antigas || []).map((o) => [chave(o), o]));
+      (novas || []).forEach((o) => {
+        const a = m.get(chave(o));
+        if (!a || ms(o.recebida) >= ms(a.recebida)) m.set(chave(o), o);
+      });
+      return [...m.values()].sort((a, b) => ms(b.fecho) - ms(a.fecho) || String(b.ticket).localeCompare(String(a.ticket))).slice(0, max);
+    },
+
+    /** Uma impressão das posições: muda quando entra, sai ou muda alguma. */
+    _impressao(lista) { return lista.map((o) => `${chave(o)}:${o.lucro}:${o.fecho}:${o.recebida || ''}`).join(','); },
+
+    /**
+     * Lê uma consulta inteira, página a página. O servidor corta cada resposta
+     * (1000 linhas no Supabase); um pedido só com limit=3000 ficava pelas 1000
+     * mais recentes e o resto do histórico desaparecia sem aviso.
+     */
+    async _paginas(consulta, max) {
+      const out = [];
+      let tamanho = null;
+      while (out.length < max) {
+        const p = (await KA.nuvem.pedir(`${consulta}&limit=${Math.min(PAGINA, max - out.length)}&offset=${out.length}`)) || [];
+        out.push(...p);
+        if (!p.length || (tamanho != null && p.length < tamanho)) break;
+        if (tamanho == null) tamanho = p.length;   // o primeiro pedido diz quantas linhas o servidor dá de cada vez
+      }
+      return out;
+    },
+
+    _base(id) { return `conta_operacoes?academia_id=eq.${KA.nuvem.academiaId()}&aluno_id=eq.${encodeURIComponent(id)}`; },
+
+    /** Vai buscar as posições e o estado da ligação do aluno. Dois pedidos ao mesmo tempo dão um só. */
+    atualizar(id) {
       id = id || this.alunoId();
-      if (!id || !this._podeNuvem()) return this.ops(id);
+      if (!id || !this._podeNuvem()) return Promise.resolve(this.ops(id));
+      if (!this._aCorrer[id]) {
+        this._aCorrer[id] = this._atualizar(id).finally(() => { delete this._aCorrer[id]; });
+      }
+      return this._aCorrer[id];
+    },
+
+    async _atualizar(id) {
       const acad = KA.nuvem.academiaId();
       const eMentor = KA.Auth.eMentor();
-      const [linhas, estado] = await Promise.all([
-        KA.nuvem.pedir(`conta_operacoes?academia_id=eq.${acad}&aluno_id=eq.${encodeURIComponent(id)}&order=fecho.desc&limit=${MAX}`),
-        KA.nuvem.pedir('rpc/kd_estado_conta', { method: 'POST', body: JSON.stringify(eMentor ? { p_academia: acad, p_aluno: id } : { p_academia: acad }) })
-          .catch(() => null)
-      ]);
-      this._ops[id] = (linhas || []).map(deLinha);
-      this._estado[id] = estado || null;
-      KA.Store.set('conta:' + id, this._ops[id]);
-      this._c = null;
-      return this._ops[id];
+      const marca = KA.Store.get('conta-sync:' + id) || {};
+      const antes = this.ops(id);
+      /* Sem marca, com a pasta vazia ou de seis em seis horas lê-se tudo; no resto
+         só o que o servidor gravou desde o último pedido, com uns minutos de folga. */
+      const tudo = !marca.cursor || !antes.length || Date.now() - (marca.lidoTudo || 0) > TUDO_MS;
+      const desde = new Date(ms(marca.cursor) - SOBREPOR_MS).toISOString();
+      try {
+        const [linhas, estado] = await Promise.all([
+          tudo ? this._paginas(`${this._base(id)}&order=fecho.desc,ticket.desc`, MAX)
+            : this._paginas(`${this._base(id)}&recebida_em=gte.${encodeURIComponent(desde)}&order=recebida_em.asc,ticket.asc`, 20 * PAGINA),
+          KA.nuvem.pedir('rpc/kd_estado_conta', { method: 'POST', body: JSON.stringify(eMentor ? { p_academia: acad, p_aluno: id } : { p_academia: acad }) })
+            .catch(() => undefined)   // sem resposta fica o estado que havia: uma falha não desliga a conta
+        ]);
+        const novas = (linhas || []).map(deLinha);
+        const lista = tudo ? this.juntar([], novas) : this.juntar(antes, novas);
+        const chavesAntes = new Set(antes.map(chave));
+        const resumo = {
+          em: Date.now(), erro: null,
+          novas: lista.filter((o) => !chavesAntes.has(chave(o))).length,
+          mudou: this._impressao(lista) !== this._impressao(antes)
+        };
+        this._ops[id] = lista;
+        if (estado !== undefined) this._estado[id] = estado || null;
+        const cursor = novas.reduce((m, o) => (ms(o.recebida) > ms(m) ? o.recebida : m), marca.cursor || null);
+        KA.Store.set('conta:' + id, lista);
+        KA.Store.set('conta-sync:' + id, {
+          cursor, lidoTudo: tudo ? Date.now() : marca.lidoTudo,
+          /* Leu-se tudo e coube: este navegador tem o histórico inteiro. */
+          completo: tudo ? novas.length < MAX : !!marca.completo
+        });
+        this._sync[id] = resumo;
+        if (resumo.mudou) this._c = null;
+        return lista;
+      } catch (e) {
+        this._sync[id] = Object.assign({}, this._sync[id], { erro: e.message || String(e), falhou: Date.now() });
+        throw e;
+      }
     },
+
+    /** Como correu a última ida ao servidor: { em, erro, falhou, novas, mudou } ou null. */
+    sincronizacao(id) { return this._sync[id || this.alunoId()] || null; },
+
+    /**
+     * As posições que fecharam entre dois instantes (ISO), para meses antigos.
+     * Se este navegador não guarda esse período, pede-o ao servidor uma vez.
+     */
+    async opsEntre(inicio, fim, id) {
+      id = id || this.alunoId();
+      const a = ms(inicio), b = ms(fim);
+      const dentro = (o) => ms(o.fecho) >= a && ms(o.fecho) < b;
+      const local = this.ops(id);
+      const marca = KA.Store.get('conta-sync:' + id) || {};
+      const maisAntiga = local.reduce((m, o) => Math.min(m, ms(o.fecho)), Infinity);
+      if (!this._podeNuvem() || marca.completo || a >= maisAntiga) return local.filter(dentro);
+      const k = `${id}|${inicio}|${fim}`;
+      if (!this._historico[k]) {
+        this._historico[k] = this._paginas(`${this._base(id)}&fecho=gte.${encodeURIComponent(new Date(a).toISOString())}`
+          + `&fecho=lt.${encodeURIComponent(new Date(b).toISOString())}&order=fecho.desc,ticket.desc`, 50 * PAGINA)
+          .then((l) => l.map(deLinha))
+          .catch((e) => { delete this._historico[k]; throw e; });
+      }
+      return this.juntar(local.filter(dentro), await this._historico[k], Infinity);
+    },
+
+    /** O estado de cada conta que envia (o servidor novo manda a lista; o antigo só a última). */
+    estados(id) {
+      const e = this.estado(id);
+      if (!e) return [];
+      if (Array.isArray(e.contas) && e.contas.length) return e.contas;
+      return e.conta ? [e] : [];
+    },
+    estadoDe(numero, id) {
+      const n = String(numero || '').replace(/\s/g, '');
+      return this.estados(id).find((e) => String(e.conta || '').replace(/\s/g, '') === n) || null;
+    },
+
+    /** O id de uma posição no journal: igual em todos os aparelhos, para a nuvem não a duplicar. */
+    idDe(op) { return ('cx_' + `${op.conta}_${op.ticket}`.replace(/[^A-Za-z0-9_-]/g, '')).slice(0, 64); },
 
     /** Gera um código de ligação novo (o anterior deixa de funcionar). */
     async gerarCodigo() {
@@ -12885,7 +13065,10 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       [...new Set(this.ops().map((o) => o.conta).filter(Boolean))].forEach((num) => {
         if (KA.contasTrading.porNumero(num)) return;
         const o = this.ops().find((x) => x.conta === num) || {};
-        KA.contasTrading.garantirMt5(num, { corretora: est.conta === num ? est.corretora : '', tipo: o.tipoConta, moeda: est.moeda });
+        /* A corretora e a moeda só se copiam do estado dessa mesma conta: com
+           várias contas, o estado antigo era o da última que enviou. */
+        const e = this.estadoDe(num) || (String(est.conta) === String(num) ? est : {});
+        KA.contasTrading.garantirMt5(num, { corretora: e.corretora || '', tipo: o.tipoConta || e.tipo, moeda: e.moeda || '' });
         n++;
       });
       if (n) st.guardar();
@@ -12926,6 +13109,21 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     invalidar() { this._c = null; },
 
     /**
+     * A mesma posição duas vezes no journal, sem nada escrito numa das cópias:
+     * acontece quando dois aparelhos a acrescentaram ao mesmo tempo. Fica uma.
+     * Uma cópia com trabalho do aluno nunca se apaga. Devolve quantas saíram.
+     */
+    limparRepetidas() {
+      if (!this._podeEscrever()) return 0;
+      const tirar = new Set(KA.conciliar.repetidas(st.db.trades));
+      if (!tirar.size) return 0;
+      st.db.trades = st.db.trades.filter((t) => !tirar.has(t));
+      this._c = null;
+      st.guardar();
+      return tirar.size;
+    },
+
+    /**
      * Modo automático: as posições que ainda não estão no journal entram.
      * Só no espaço do próprio aluno — o mentor a ver não escreve no journal dele.
      * Devolve quantas entraram.
@@ -12952,7 +13150,9 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
         else if (!p.trade.conta) p.trade.conta = { ticket: String(p.op.ticket), conta: p.op.conta || '' };
       });
       const rMon = KA.conciliar.rMonetario(this.ops());
-      const novas = c.soNaConta.map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { contaId: this.contaDe(op) }));
+      const ids = new Set(st.db.trades.map((t) => t.id));
+      const novas = c.soNaConta.filter((op) => !ids.has(this.idDe(op)))
+        .map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { id: this.idDe(op), contaId: this.contaDe(op) }));
       if (novas.length) st.importarTrades(novas);
       else if (c.pares.length || this.ultimas.juntadas) st.guardar();
       this._c = null;
@@ -18056,6 +18256,12 @@ var qrcode = function() {
   const URL_SERVIDOR = () => KA.sessao.NUVEM.url;
 
   const pct = (v) => (v == null ? '—' : Math.round(v) + '%');
+  /* O robô manda um sinal de vida de cinco em cinco minutos: um quarto de hora
+     sem nada quer dizer que parou (MT5 fechado, sem internet, código trocado). */
+  const SEM_SINAL_MIN = 15;
+  const INTERVALO_MS = 60000;           // uma ida ao servidor por minuto, com a aba à vista
+  const ESPERA_MAX_MS = 10 * 60000;     // depois de falhas seguidas, nunca mais de 10 minutos
+  const VISTAS_DA_CONTA = ['journal', 'dashboard', 'painel', 'contas', 'mesas', 'ligar', 'analise', 'calendario', 'diario', 'semanal'];
   const quando = (iso) => {
     if (!iso) return 'ainda sem contacto';
     const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -18095,9 +18301,8 @@ var qrcode = function() {
       const podeEscrever = !(KA.Auth.eMentor() && !st.eDemo());
       return `
         <section class="panel mb-3 conta-faixa">
-          <div class="phead"><h3>${u.icon('ligar')} Conta ligada${est.conta ? ' · ' + u.esc(est.conta) : ''}</h3>
-            <span class="meta">${u.esc(TIPO[est.tipo] || '')}${est.ultimo_contacto ? ' · último envio ' + quando(est.ultimo_contacto) : ''}
-              · modo ${KA.conta.modo() === 'automatico' ? 'automático' : 'manual'}</span>
+          <div class="phead"><h3>${u.icon('ligar')} Conta ligada${KA.conta.estados().length === 1 && est.conta ? ' · ' + u.esc(est.conta) : ''}</h3>
+            <span class="meta">${u.esc(TIPO[est.tipo] || '')} · modo ${KA.conta.modo() === 'automatico' ? 'automático' : 'manual'} ${this.estadoHtml()}</span>
             <div class="row push"><button class="btn sm" data-acao="conta">Ligação</button></div></div>
           <div class="pbody">
             <div class="stats">
@@ -18149,7 +18354,9 @@ var qrcode = function() {
           const ops = k === '*' ? c.soNaConta : c.soNaConta.filter((x) => String(x.ticket) === k);
           const rMon = KA.conciliar.rMonetario(KA.conta.ops());
           KA.conta.associarContas();
-          const n = st.importarTrades(ops.map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { contaId: KA.conta.contaDe(op) })));
+          const ids = new Set(st.db.trades.map((t) => t.id));
+          const n = st.importarTrades(ops.filter((op) => !ids.has(KA.conta.idDe(op)))
+            .map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { id: KA.conta.idDe(op), contaId: KA.conta.contaDe(op) })));
           KA.conta.invalidar();
           KA.app.render(true);
           u.toast(`${n} operação(ões) da conta acrescentadas. Completa o modelo, o plano e a emoção.`);
@@ -18160,22 +18367,87 @@ var qrcode = function() {
       this.talvezAtualizar();
     },
 
-    /** Vai à nuvem buscar posições novas, no máximo uma vez por minuto. */
-    async talvezAtualizar() {
-      if (st.eDemo() || !KA.nuvem.ativa() || Date.now() - (this._ultima || 0) < 60000) return;
-      this._ultima = Date.now();
-      const antes = KA.conta.ops().length;
-      try {
-        await KA.conta.atualizar();
-        KA.conta.associarContas();
-        const novas = KA.conta.aplicarAutomatico();
-        const { fechadas = 0, juntadas = 0 } = KA.conta.ultimas || {};
-        const partes = [novas && `${novas} operação(ões) novas da conta entraram no journal`,
-          fechadas && `${fechadas} das que registaste fecharam com os números da conta`,
-          juntadas && `${juntadas} duplicada(s) juntaram-se à que já tinhas registado`].filter(Boolean);
-        if (partes.length) u.toast(partes.join('. ') + '.');
-        if (partes.length || KA.conta.ops().length !== antes) KA.app.render(true);
-      } catch (e) { /* sem rede: fica o que havia */ }
+    /**
+     * Liga a sincronização com a conta: uma ida ao servidor por minuto enquanto
+     * a aba está à vista, outra logo que a aba volta a ficar à vista ou a rede
+     * volta. Antes só se ia buscar ao abrir o journal; no painel, em Contas ou
+     * com a página parada, os números ficavam como estavam.
+     */
+    iniciar() {
+      if (this._relogio) return;
+      this._relogio = setInterval(() => { if (document.visibilityState !== 'hidden') this.sincronizar(); }, 15000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.sincronizar(); });
+      window.addEventListener('online', () => this.sincronizar({ forcar: true }));
+    },
+
+    /** Compatível com as páginas que já chamavam isto ao abrir. */
+    talvezAtualizar() { this.iniciar(); return this.sincronizar(); },
+
+    /**
+     * Uma ida ao servidor: posições novas, journal no modo automático, cópias
+     * repetidas. Uma falha não se cala: fica no estado da ligação, há um aviso
+     * e a próxima tentativa espera o dobro (1, 2, 4… até 10 minutos).
+     */
+    sincronizar(opc = {}) {
+      if (st.eDemo() || !KA.nuvem.ativa() || !KA.conta.alunoId() || (st.root.sessao && st.root.sessao.bloqueado)) return Promise.resolve();
+      if (this._aCorrer) return this._aCorrer;
+      if (!opc.forcar && Date.now() < (this._proxima || 0)) return Promise.resolve();
+      this._aCorrer = (async () => {
+        try {
+          await KA.conta.atualizar();
+          const s = KA.conta.sincronizacao() || {};
+          KA.conta.associarContas();
+          const novas = KA.conta.aplicarAutomatico();
+          const tiradas = KA.conta.limparRepetidas();
+          const { fechadas = 0, juntadas = 0 } = KA.conta.ultimas || {};
+          const partes = [novas && `${novas} operação(ões) novas da conta entraram no journal`,
+            fechadas && `${fechadas} das que registaste fecharam com os números da conta`,
+            juntadas && `${juntadas} duplicada(s) juntaram-se à que já tinhas registado`,
+            tiradas && `${tiradas} cópia(s) repetida(s) da mesma posição saíram do journal`].filter(Boolean);
+          if (partes.length) u.toast(partes.join('. ') + '.');
+          const voltou = this._falhas > 0;
+          this._falhas = 0;
+          this._proxima = Date.now() + INTERVALO_MS;
+          if (voltou) u.toast('A ligação ao servidor voltou: as posições da conta estão em dia.');
+          if (partes.length || s.mudou || voltou) this.redesenhar();
+        } catch (e) {
+          this._falhas = (this._falhas || 0) + 1;
+          const espera = Math.min(ESPERA_MAX_MS, INTERVALO_MS * 2 ** (this._falhas - 1));
+          this._proxima = Date.now() + espera;
+          /* Avisa à primeira falha e depois de vez em quando, sem encher o ecrã. */
+          if (this._falhas === 1 || this._falhas % 5 === 0) {
+            u.toast(`Não consegui atualizar as posições da conta (${e.message}). Tento outra vez dentro de ${Math.round(espera / 60000)} min.`);
+          }
+          if (this._falhas === 1) this.redesenhar();
+        } finally { this._aCorrer = null; }
+      })();
+      return this._aCorrer;
+    },
+
+    /** Volta a desenhar a página aberta, se mostrar dados da conta e o aluno não estiver a escrever nela. */
+    redesenhar() {
+      if (!KA.app || !VISTAS_DA_CONTA.includes(KA.app.atual)) return;
+      const f = document.activeElement;
+      if (f && f.closest && f.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
+      KA.app.render(true);
+    },
+
+    /** A linha do estado da ligação: quando se atualizou e o sinal de cada conta que envia. */
+    estadoHtml() {
+      const s = KA.conta.sincronizacao();
+      const partes = [];
+      if (s && s.erro) partes.push(`<span class="tag r" title="${u.esc(s.erro)}">sem atualizar${s.em ? ' desde ' + quando(new Date(s.em).toISOString()) : ''}</span>`);
+      else if (s && s.em) partes.push(`atualizado ${quando(new Date(s.em).toISOString())}`);
+      KA.conta.estados().forEach((e) => {
+        const min = e.ultimo_contacto ? (Date.now() - Date.parse(e.ultimo_contacto)) / 60000 : Infinity;
+        const tom = min <= SEM_SINAL_MIN ? 'g' : min <= 24 * 60 ? 'w' : 'r';
+        const dinheiro = (v) => (v == null ? '' : Number(v).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (e.moeda ? ' ' + e.moeda : ''));
+        const valores = e.capital != null ? ` Saldo ${dinheiro(e.saldo)}, capital ${dinheiro(e.capital)}${e.lido_em ? ' (lido ' + quando(e.lido_em) + ')' : ''}.` : '';
+        const dica = (min <= SEM_SINAL_MIN ? 'O robô desta conta está a enviar.'
+          : 'O robô desta conta não dá sinal. Confirma que a plataforma está aberta, com internet e com o robô ativo.') + valores;
+        partes.push(`<span class="tag ${tom}" title="${dica}">${u.esc(e.conta || 'conta')} · ${quando(e.ultimo_contacto)}</span>`);
+      });
+      return partes.join(' ');
     },
 
     /** A secção "Na conta MT5" da ficha de uma operação. */
@@ -29677,6 +29949,9 @@ var qrcode = function() {
             <option value="inicial"${d.baseDiaria === 'inicial' ? ' selected' : ''}>O saldo inicial</option></select></div>
           ${campo('dsMax', `Perda máxima (${uni()})`, emUnidade(d.perdaMaxPct))}
         </div>
+        <div class="fgroup"><label for="dsFecho">O dia de trading da mesa acaba</label><select id="dsFecho" class="inp">
+          ${Object.entries(df.FECHOS).map(([k, v]) => `<option value="${k}"${(d.fechoDia || 'local') === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+          <small class="small">Decide em que dia conta cada perda e cada dia de trading. As posições da conta ligada contam no dia em que fecharam.</small></div>
         <div class="three">
           <div class="fgroup"><label for="dsDd">Tipo de perda máxima</label><select id="dsDd" class="inp">
             ${Object.entries(df.DRAWDOWNS).map(([k, v]) => `<option value="${k}"${(d.drawdown === k || (k === 'fimdodia' && d.drawdown === 'movel')) ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
@@ -29726,7 +30001,7 @@ var qrcode = function() {
             return {
               tamanho: tam, inicio: t('dsInicio') || u.hoje(), inicioFixo: !!d.inicioFixo || t('dsInicio') !== inicioMostrado, faseAtual: Number(t('dsFase')) || 0,
               fases: d.fases.map((f, i) => ({ nome: t('dsFNome' + i) || f.nome, alvoPct: paraPct(n('dsFAlvo' + i)), diasMin: n('dsFDias' + i) || 0 })),
-              perdaDiariaPct: paraPct(n('dsDiaria')), baseDiaria: t('dsBase'), perdaMaxPct: paraPct(n('dsMax')), drawdown: t('dsDd'),
+              perdaDiariaPct: paraPct(n('dsDiaria')), baseDiaria: t('dsBase'), perdaMaxPct: paraPct(n('dsMax')), drawdown: t('dsDd'), fechoDia: t('dsFecho'),
               paraNoInicial: t('dsPara') === '1', maxContratos: n('dsContratos'), riscoPct: n('dsRisco'),
               consistenciaPct: n('dsCons'), consistenciaFinPct: n('dsConsFin'),
               divisaoPct: n('dsDiv') || 0, cicloDias: n('dsCiclo') || 0, almofada: n('dsAlmofada') || 0,
@@ -30145,6 +30420,13 @@ var qrcode = function() {
   /* --- O estado da ligação ------------------------------------------------- */
   function estadoHtml() {
     const est = KA.conta.estado();
+    const lista = KA.conta.estados();
+    /* Várias contas no mesmo código: cada uma com o seu último sinal, para se ver qual parou. */
+    if (lista.length > 1) {
+      return `<p class="msg" data-tom="ok">${u.icon('ligar', 14)} ${lista.length} contas enviam por este código.
+        As operações aparecem em <a href="#/contas">Contas</a> e no <a href="#/journal">Trading Journal</a>.</p>
+        <p class="mt-2">${KA.contaUi.estadoHtml()}</p>`;
+    }
     if (est && est.ultimo_contacto) {
       return `<p class="msg" data-tom="ok">${u.icon('ligar', 14)} Ligada à conta <b>${u.esc(est.conta || '')}</b>${est.corretora ? ' · ' + u.esc(est.corretora) : ''}.
         Último envio: ${u.esc(new Date(est.ultimo_contacto).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }))}.
@@ -30407,6 +30689,8 @@ var qrcode = function() {
       const inicial = s.papel === 'mentor' && !s.alunoId ? 'painel' : s.bloqueado ? this.vistaBloqueado() : 'dashboard';
       this.pintarMenu();
       if (!this._ligado) { this.ligarEventos(); this._ligado = true; }
+      /* As posições da conta ligada atualizam-se sozinhas em qualquer página. */
+      if (KA.contaUi) KA.contaUi.iniciar();
 
       const alvo = location.hash.replace('#/', '');
       this.ir(this.menu().some((m) => m.id === alvo) ? alvo : inicial);

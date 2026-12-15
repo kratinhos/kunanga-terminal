@@ -49,7 +49,7 @@
   const BASE = {
     baseDiaria: 'ontem', paraNoInicial: true, maxContratos: null, consistenciaPct: null, consistenciaFinPct: null,
     divisaoPct: 80, cicloDias: 14, diasLucroMin: 0, lucroMinDia: 0, saqueMin: 0, saqueMax: null, almofada: 0,
-    custoInicial: 0, custoMensal: 0
+    custoInicial: 0, custoMensal: 0, fechoDia: 'local'
   };
   const fasesAval = (alvo, dias) => [{ nome: 'Avaliação', alvoPct: alvo, diasMin: dias }, { nome: 'Financiada', alvoPct: null, diasMin: 0 }];
 
@@ -66,11 +66,11 @@
       tamanhoSugerido: 50000, unidade: 'dinheiro',
       fases: fasesAval(6, 2), perdaDiariaPct: null, perdaMaxPct: 4, drawdown: 'fimdodia', maxContratos: 5,
       consistenciaPct: 50, consistenciaFinPct: 40, divisaoPct: 90, cicloDias: 7, diasLucroMin: 5, lucroMinDia: 150,
-      saqueMin: 250, custoMensal: 100 }) },
+      saqueMin: 250, custoMensal: 100, fechoDia: 'ny17' }) },
     { id: 'futuros-intradiario', nome: 'Futuros · drawdown intradiário, saque diário', regras: Object.assign({}, BASE, {
       tamanhoSugerido: 50000, unidade: 'dinheiro',
       fases: fasesAval(6, 1), perdaDiariaPct: null, perdaMaxPct: 4, drawdown: 'intradiario', maxContratos: 5,
-      consistenciaPct: 30, divisaoPct: 80, cicloDias: 1, saqueMin: 250, custoMensal: 130 }) },
+      consistenciaPct: 30, divisaoPct: 80, cicloDias: 1, saqueMin: 250, custoMensal: 130, fechoDia: 'ny17' }) },
     { id: 'instantanea', nome: 'Financiamento instantâneo (sem avaliação)', regras: Object.assign({}, BASE, {
       fases: [{ nome: 'Financiada', alvoPct: null, diasMin: 0 }],
       perdaDiariaPct: 3, perdaMaxPct: 6, drawdown: 'fimdodia', consistenciaFinPct: 20, divisaoPct: 70, cicloDias: 14 }) },
@@ -78,6 +78,32 @@
       fases: [{ nome: 'Financiada', alvoPct: null, diasMin: 0 }],
       perdaDiariaPct: 5, perdaMaxPct: 10, drawdown: 'estatico', divisaoPct: 80, cicloDias: 14 }) }
   ];
+
+  /* Quando acaba o dia de trading. Cada mesa reinicia a perda diária a uma
+     hora sua; nos futuros da CME o dia fecha entre as 17:00 e as 18:00 de
+     Nova Iorque, com o mercado parado, e qualquer hora nesse intervalo dá o
+     mesmo dia. O trader escolhe a da sua mesa. */
+  const FECHOS = {
+    local: 'À meia-noite deste aparelho',
+    ny17: 'Às 17:00 de Nova Iorque (futuros)',
+    praga: 'À meia-noite da Europa Central',
+    utc: 'À meia-noite UTC'
+  };
+  const noFuso = (ms, tz) => {
+    const p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(new Date(ms)).forEach((x) => { p[x.type] = x.value; });
+    return `${p.year}-${p.month}-${p.day}`;
+  };
+  /** O dia de trading (AAAA-MM-DD) de um instante em UTC, segundo a regra da mesa. */
+  function diaDeTrading(iso, regra) {
+    const ms = typeof iso === 'number' ? iso : Date.parse(iso);
+    if (isNaN(ms)) return '';
+    if (regra === 'ny17') return noFuso(ms + 7 * 3600e3, 'America/New_York');   // 17:00 passa a ser a meia-noite do dia seguinte
+    if (regra === 'praga') return noFuso(ms, 'Europe/Prague');
+    if (regra === 'utc') return new Date(ms).toISOString().slice(0, 10);
+    return u.iso(new Date(ms));
+  }
 
   const DRAWDOWNS = {
     estatico: 'Fixa (não se mexe)',
@@ -136,7 +162,11 @@
   }
 
   function calcular(d, trades, hoje) {
-    hoje = hoje || u.hoje();
+    /* O resultado de uma posição conta no dia em que fechou, à hora em que a
+       mesa muda de dia. Sem a hora de fecho da conta, fica a data do journal. */
+    const regra = FECHOS[d.fechoDia] ? d.fechoDia : 'local';
+    trades = (trades || []).map((t) => (t.fechoUtc && !t.aberta ? Object.assign({}, t, { data: diaDeTrading(t.fechoUtc, regra) || t.data }) : t));
+    hoje = hoje || diaDeTrading(Date.now(), regra);
     const fase = d.fases[d.faseAtual] || d.fases[0];
     const financiada = fase.alvoPct == null;
     const T = Number(d.tamanho) || 0;
@@ -286,5 +316,5 @@
     return d;
   }
 
-  KA.desafio = { MODELOS, DRAWDOWNS, novo, calcular, avancar, eFinanciada, dinheiro, inicioEfetivo };
+  KA.desafio = { MODELOS, DRAWDOWNS, FECHOS, novo, calcular, avancar, eFinanciada, dinheiro, inicioEfetivo, diaDeTrading };
 })(window.KA = window.KA || {});

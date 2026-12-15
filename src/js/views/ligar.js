@@ -238,6 +238,13 @@
   /* --- O estado da ligação ------------------------------------------------- */
   function estadoHtml() {
     const est = KA.conta.estado();
+    const lista = KA.conta.estados();
+    /* Várias contas no mesmo código: cada uma com o seu último sinal, para se ver qual parou. */
+    if (lista.length > 1) {
+      return `<p class="msg" data-tom="ok">${u.icon('ligar', 14)} ${lista.length} contas enviam por este código.
+        As operações aparecem em <a href="#/contas">Contas</a> e no <a href="#/journal">Trading Journal</a>.</p>
+        <p class="mt-2">${KA.contaUi.estadoHtml()}</p>`;
+    }
     if (est && est.ultimo_contacto) {
       return `<p class="msg" data-tom="ok">${u.icon('ligar', 14)} Ligada à conta <b>${u.esc(est.conta || '')}</b>${est.corretora ? ' · ' + u.esc(est.corretora) : ''}.
         Último envio: ${u.esc(new Date(est.ultimo_contacto).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }))}.

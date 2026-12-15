@@ -23,21 +23,33 @@
   'use strict';
 
   const st = KA.state;
-  const MAX = 3000;
+  const MAX = 3000;              // posições guardadas neste navegador; as mais antigas pedem-se quando fazem falta
+  const PAGINA = 1000;           // o Supabase devolve no máximo 1000 linhas por pedido
+  const SOBREPOR_MS = 3 * 60000; // um envio que demorou a gravar ainda é apanhado no pedido seguinte
+  const TUDO_MS = 6 * 3600e3;    // de seis em seis horas lê-se tudo outra vez, por segurança
 
+  const n = (v) => (v == null ? null : +v);
   const deLinha = (l) => ({
-    ticket: String(l.ticket), conta: l.conta, ativo: l.ativo, direcao: l.direcao, volume: +l.volume,
+    ticket: String(l.ticket), conta: String(l.conta), ativo: l.ativo, direcao: l.direcao, volume: +l.volume,
     abertura: l.abertura, fecho: l.fecho,
     precoEntrada: +l.preco_entrada, precoSaida: +l.preco_saida,
-    slInicial: l.sl_inicial == null ? null : +l.sl_inicial, slFinal: l.sl_final == null ? null : +l.sl_final,
-    tp: l.tp == null ? null : +l.tp, lucro: +l.lucro,
-    mfe: l.mfe == null ? null : +l.mfe, mae: l.mae == null ? null : +l.mae, tipoConta: l.tipo_conta
+    slInicial: n(l.sl_inicial), slFinal: n(l.sl_final), tp: n(l.tp), lucro: +l.lucro,
+    comissao: n(l.comissao), swap: n(l.swap),
+    mfe: n(l.mfe), mae: n(l.mae), tipoConta: l.tipo_conta, recebida: l.recebida_em || null
   });
+
+  /** Uma posição é a mesma se for da mesma conta e tiver o mesmo ticket. */
+  const chave = (o) => `${o.conta}|${o.ticket}`;
+  const ms = (iso) => { const v = Date.parse(iso); return isNaN(v) ? 0 : v; };
 
   const conta = {
     _ops: {},       // aluno → posições
-    _estado: {},    // aluno → { conta, corretora, tipo, ultimo_contacto, … } | null
+    _estado: {},    // aluno → { conta, corretora, tipo, ultimo_contacto, contas?: [...] } | null
     _c: null,       // a última conciliação { chave, resultado }
+    _aCorrer: {},   // aluno → pedido em curso (dois pedidos ao mesmo tempo não se pisam)
+    _sync: {},      // aluno → { em, erro, novas, mudadas }
+    _historico: {}, // pedidos de meses antigos já feitos
+    MAX, chave,
 
     alunoId() { const a = st.alunoAtivo(); return a ? a.id : null; },
 
@@ -71,23 +83,133 @@
     /* --- Nuvem -------------------------------------------------------------- */
     _podeNuvem() { return !st.eDemo() && KA.nuvem.ativa(); },
 
-    /** Vai buscar as posições e o estado da ligação do aluno. */
-    async atualizar(id) {
+    /**
+     * Junta posições recebidas às que já havia. A mesma posição fica uma só
+     * vez; entre duas versões dela fica a que o servidor gravou mais tarde,
+     * para um envio atrasado nunca apagar um mais recente.
+     */
+    juntar(antigas, novas, max = MAX) {
+      const m = new Map((antigas || []).map((o) => [chave(o), o]));
+      (novas || []).forEach((o) => {
+        const a = m.get(chave(o));
+        if (!a || ms(o.recebida) >= ms(a.recebida)) m.set(chave(o), o);
+      });
+      return [...m.values()].sort((a, b) => ms(b.fecho) - ms(a.fecho) || String(b.ticket).localeCompare(String(a.ticket))).slice(0, max);
+    },
+
+    /** Uma impressão das posições: muda quando entra, sai ou muda alguma. */
+    _impressao(lista) { return lista.map((o) => `${chave(o)}:${o.lucro}:${o.fecho}:${o.recebida || ''}`).join(','); },
+
+    /**
+     * Lê uma consulta inteira, página a página. O servidor corta cada resposta
+     * (1000 linhas no Supabase); um pedido só com limit=3000 ficava pelas 1000
+     * mais recentes e o resto do histórico desaparecia sem aviso.
+     */
+    async _paginas(consulta, max) {
+      const out = [];
+      let tamanho = null;
+      while (out.length < max) {
+        const p = (await KA.nuvem.pedir(`${consulta}&limit=${Math.min(PAGINA, max - out.length)}&offset=${out.length}`)) || [];
+        out.push(...p);
+        if (!p.length || (tamanho != null && p.length < tamanho)) break;
+        if (tamanho == null) tamanho = p.length;   // o primeiro pedido diz quantas linhas o servidor dá de cada vez
+      }
+      return out;
+    },
+
+    _base(id) { return `conta_operacoes?academia_id=eq.${KA.nuvem.academiaId()}&aluno_id=eq.${encodeURIComponent(id)}`; },
+
+    /** Vai buscar as posições e o estado da ligação do aluno. Dois pedidos ao mesmo tempo dão um só. */
+    atualizar(id) {
       id = id || this.alunoId();
-      if (!id || !this._podeNuvem()) return this.ops(id);
+      if (!id || !this._podeNuvem()) return Promise.resolve(this.ops(id));
+      if (!this._aCorrer[id]) {
+        this._aCorrer[id] = this._atualizar(id).finally(() => { delete this._aCorrer[id]; });
+      }
+      return this._aCorrer[id];
+    },
+
+    async _atualizar(id) {
       const acad = KA.nuvem.academiaId();
       const eMentor = KA.Auth.eMentor();
-      const [linhas, estado] = await Promise.all([
-        KA.nuvem.pedir(`conta_operacoes?academia_id=eq.${acad}&aluno_id=eq.${encodeURIComponent(id)}&order=fecho.desc&limit=${MAX}`),
-        KA.nuvem.pedir('rpc/kd_estado_conta', { method: 'POST', body: JSON.stringify(eMentor ? { p_academia: acad, p_aluno: id } : { p_academia: acad }) })
-          .catch(() => null)
-      ]);
-      this._ops[id] = (linhas || []).map(deLinha);
-      this._estado[id] = estado || null;
-      KA.Store.set('conta:' + id, this._ops[id]);
-      this._c = null;
-      return this._ops[id];
+      const marca = KA.Store.get('conta-sync:' + id) || {};
+      const antes = this.ops(id);
+      /* Sem marca, com a pasta vazia ou de seis em seis horas lê-se tudo; no resto
+         só o que o servidor gravou desde o último pedido, com uns minutos de folga. */
+      const tudo = !marca.cursor || !antes.length || Date.now() - (marca.lidoTudo || 0) > TUDO_MS;
+      const desde = new Date(ms(marca.cursor) - SOBREPOR_MS).toISOString();
+      try {
+        const [linhas, estado] = await Promise.all([
+          tudo ? this._paginas(`${this._base(id)}&order=fecho.desc,ticket.desc`, MAX)
+            : this._paginas(`${this._base(id)}&recebida_em=gte.${encodeURIComponent(desde)}&order=recebida_em.asc,ticket.asc`, 20 * PAGINA),
+          KA.nuvem.pedir('rpc/kd_estado_conta', { method: 'POST', body: JSON.stringify(eMentor ? { p_academia: acad, p_aluno: id } : { p_academia: acad }) })
+            .catch(() => undefined)   // sem resposta fica o estado que havia: uma falha não desliga a conta
+        ]);
+        const novas = (linhas || []).map(deLinha);
+        const lista = tudo ? this.juntar([], novas) : this.juntar(antes, novas);
+        const chavesAntes = new Set(antes.map(chave));
+        const resumo = {
+          em: Date.now(), erro: null,
+          novas: lista.filter((o) => !chavesAntes.has(chave(o))).length,
+          mudou: this._impressao(lista) !== this._impressao(antes)
+        };
+        this._ops[id] = lista;
+        if (estado !== undefined) this._estado[id] = estado || null;
+        const cursor = novas.reduce((m, o) => (ms(o.recebida) > ms(m) ? o.recebida : m), marca.cursor || null);
+        KA.Store.set('conta:' + id, lista);
+        KA.Store.set('conta-sync:' + id, {
+          cursor, lidoTudo: tudo ? Date.now() : marca.lidoTudo,
+          /* Leu-se tudo e coube: este navegador tem o histórico inteiro. */
+          completo: tudo ? novas.length < MAX : !!marca.completo
+        });
+        this._sync[id] = resumo;
+        if (resumo.mudou) this._c = null;
+        return lista;
+      } catch (e) {
+        this._sync[id] = Object.assign({}, this._sync[id], { erro: e.message || String(e), falhou: Date.now() });
+        throw e;
+      }
     },
+
+    /** Como correu a última ida ao servidor: { em, erro, falhou, novas, mudou } ou null. */
+    sincronizacao(id) { return this._sync[id || this.alunoId()] || null; },
+
+    /**
+     * As posições que fecharam entre dois instantes (ISO), para meses antigos.
+     * Se este navegador não guarda esse período, pede-o ao servidor uma vez.
+     */
+    async opsEntre(inicio, fim, id) {
+      id = id || this.alunoId();
+      const a = ms(inicio), b = ms(fim);
+      const dentro = (o) => ms(o.fecho) >= a && ms(o.fecho) < b;
+      const local = this.ops(id);
+      const marca = KA.Store.get('conta-sync:' + id) || {};
+      const maisAntiga = local.reduce((m, o) => Math.min(m, ms(o.fecho)), Infinity);
+      if (!this._podeNuvem() || marca.completo || a >= maisAntiga) return local.filter(dentro);
+      const k = `${id}|${inicio}|${fim}`;
+      if (!this._historico[k]) {
+        this._historico[k] = this._paginas(`${this._base(id)}&fecho=gte.${encodeURIComponent(new Date(a).toISOString())}`
+          + `&fecho=lt.${encodeURIComponent(new Date(b).toISOString())}&order=fecho.desc,ticket.desc`, 50 * PAGINA)
+          .then((l) => l.map(deLinha))
+          .catch((e) => { delete this._historico[k]; throw e; });
+      }
+      return this.juntar(local.filter(dentro), await this._historico[k], Infinity);
+    },
+
+    /** O estado de cada conta que envia (o servidor novo manda a lista; o antigo só a última). */
+    estados(id) {
+      const e = this.estado(id);
+      if (!e) return [];
+      if (Array.isArray(e.contas) && e.contas.length) return e.contas;
+      return e.conta ? [e] : [];
+    },
+    estadoDe(numero, id) {
+      const n = String(numero || '').replace(/\s/g, '');
+      return this.estados(id).find((e) => String(e.conta || '').replace(/\s/g, '') === n) || null;
+    },
+
+    /** O id de uma posição no journal: igual em todos os aparelhos, para a nuvem não a duplicar. */
+    idDe(op) { return ('cx_' + `${op.conta}_${op.ticket}`.replace(/[^A-Za-z0-9_-]/g, '')).slice(0, 64); },
 
     /** Gera um código de ligação novo (o anterior deixa de funcionar). */
     async gerarCodigo() {
@@ -119,7 +241,10 @@
       [...new Set(this.ops().map((o) => o.conta).filter(Boolean))].forEach((num) => {
         if (KA.contasTrading.porNumero(num)) return;
         const o = this.ops().find((x) => x.conta === num) || {};
-        KA.contasTrading.garantirMt5(num, { corretora: est.conta === num ? est.corretora : '', tipo: o.tipoConta, moeda: est.moeda });
+        /* A corretora e a moeda só se copiam do estado dessa mesma conta: com
+           várias contas, o estado antigo era o da última que enviou. */
+        const e = this.estadoDe(num) || (String(est.conta) === String(num) ? est : {});
+        KA.contasTrading.garantirMt5(num, { corretora: e.corretora || '', tipo: o.tipoConta || e.tipo, moeda: e.moeda || '' });
         n++;
       });
       if (n) st.guardar();
@@ -160,6 +285,21 @@
     invalidar() { this._c = null; },
 
     /**
+     * A mesma posição duas vezes no journal, sem nada escrito numa das cópias:
+     * acontece quando dois aparelhos a acrescentaram ao mesmo tempo. Fica uma.
+     * Uma cópia com trabalho do aluno nunca se apaga. Devolve quantas saíram.
+     */
+    limparRepetidas() {
+      if (!this._podeEscrever()) return 0;
+      const tirar = new Set(KA.conciliar.repetidas(st.db.trades));
+      if (!tirar.size) return 0;
+      st.db.trades = st.db.trades.filter((t) => !tirar.has(t));
+      this._c = null;
+      st.guardar();
+      return tirar.size;
+    },
+
+    /**
      * Modo automático: as posições que ainda não estão no journal entram.
      * Só no espaço do próprio aluno — o mentor a ver não escreve no journal dele.
      * Devolve quantas entraram.
@@ -186,7 +326,9 @@
         else if (!p.trade.conta) p.trade.conta = { ticket: String(p.op.ticket), conta: p.op.conta || '' };
       });
       const rMon = KA.conciliar.rMonetario(this.ops());
-      const novas = c.soNaConta.map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { contaId: this.contaDe(op) }));
+      const ids = new Set(st.db.trades.map((t) => t.id));
+      const novas = c.soNaConta.filter((op) => !ids.has(this.idDe(op)))
+        .map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { id: this.idDe(op), contaId: this.contaDe(op) }));
       if (novas.length) st.importarTrades(novas);
       else if (c.pares.length || this.ultimas.juntadas) st.guardar();
       this._c = null;

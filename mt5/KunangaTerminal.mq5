@@ -16,7 +16,7 @@
 //|  estiver desligado é enviado da próxima vez que abrir.           |
 //+------------------------------------------------------------------+
 #property copyright   "Kunanga Terminal"
-#property version     "1.00"
+#property version     "1.10"
 #property description "Envia as operações fechadas desta conta para o Kunanga Terminal. Só lê: não opera."
 
 input string CodigoLigacao = "";   // Código de ligação (gerado no Kunanga Terminal)
@@ -25,12 +25,14 @@ input int    DiasHistorico = 30;   // Na primeira vez, enviar os últimos N dias
 #define KT_URL      "https://dbvkbhdsfqelgreuvnbg.supabase.co/functions/v1/conta"
 #define KT_LOTE     200            // posições por pedido
 #define KT_INTERVALO 300           // segundos entre envios de rotina
+#define KT_VERSAO   "mt5-1.10"
 
 string   g_marca;                   // variável global com o fecho mais recente já enviado
 bool     g_pendente   = true;
 datetime g_ultimoEnvio = 0;
 bool     g_avisouUrl  = false;
 string   g_estado     = "a iniciar";
+string   g_avisoIgnoradas = "";
 
 //+------------------------------------------------------------------+
 int OnInit()
@@ -200,8 +202,10 @@ void Enviar()
                                                   : TimeCurrent() - DiasHistorico * 86400;
    if(!HistorySelect(desde, TimeCurrent() + 86400)) { g_estado = "sem acesso ao histórico"; Mostrar(); return; }
 
-   // Primeiro os ids das posições com fecho no período (a seleção muda a seguir).
+   // Primeiro os ids das posições com fecho no período (a seleção muda a seguir),
+   // com a hora do primeiro fecho de cada uma.
    ulong ids[];
+   datetime saidas[];
    int n = HistoryDealsTotal();
    for(int i = 0; i < n; i++)
      {
@@ -209,19 +213,27 @@ void Enviar()
       long e = HistoryDealGetInteger(d, DEAL_ENTRY);
       if(e != DEAL_ENTRY_OUT && e != DEAL_ENTRY_OUT_BY) continue;
       ulong p = (ulong)HistoryDealGetInteger(d, DEAL_POSITION_ID);
-      bool visto = false;
-      for(int j = 0; j < ArraySize(ids); j++) if(ids[j] == p) { visto = true; break; }
-      if(!visto) { int k = ArraySize(ids); ArrayResize(ids, k + 1); ids[k] = p; }
+      datetime t = (datetime)HistoryDealGetInteger(d, DEAL_TIME);
+      int j = 0;
+      for(; j < ArraySize(ids); j++) if(ids[j] == p) break;
+      if(j == ArraySize(ids)) { ArrayResize(ids, j + 1); ArrayResize(saidas, j + 1); ids[j] = p; saidas[j] = t; }
+      else if(t < saidas[j]) saidas[j] = t;
      }
 
    int total = ArraySize(ids), enviadas = 0;
-   datetime maisRecente = 0;
+   datetime maisRecente = 0, falhou = 0;   // falhou: o fecho mais antigo que não se conseguiu ler
    string lote = "";
    int noLote = 0;
    for(int i = 0; i < total; i++)
      {
       string js; datetime f;
-      if(!Posicao(ids[i], js, f)) continue;
+      if(!Posicao(ids[i], js, f))
+        {
+         // Ainda aberta (fecho parcial): volta a aparecer quando fechar de vez. Fechada
+         // e sem histórico legível: fica para o envio seguinte, a marca não passa dela.
+         if(!PositionSelectByTicket(ids[i]) && (falhou == 0 || saidas[i] < falhou)) falhou = saidas[i];
+         continue;
+        }
       lote += (noLote ? "," : "") + js;
       noLote++;
       if(f > maisRecente) maisRecente = f;
@@ -234,6 +246,7 @@ void Enviar()
    if(!Pedido(lote)) return;   // o último lote, ou só um sinal de vida
    enviadas += noLote;
 
+   if(falhou > 0 && (maisRecente == 0 || falhou <= maisRecente)) maisRecente = falhou - 1;
    if(maisRecente > 0) GlobalVariableSet(g_marca, (double)maisRecente);
    else if(!GlobalVariableCheck(g_marca)) GlobalVariableSet(g_marca, (double)TimeCurrent());
    g_estado = "ligado · " + TimeToString(TimeLocal(), TIME_MINUTES)
@@ -248,6 +261,12 @@ bool Pedido(string ops)
                 + ",\"corretora\":" + Json(AccountInfoString(ACCOUNT_COMPANY))
                 + ",\"moeda\":" + Json(AccountInfoString(ACCOUNT_CURRENCY))
                 + ",\"tipo\":" + Json(TipoConta())
+                + ",\"plataforma\":\"MT5\",\"versao\":\"" + KT_VERSAO + "\""
+                // O saldo e o capital (com as posições abertas) no momento do envio, para a
+                // perda diária e o painel; lidoEm deixa o servidor ignorar um envio atrasado.
+                + ",\"saldo\":" + Num(AccountInfoDouble(ACCOUNT_BALANCE), 2)
+                + ",\"capital\":" + Num(AccountInfoDouble(ACCOUNT_EQUITY), 2)
+                + ",\"lidoEm\":" + Json(Iso(TimeCurrent()))
                 + ",\"ops\":[" + ops + "]}";
    char dados[], resposta[];
    string cabecalhos = "Content-Type: application/json\r\nX-Kunanga-Token: " + Codigo() + "\r\n", recebidos;
@@ -278,11 +297,21 @@ bool Pedido(string ops)
       Mostrar();
       return(false);
      }
+   // O servidor diz quantas posições recusou e porquê: fica à vista no gráfico e no diário.
+   string txt = CharArrayToString(resposta, 0, WHOLE_ARRAY, CP_UTF8);
+   int k = StringFind(txt, "\"ignoradas\":");
+   long recusadas = k >= 0 ? StringToInteger(StringSubstr(txt, k + 12, 6)) : 0;
+   if(recusadas > 0)
+     {
+      g_avisoIgnoradas = "o servidor recusou " + IntegerToString(recusadas) + " posição(ões): " + txt;
+      Print("Kunanga Terminal: ", g_avisoIgnoradas);
+     }
    return(true);
   }
 
 void Mostrar()
   {
-   Comment("Kunanga Terminal · conta " + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "\n" + g_estado);
+   Comment("Kunanga Terminal · conta " + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "\n" + g_estado
+           + (g_avisoIgnoradas != "" ? "\n" + g_avisoIgnoradas : ""));
   }
 //+------------------------------------------------------------------+

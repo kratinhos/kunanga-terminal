@@ -366,6 +366,9 @@
             <option value="inicial"${d.baseDiaria === 'inicial' ? ' selected' : ''}>O saldo inicial</option></select></div>
           ${campo('dsMax', `Perda máxima (${uni()})`, emUnidade(d.perdaMaxPct))}
         </div>
+        <div class="fgroup"><label for="dsFecho">O dia de trading da mesa acaba</label><select id="dsFecho" class="inp">
+          ${Object.entries(df.FECHOS).map(([k, v]) => `<option value="${k}"${(d.fechoDia || 'local') === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+          <small class="small">Decide em que dia conta cada perda e cada dia de trading. As posições da conta ligada contam no dia em que fecharam.</small></div>
         <div class="three">
           <div class="fgroup"><label for="dsDd">Tipo de perda máxima</label><select id="dsDd" class="inp">
             ${Object.entries(df.DRAWDOWNS).map(([k, v]) => `<option value="${k}"${(d.drawdown === k || (k === 'fimdodia' && d.drawdown === 'movel')) ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
@@ -415,7 +418,7 @@
             return {
               tamanho: tam, inicio: t('dsInicio') || u.hoje(), inicioFixo: !!d.inicioFixo || t('dsInicio') !== inicioMostrado, faseAtual: Number(t('dsFase')) || 0,
               fases: d.fases.map((f, i) => ({ nome: t('dsFNome' + i) || f.nome, alvoPct: paraPct(n('dsFAlvo' + i)), diasMin: n('dsFDias' + i) || 0 })),
-              perdaDiariaPct: paraPct(n('dsDiaria')), baseDiaria: t('dsBase'), perdaMaxPct: paraPct(n('dsMax')), drawdown: t('dsDd'),
+              perdaDiariaPct: paraPct(n('dsDiaria')), baseDiaria: t('dsBase'), perdaMaxPct: paraPct(n('dsMax')), drawdown: t('dsDd'), fechoDia: t('dsFecho'),
               paraNoInicial: t('dsPara') === '1', maxContratos: n('dsContratos'), riscoPct: n('dsRisco'),
               consistenciaPct: n('dsCons'), consistenciaFinPct: n('dsConsFin'),
               divisaoPct: n('dsDiv') || 0, cicloDias: n('dsCiclo') || 0, almofada: n('dsAlmofada') || 0,

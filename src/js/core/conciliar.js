@@ -111,7 +111,7 @@
       contratos: op.volume, precoEntrada: op.precoEntrada, precoStop: op.slInicial || null, precoSaida: op.precoSaida,
       r, rEstimado: estimado, usd: op.lucro, tempo: tempo > 0 ? Math.round(tempo) : null,
       aberta: false, modelo: '', janela: '', condicao: '', checklist: [], emocao: '', emocaoSaida: '',
-      plano: '', licao: '', fecho: fim,
+      plano: '', licao: '', fecho: fim, fechoUtc: op.fecho || null,
       importada: { plataforma: 'mt5', ticket: String(op.ticket) },
       conta: { ticket: String(op.ticket), conta: op.conta || '' }
     };
@@ -361,7 +361,7 @@
       const real = p.rReal != null ? p.rReal : rMon ? Math.round(p.op.lucro / rMon * 100) / 100 : t.r;
       return Object.assign({}, t, {
         precoEntrada: p.op.precoEntrada, precoSaida: p.op.precoSaida, contratos: p.op.volume,
-        r: real, usd: p.op.lucro, verificada: true, contaNum: String(p.op.conta || '')
+        r: real, usd: p.op.lucro, verificada: true, contaNum: String(p.op.conta || ''), fechoUtc: p.op.fecho || t.fechoUtc || null
       });
     });
     c.soNaConta.forEach((op) => lista.push(Object.assign(paraTrade(op, rMon), { soNaConta: true, verificada: true })));
@@ -375,7 +375,7 @@
       precoEntrada: op.precoEntrada, precoSaida: op.precoSaida, contratos: op.volume,
       precoStop: t.precoStop || op.slInicial || null, usd: op.lucro,
       r: r != null ? r : t.r, rEstimado: r == null ? t.rEstimado : false,
-      aberta: false, planeada: false, conta: { ticket: String(op.ticket), conta: op.conta || '' },
+      aberta: false, planeada: false, conta: { ticket: String(op.ticket), conta: op.conta || '' }, fechoUtc: op.fecho || null,
       /* A hora certa da entrada é a da conta (o plano pode ter sido escrito antes). */
       data: local(op.abertura).data || t.data, hora: local(op.abertura).hora || t.hora,
       tempo: t.tempo != null ? t.tempo : Math.max(0, Math.round((Date.parse(op.fecho) - Date.parse(op.abertura)) / 60000)) || null
@@ -387,10 +387,38 @@
    * sozinha (com ticket, sem nada escrito pelo aluno) e a mesma operação já
    * estava registada à mão. Devolve [{ manual, auto, op }]; quem chama junta-as.
    */
+  /** Uma operação em que o aluno ainda não escreveu nada. */
+  const vazia = (t) => !t.modelo && !t.motivo && !t.licao && !t.emocao && !t.emocaoSaida && !t.plano
+    && !Object.values(t.fases || {}).some((l) => l && l.length) && !t.imagem && !(t.checklist && t.checklist.length);
+
+  /**
+   * Cópias da mesma posição (mesma conta e ticket) no journal. Fica a que tem
+   * trabalho do aluno; entre iguais, a de id fixo (cx_…) e depois a de id mais
+   * baixo, para todos os aparelhos escolherem a mesma. Só se devolvem cópias
+   * vazias: uma com trabalho escrito nunca sai.
+   */
+  function repetidas(trades) {
+    const grupos = new Map();
+    (trades || []).forEach((t) => {
+      const tk = ticketDe(t);
+      if (!tk || t.aberta) return;
+      const k = `${(t.conta && t.conta.conta) || ''}|${tk}`;
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(t);
+    });
+    const tirar = [];
+    grupos.forEach((g) => {
+      if (g.length < 2) return;
+      const ordem = g.slice().sort((a, b) => (vazia(a) - vazia(b))
+        || ((String(b.id).startsWith('cx_')) - (String(a.id).startsWith('cx_')))
+        || String(a.id).localeCompare(String(b.id)));
+      ordem.slice(1).forEach((t) => { if (vazia(t)) tirar.push(t); });
+    });
+    return tirar;
+  }
+
   function duplicadas(trades, ops) {
     const porTicket = new Map((ops || []).map((x) => [String(x.ticket), x]));
-    const vazia = (t) => !t.modelo && !t.motivo && !t.licao && !t.emocao && !t.emocaoSaida
-      && !Object.values(t.fases || {}).some((l) => l && l.length) && !t.imagem;
     const autos = trades.filter((t) => ticketDe(t) && porTicket.has(String(ticketDe(t))) && vazia(t));
     const manuais = trades.filter((t) => !ticketDe(t) && !t.importada);
     const cand = [];
@@ -412,5 +440,5 @@
     });
   }
 
-  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
+  KA.conciliar = { conciliar, achados, verificadas, corrigir, duplicadas, repetidas, paraTrade, normAtivo, mesmoAtivo, rReal, local, stopAfastado, rMonetario };
 })(window.KA = window.KA || {});

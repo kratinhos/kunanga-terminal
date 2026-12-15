@@ -39,6 +39,7 @@ namespace cAlgo.Robots
 
         private const string Url = "https://dbvkbhdsfqelgreuvnbg.supabase.co/functions/v1/conta";
         private const int Lote = 200;
+        private string _avisoIgnoradas = "";
         private const int IntervaloSegundos = 300;
 
         private static readonly HttpClient Cliente = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -90,7 +91,12 @@ namespace cAlgo.Robots
             return Server.Time.AddDays(-DiasHistorico);
         }
 
-        private static string Iso(DateTime t) => t.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+        // O robô corre em UTC (TimeZone acima): as horas do cTrader já vêm em UTC, mas sem o
+        // fuso marcado. ToUniversalTime() tratava-as como hora deste computador e, em Luanda,
+        // atrasava tudo uma hora: o fecho das 00:30 caía no dia anterior.
+        private static string Iso(DateTime t) =>
+            (t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : DateTime.SpecifyKind(t, DateTimeKind.Utc))
+                .ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
         private static string Num(double v, int casas) => Math.Round(v, casas).ToString("0.########", CultureInfo.InvariantCulture);
         private static string Json(string s) => "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
@@ -102,8 +108,14 @@ namespace cAlgo.Robots
             var abertas = new HashSet<long>(Positions.Select(p => (long)p.Id));
 
             // Cada fecho (total ou parcial) é um registo do histórico; junta-se por posição.
-            var porPosicao = History
+            // Escolhem-se as posições com algum fecho recente e depois juntam-se TODOS os fechos
+            // delas: filtrar os registos pela data deixava de fora os parciais mais antigos, e o
+            // volume e o resultado chegavam ao terminal só com a última parte.
+            var recentes = new HashSet<long>(History
                 .Where(h => h.ClosingTime >= desde && !abertas.Contains(h.PositionId))
+                .Select(h => (long)h.PositionId));
+            var porPosicao = History
+                .Where(h => recentes.Contains(h.PositionId))
                 .GroupBy(h => h.PositionId)
                 .ToList();
 
@@ -165,6 +177,12 @@ namespace cAlgo.Robots
                 + ",\"corretora\":" + Json(Account.BrokerName)
                 + ",\"moeda\":" + Json(Account.Asset.Name)
                 + ",\"tipo\":" + Json(Account.IsLive ? "real" : "demo")
+                + ",\"versao\":\"ctrader-1.10\""
+                // O saldo e o capital (com as posições abertas) no momento do envio; lidoEm
+                // deixa o servidor ignorar um envio que chegue depois de um mais recente.
+                + ",\"saldo\":" + Num(Account.Balance, 2)
+                + ",\"capital\":" + Num(Account.Equity, 2)
+                + ",\"lidoEm\":" + Json(Iso(Server.Time))
                 + ",\"ops\":[" + ops + "]}";
             try
             {
@@ -182,6 +200,14 @@ namespace cAlgo.Robots
                     Mostrar();
                     return false;
                 }
+                // O servidor diz quantas posições recusou e porquê: fica à vista no gráfico e no registo.
+                var resposta = r.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                var k = resposta.IndexOf("\"ignoradas\":", StringComparison.Ordinal);
+                if (k >= 0 && !resposta.Substring(k + 12).TrimStart().StartsWith("0", StringComparison.Ordinal))
+                {
+                    _avisoIgnoradas = "o servidor recusou posições: " + resposta;
+                    Print("Kunanga Terminal: " + _avisoIgnoradas);
+                }
                 return true;
             }
             catch (Exception e)
@@ -195,7 +221,8 @@ namespace cAlgo.Robots
 
         private void Mostrar()
         {
-            Chart.DrawStaticText("kt", "Kunanga Terminal · conta cTrader " + Account.Number + "\n" + _estado,
+            Chart.DrawStaticText("kt", "Kunanga Terminal · conta cTrader " + Account.Number + "\n" + _estado
+                + (_avisoIgnoradas != "" ? "\n" + _avisoIgnoradas : ""),
                 VerticalAlignment.Top, HorizontalAlignment.Left, Color.Gray);
         }
     }

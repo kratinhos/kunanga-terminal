@@ -154,6 +154,8 @@
       const inicial = s.papel === 'mentor' && !s.alunoId ? 'painel' : s.bloqueado ? this.vistaBloqueado() : 'dashboard';
       this.pintarMenu();
       if (!this._ligado) { this.ligarEventos(); this._ligado = true; }
+      /* As posições da conta ligada atualizam-se sozinhas em qualquer página. */
+      if (KA.contaUi) KA.contaUi.iniciar();
 
       const alvo = location.hash.replace('#/', '');
       this.ir(this.menu().some((m) => m.id === alvo) ? alvo : inicial);

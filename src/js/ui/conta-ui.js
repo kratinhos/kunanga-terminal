@@ -52,6 +52,12 @@
   const URL_SERVIDOR = () => KA.sessao.NUVEM.url;
 
   const pct = (v) => (v == null ? '—' : Math.round(v) + '%');
+  /* O robô manda um sinal de vida de cinco em cinco minutos: um quarto de hora
+     sem nada quer dizer que parou (MT5 fechado, sem internet, código trocado). */
+  const SEM_SINAL_MIN = 15;
+  const INTERVALO_MS = 60000;           // uma ida ao servidor por minuto, com a aba à vista
+  const ESPERA_MAX_MS = 10 * 60000;     // depois de falhas seguidas, nunca mais de 10 minutos
+  const VISTAS_DA_CONTA = ['journal', 'dashboard', 'painel', 'contas', 'mesas', 'ligar', 'analise', 'calendario', 'diario', 'semanal'];
   const quando = (iso) => {
     if (!iso) return 'ainda sem contacto';
     const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -91,9 +97,8 @@
       const podeEscrever = !(KA.Auth.eMentor() && !st.eDemo());
       return `
         <section class="panel mb-3 conta-faixa">
-          <div class="phead"><h3>${u.icon('ligar')} Conta ligada${est.conta ? ' · ' + u.esc(est.conta) : ''}</h3>
-            <span class="meta">${u.esc(TIPO[est.tipo] || '')}${est.ultimo_contacto ? ' · último envio ' + quando(est.ultimo_contacto) : ''}
-              · modo ${KA.conta.modo() === 'automatico' ? 'automático' : 'manual'}</span>
+          <div class="phead"><h3>${u.icon('ligar')} Conta ligada${KA.conta.estados().length === 1 && est.conta ? ' · ' + u.esc(est.conta) : ''}</h3>
+            <span class="meta">${u.esc(TIPO[est.tipo] || '')} · modo ${KA.conta.modo() === 'automatico' ? 'automático' : 'manual'} ${this.estadoHtml()}</span>
             <div class="row push"><button class="btn sm" data-acao="conta">Ligação</button></div></div>
           <div class="pbody">
             <div class="stats">
@@ -145,7 +150,9 @@
           const ops = k === '*' ? c.soNaConta : c.soNaConta.filter((x) => String(x.ticket) === k);
           const rMon = KA.conciliar.rMonetario(KA.conta.ops());
           KA.conta.associarContas();
-          const n = st.importarTrades(ops.map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { contaId: KA.conta.contaDe(op) })));
+          const ids = new Set(st.db.trades.map((t) => t.id));
+          const n = st.importarTrades(ops.filter((op) => !ids.has(KA.conta.idDe(op)))
+            .map((op) => Object.assign(KA.conciliar.paraTrade(op, rMon), { id: KA.conta.idDe(op), contaId: KA.conta.contaDe(op) })));
           KA.conta.invalidar();
           KA.app.render(true);
           u.toast(`${n} operação(ões) da conta acrescentadas. Completa o modelo, o plano e a emoção.`);
@@ -156,22 +163,87 @@
       this.talvezAtualizar();
     },
 
-    /** Vai à nuvem buscar posições novas, no máximo uma vez por minuto. */
-    async talvezAtualizar() {
-      if (st.eDemo() || !KA.nuvem.ativa() || Date.now() - (this._ultima || 0) < 60000) return;
-      this._ultima = Date.now();
-      const antes = KA.conta.ops().length;
-      try {
-        await KA.conta.atualizar();
-        KA.conta.associarContas();
-        const novas = KA.conta.aplicarAutomatico();
-        const { fechadas = 0, juntadas = 0 } = KA.conta.ultimas || {};
-        const partes = [novas && `${novas} operação(ões) novas da conta entraram no journal`,
-          fechadas && `${fechadas} das que registaste fecharam com os números da conta`,
-          juntadas && `${juntadas} duplicada(s) juntaram-se à que já tinhas registado`].filter(Boolean);
-        if (partes.length) u.toast(partes.join('. ') + '.');
-        if (partes.length || KA.conta.ops().length !== antes) KA.app.render(true);
-      } catch (e) { /* sem rede: fica o que havia */ }
+    /**
+     * Liga a sincronização com a conta: uma ida ao servidor por minuto enquanto
+     * a aba está à vista, outra logo que a aba volta a ficar à vista ou a rede
+     * volta. Antes só se ia buscar ao abrir o journal; no painel, em Contas ou
+     * com a página parada, os números ficavam como estavam.
+     */
+    iniciar() {
+      if (this._relogio) return;
+      this._relogio = setInterval(() => { if (document.visibilityState !== 'hidden') this.sincronizar(); }, 15000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.sincronizar(); });
+      window.addEventListener('online', () => this.sincronizar({ forcar: true }));
+    },
+
+    /** Compatível com as páginas que já chamavam isto ao abrir. */
+    talvezAtualizar() { this.iniciar(); return this.sincronizar(); },
+
+    /**
+     * Uma ida ao servidor: posições novas, journal no modo automático, cópias
+     * repetidas. Uma falha não se cala: fica no estado da ligação, há um aviso
+     * e a próxima tentativa espera o dobro (1, 2, 4… até 10 minutos).
+     */
+    sincronizar(opc = {}) {
+      if (st.eDemo() || !KA.nuvem.ativa() || !KA.conta.alunoId() || (st.root.sessao && st.root.sessao.bloqueado)) return Promise.resolve();
+      if (this._aCorrer) return this._aCorrer;
+      if (!opc.forcar && Date.now() < (this._proxima || 0)) return Promise.resolve();
+      this._aCorrer = (async () => {
+        try {
+          await KA.conta.atualizar();
+          const s = KA.conta.sincronizacao() || {};
+          KA.conta.associarContas();
+          const novas = KA.conta.aplicarAutomatico();
+          const tiradas = KA.conta.limparRepetidas();
+          const { fechadas = 0, juntadas = 0 } = KA.conta.ultimas || {};
+          const partes = [novas && `${novas} operação(ões) novas da conta entraram no journal`,
+            fechadas && `${fechadas} das que registaste fecharam com os números da conta`,
+            juntadas && `${juntadas} duplicada(s) juntaram-se à que já tinhas registado`,
+            tiradas && `${tiradas} cópia(s) repetida(s) da mesma posição saíram do journal`].filter(Boolean);
+          if (partes.length) u.toast(partes.join('. ') + '.');
+          const voltou = this._falhas > 0;
+          this._falhas = 0;
+          this._proxima = Date.now() + INTERVALO_MS;
+          if (voltou) u.toast('A ligação ao servidor voltou: as posições da conta estão em dia.');
+          if (partes.length || s.mudou || voltou) this.redesenhar();
+        } catch (e) {
+          this._falhas = (this._falhas || 0) + 1;
+          const espera = Math.min(ESPERA_MAX_MS, INTERVALO_MS * 2 ** (this._falhas - 1));
+          this._proxima = Date.now() + espera;
+          /* Avisa à primeira falha e depois de vez em quando, sem encher o ecrã. */
+          if (this._falhas === 1 || this._falhas % 5 === 0) {
+            u.toast(`Não consegui atualizar as posições da conta (${e.message}). Tento outra vez dentro de ${Math.round(espera / 60000)} min.`);
+          }
+          if (this._falhas === 1) this.redesenhar();
+        } finally { this._aCorrer = null; }
+      })();
+      return this._aCorrer;
+    },
+
+    /** Volta a desenhar a página aberta, se mostrar dados da conta e o aluno não estiver a escrever nela. */
+    redesenhar() {
+      if (!KA.app || !VISTAS_DA_CONTA.includes(KA.app.atual)) return;
+      const f = document.activeElement;
+      if (f && f.closest && f.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
+      KA.app.render(true);
+    },
+
+    /** A linha do estado da ligação: quando se atualizou e o sinal de cada conta que envia. */
+    estadoHtml() {
+      const s = KA.conta.sincronizacao();
+      const partes = [];
+      if (s && s.erro) partes.push(`<span class="tag r" title="${u.esc(s.erro)}">sem atualizar${s.em ? ' desde ' + quando(new Date(s.em).toISOString()) : ''}</span>`);
+      else if (s && s.em) partes.push(`atualizado ${quando(new Date(s.em).toISOString())}`);
+      KA.conta.estados().forEach((e) => {
+        const min = e.ultimo_contacto ? (Date.now() - Date.parse(e.ultimo_contacto)) / 60000 : Infinity;
+        const tom = min <= SEM_SINAL_MIN ? 'g' : min <= 24 * 60 ? 'w' : 'r';
+        const dinheiro = (v) => (v == null ? '' : Number(v).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (e.moeda ? ' ' + e.moeda : ''));
+        const valores = e.capital != null ? ` Saldo ${dinheiro(e.saldo)}, capital ${dinheiro(e.capital)}${e.lido_em ? ' (lido ' + quando(e.lido_em) + ')' : ''}.` : '';
+        const dica = (min <= SEM_SINAL_MIN ? 'O robô desta conta está a enviar.'
+          : 'O robô desta conta não dá sinal. Confirma que a plataforma está aberta, com internet e com o robô ativo.') + valores;
+        partes.push(`<span class="tag ${tom}" title="${dica}">${u.esc(e.conta || 'conta')} · ${quando(e.ultimo_contacto)}</span>`);
+      });
+      return partes.join(' ');
     },
 
     /** A secção "Na conta MT5" da ficha de uma operação. */

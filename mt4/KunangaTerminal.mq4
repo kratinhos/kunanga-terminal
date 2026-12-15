@@ -22,7 +22,7 @@
 //| inicial chega certo; antes disso, segue o stop final.            |
 //+------------------------------------------------------------------+
 #property copyright   "Kunanga Terminal"
-#property version     "1.00"
+#property version     "1.10"
 #property description "Envia as ordens fechadas desta conta para o Kunanga Terminal. Só lê: não opera."
 #property strict
 
@@ -39,6 +39,7 @@ datetime g_ultimoEnvio = 0;
 bool     g_pendente   = true;
 bool     g_avisouUrl  = false;
 string   g_estado     = "a iniciar";
+string   g_avisoIgnoradas = "";
 
 //+------------------------------------------------------------------+
 int OnInit()
@@ -202,6 +203,12 @@ bool Pedido(string ops)
                 + ",\"corretora\":" + Json(AccountCompany())
                 + ",\"moeda\":" + Json(AccountCurrency())
                 + ",\"tipo\":" + Json(IsDemo() ? "demo" : "real")
+                + ",\"versao\":\"mt4-1.10\""
+                // O saldo e o capital (com as ordens abertas) no momento do envio; lidoEm
+                // deixa o servidor ignorar um envio que chegue depois de um mais recente.
+                + ",\"saldo\":" + Num(AccountBalance(), 2)
+                + ",\"capital\":" + Num(AccountEquity(), 2)
+                + ",\"lidoEm\":" + Json(Iso(TimeCurrent()))
                 + ",\"ops\":[" + ops + "]}";
    char dados[], resposta[];
    string cabecalhos = "Content-Type: application/json\r\nX-Kunanga-Token: " + Codigo() + "\r\n", recebidos;
@@ -235,11 +242,21 @@ bool Pedido(string ops)
       Mostrar();
       return(false);
      }
+   // O servidor diz quantas posições recusou e porquê: fica à vista no gráfico e no diário.
+   string txt = CharArrayToString(resposta, 0, WHOLE_ARRAY, CP_UTF8);
+   int k = StringFind(txt, "\"ignoradas\":");
+   int recusadas = k >= 0 ? (int)StringToInteger(StringSubstr(txt, k + 12, 6)) : 0;
+   if(recusadas > 0)
+     {
+      g_avisoIgnoradas = "o servidor recusou " + IntegerToString(recusadas) + " posição(ões): " + txt;
+      Print("Kunanga Terminal: ", g_avisoIgnoradas);
+     }
    return(true);
   }
 
 void Mostrar()
   {
-   Comment("Kunanga Terminal · conta MT4 " + IntegerToString(AccountNumber()) + "\n" + g_estado);
+   Comment("Kunanga Terminal · conta MT4 " + IntegerToString(AccountNumber()) + "\n" + g_estado
+           + (g_avisoIgnoradas != "" ? "\n" + g_avisoIgnoradas : ""));
   }
 //+------------------------------------------------------------------+

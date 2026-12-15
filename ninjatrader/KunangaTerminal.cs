@@ -145,8 +145,8 @@ namespace NinjaTrader.NinjaScript.AddOns
         /* O que se escreve: o pedido ao servidor e o ficheiro de estado. Também sem nada do NinjaTrader. */
         public static class Texto
         {
-            private static string Iso(DateTime t) { return t.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture); }
-            private static string Num(double v, int casas) { return Math.Round(v, casas).ToString("0.########", CultureInfo.InvariantCulture); }
+            public static string Iso(DateTime t) { return t.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture); }
+            public static string Num(double v, int casas) { return Math.Round(v, casas).ToString("0.########", CultureInfo.InvariantCulture); }
             public static string Json(string s)
             {
                 var b = new StringBuilder("\"");
@@ -232,6 +232,8 @@ namespace NinjaTrader.NinjaScript.AddOns
         private readonly HashSet<string> _semeadas = new HashSet<string>();
         private readonly Dictionary<string, DateTime> _desacertos = new Dictionary<string, DateTime>();
         private readonly HashSet<Account> _subscritas = new HashSet<Account>();
+        // A última vez que cada conta falou com o servidor: o sinal de vida é por conta.
+        private readonly Dictionary<string, DateTime> _contactoPorConta = new Dictionary<string, DateTime>();
 
         private Timer _relogio;
         private int _aCorrer;
@@ -239,6 +241,7 @@ namespace NinjaTrader.NinjaScript.AddOns
         private string _codigo = "", _estado = "à espera do código de ligação";
         private bool _comSimulacao;
         private DateTime _proximoEnvio = DateTime.MinValue, _ultimoContacto = DateTime.MinValue;
+        private string _avisoIgnoradas = "";
         private int _enviadas;
 
         private NTMenuItem _menu, _menuPai;
@@ -454,8 +457,17 @@ namespace NinjaTrader.NinjaScript.AddOns
             if (fila.Count == 0)
             {
                 if (contas.Count == 0) { _estado = "à espera de uma conta ligada" + (_comSimulacao ? "" : " (a simulação não está a ser enviada)"); return; }
-                if ((agora - _ultimoContacto).TotalSeconds < SinalDeVidaSegundos) { Ligado(false); return; }
-                if (Pedido(contas[0].Conta, contas[0].Nome, "")) Ligado(true);
+                // Cada conta manda o seu sinal de vida. Antes só a primeira o mandava, e as outras
+                // apareciam no terminal como paradas mesmo com o NinjaTrader aberto.
+                bool algum = false;
+                foreach (var r in contas)
+                {
+                    DateTime ultimo;
+                    if (_contactoPorConta.TryGetValue(r.Nome, out ultimo) && (agora - ultimo).TotalSeconds < SinalDeVidaSegundos) continue;
+                    if (!Pedido(r.Conta, r.Nome, "")) return;
+                    algum = true;
+                }
+                Ligado(algum);
                 return;
             }
             foreach (var g in fila.GroupBy(o => o.Conta))
@@ -474,6 +486,18 @@ namespace NinjaTrader.NinjaScript.AddOns
             Ligado(true);
         }
 
+        /// <summary>Um valor da conta (saldo, capital), ou null se a ligação ainda não o deu.</summary>
+        private static string Valor(Account conta, AccountItem item)
+        {
+            if (conta == null) return "null";
+            try
+            {
+                double v = conta.Get(item, conta.Denomination);
+                return double.IsNaN(v) || double.IsInfinity(v) ? "null" : Texto.Num(v, 2);
+            }
+            catch { return "null"; }
+        }
+
         private void Ligado(bool contacto)
         {
             if (contacto) _ultimoContacto = DateTime.UtcNow;
@@ -487,6 +511,11 @@ namespace NinjaTrader.NinjaScript.AddOns
                 + ",\"moeda\":" + Texto.Json(conta == null || conta.Denomination == Currency.UsDollar ? "USD" : conta.Denomination.ToString())
                 // Uma avaliação de mesa não se distingue de uma conta real: só se diz o que se sabe.
                 + ",\"tipo\":" + Texto.Json(conta != null && conta.Provider == Provider.Simulator ? "demo" : "")
+                + ",\"versao\":\"ninjatrader-1.10\""
+                // O saldo e o capital (com o resultado das posições abertas) no momento do envio.
+                + ",\"saldo\":" + Valor(conta, AccountItem.CashValue)
+                + ",\"capital\":" + Valor(conta, AccountItem.NetLiquidation)
+                + ",\"lidoEm\":" + Texto.Json(Texto.Iso(DateTime.UtcNow))
                 + ",\"ops\":[" + ops + "]}";
             try
             {
@@ -496,7 +525,18 @@ namespace NinjaTrader.NinjaScript.AddOns
                 p.Headers.Add("X-Kunanga-Token", _codigo);
                 var bytes = Encoding.UTF8.GetBytes(corpo);
                 using (var s = p.GetRequestStream()) s.Write(bytes, 0, bytes.Length);
-                using (p.GetResponse()) { }
+                using (var r = (HttpWebResponse)p.GetResponse())
+                using (var l = new StreamReader(r.GetResponseStream(), Encoding.UTF8))
+                {
+                    // O servidor diz quantas posições recusou e porquê: fica à vista na janela.
+                    var txt = l.ReadToEnd();
+                    var k = txt.IndexOf("\"ignoradas\":", StringComparison.Ordinal);
+                    if (k >= 0 && !txt.Substring(k + 12).TrimStart().StartsWith("0", StringComparison.Ordinal))
+                    {
+                        _avisoIgnoradas = "o servidor recusou posições de " + nome + ": " + txt;
+                    }
+                }
+                _contactoPorConta[nome ?? ""] = DateTime.UtcNow;
                 return true;
             }
             catch (WebException e)
@@ -605,6 +645,7 @@ namespace NinjaTrader.NinjaScript.AddOns
                 _comSimulacao = simulacao.IsChecked == true;
                 File.WriteAllLines(Path.Combine(Pasta(), "config.txt"), new[] { _codigo, _comSimulacao ? "simulacao" : "" });
                 _proximoEnvio = DateTime.MinValue; _ultimoContacto = DateTime.MinValue;
+                _contactoPorConta.Clear(); _avisoIgnoradas = "";
                 _estado = "a ligar (demora até meio minuto)";
                 _txtEstado.Text = "Estado: " + _estado;
                 Acordar();
@@ -619,7 +660,8 @@ namespace NinjaTrader.NinjaScript.AddOns
         {
             var j = _janela;
             if (j == null) return;
-            j.Dispatcher.InvokeAsync(() => { if (_txtEstado != null) _txtEstado.Text = "Estado: " + _estado; });
+            var aviso = _avisoIgnoradas;
+            j.Dispatcher.InvokeAsync(() => { if (_txtEstado != null) _txtEstado.Text = "Estado: " + _estado + (aviso != "" ? "\n" + aviso : ""); });
         }
     }
 }
