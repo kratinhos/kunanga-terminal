@@ -131,6 +131,25 @@
         ${hero}
         <div class="mt-4">${objetivo}</div>
 
+        <div class="mt-4">${ui.panel({
+          titulo: 'Aparência',
+          meta: 'só neste aparelho',
+          corpo: (() => {
+            const ap = KA.aparencia.atual, O = KA.aparencia.OPCOES;
+            const grupo = (campo, rotulo, opcoes, atual) => `<div class="ap-linha"><span class="flabel">${rotulo}</span>
+              <div class="seg" role="group" aria-label="${rotulo}">${opcoes.map(([v, t]) =>
+                `<button type="button" data-ap="${campo}" data-v="${v}" class="${v === atual ? 'on' : ''}" aria-pressed="${v === atual}">${u.esc(t)}</button>`).join('')}</div></div>`;
+            return grupo('tema', 'Tema', [['escuro', 'Escuro'], ['claro', 'Claro']], KA.tema.atual)
+              + grupo('fundo', 'Fundo', O.fundo, ap.fundo)
+              + grupo('letra', 'Tipo de letra', O.letra, ap.letra)
+              + grupo('tamanho', 'Tamanho', O.tamanho, ap.tamanho)
+              + `<div class="ap-linha"><label class="flabel" for="ap-moeda">Moeda das contas</label><div>
+                  <select id="ap-moeda" class="inp" data-ap-moeda>${O.moeda.map(([v, t]) => `<option value="${v}"${v === ap.moeda ? ' selected' : ''}>${u.esc(t)}</option>`).join('')}</select>
+                  <p class="small mt-3">Muda só o símbolo. Os valores são os da corretora, sem conversão.</p></div></div>`
+              + `<div class="ap-linha"><span class="flabel">Foto</span><div><button class="btn sm" data-acao="editar">${u.icon('edit')}Mudar a foto no Editar perfil</button></div></div>`;
+          })()
+        })}</div>
+
         ${st.eTrader(st.db) ? `<div class="mt-4">${ui.panel({
           titulo: 'A tua ficha',
           acoes: '<button class="btn sm ghost" data-acao="ficha">Mudar</button>',
@@ -256,8 +275,17 @@
 
     montar(el) {
       el.addEventListener('click', (e) => {
+        const ap = e.target.closest('[data-ap]');
+        if (ap) {
+          if (ap.dataset.ap === 'tema') { KA.Store.set('tema-escolhido', true); KA.tema.aplicar(ap.dataset.v); }
+          else KA.aparencia.mudar(ap.dataset.ap, ap.dataset.v);
+          return;
+        }
         const b = e.target.closest('[data-acao]');
         if (b) this.acao(b.dataset.acao);
+      });
+      el.addEventListener('change', (e) => {
+        if (e.target.matches('[data-ap-moeda]')) KA.aparencia.mudar('moeda', e.target.value);
       });
       // O espaço das imagens vem do navegador e chega depois do desenho.
       KA.imagens.pintarQuota(el);

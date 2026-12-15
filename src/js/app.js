@@ -67,6 +67,7 @@
     iniciar() {
       KA.Store.init();
       KA.tema.iniciar();
+      KA.aparencia.iniciar();
       KA.sessao.carregar();
       KA.nuvem.carregarConfig();
 

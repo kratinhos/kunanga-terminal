@@ -129,7 +129,8 @@
     minimumFractionDigits: d, maximumFractionDigits: d
   });
   u.R   = (n) => (n > 0 ? '+' : '') + u.fmt(n, 2) + 'R';
-  u.usd = (n) => (n < 0 ? '−' : '') + '$' + u.fmt(Math.abs(n || 0), 0);
+  /* O símbolo segue a moeda escolhida em Perfil › Aparência; sem ela, dólares. */
+  u.usd = (n) => (KA.aparencia ? KA.aparencia.dinheiro(n, u.fmt) : (n < 0 ? '−' : '') + '$' + u.fmt(Math.abs(n || 0), 0));
   u.pct = (n, d = 0) => u.fmt(n, d) + '%';
   u.clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 

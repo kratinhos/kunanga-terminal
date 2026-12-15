@@ -4020,6 +4020,37 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
 @media (prefers-reduced-motion: reduce) { #resumoMes, #resumoMes * { animation: none !important; transition: none !important; } }
 
 </style>
+<style>
+/* === css/aparencia.css === */
+/* ==========================================================================
+   APARÊNCIA — fundo, letra e tamanho escolhidos no Perfil (ui/aparencia.js).
+   ========================================================================== */
+:root { --fundo-traco: rgba(255, 255, 255, .08); --fundo-luz1: rgba(46, 120, 245, .16); --fundo-luz2: rgba(120, 90, 240, .1); }
+html[data-tema="claro"] { --fundo-traco: rgba(13, 27, 62, .1); --fundo-luz1: rgba(46, 120, 245, .12); --fundo-luz2: rgba(240, 170, 60, .1); }
+
+html[data-fundo="pontos"] #main { background-image: radial-gradient(var(--fundo-traco) 1.1px, transparent 1.5px); background-size: 22px 22px; }
+html[data-fundo="grelha"] #main {
+  background-image: linear-gradient(var(--fundo-traco) 1px, transparent 1px), linear-gradient(90deg, var(--fundo-traco) 1px, transparent 1px);
+  background-size: 34px 34px; }
+html[data-fundo="luz"] #main {
+  background-image: radial-gradient(55% 45% at 12% 0%, var(--fundo-luz1), transparent 70%),
+    radial-gradient(45% 40% at 100% 8%, var(--fundo-luz2), transparent 70%); }
+
+html[data-letra="sistema"] { --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; --mono: var(--sans); }
+html[data-letra="mono"] { --sans: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; --mono: var(--sans); }
+
+/* O terminal usa medidas em píxeis: o tamanho muda-se com zoom, que leva tudo junto. */
+html[data-tamanho="pequeno"] body { zoom: .92; }
+html[data-tamanho="grande"] body { zoom: 1.1; }
+
+.ap-linha { display: grid; grid-template-columns: 120px 1fr; gap: 10px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.ap-linha:first-child { border-top: 0; padding-top: 0; }
+.ap-linha .flabel { margin: 0; }
+.ap-linha .seg { flex-wrap: wrap; }
+.ap-linha select.inp { max-width: 240px; }
+@media (max-width: 640px) { .ap-linha { grid-template-columns: 1fr; gap: 8px; } }
+
+</style>
 </head>
 
 <body>
@@ -4228,7 +4259,8 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
     minimumFractionDigits: d, maximumFractionDigits: d
   });
   u.R   = (n) => (n > 0 ? '+' : '') + u.fmt(n, 2) + 'R';
-  u.usd = (n) => (n < 0 ? '−' : '') + '$' + u.fmt(Math.abs(n || 0), 0);
+  /* O símbolo segue a moeda escolhida em Perfil › Aparência; sem ela, dólares. */
+  u.usd = (n) => (KA.aparencia ? KA.aparencia.dinheiro(n, u.fmt) : (n < 0 ? '−' : '') + '$' + u.fmt(Math.abs(n || 0), 0));
   u.pct = (n, d = 0) => u.fmt(n, d) + '%';
   u.clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -13551,6 +13583,73 @@ body.oculto :is(.rm-num, .rm-dois b)[data-priv]::after { left: 50%; translate: -
   });
 
   KA.tema = tema;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/ui/aparencia.js === */
+/* ==========================================================================
+   APARÊNCIA — o fundo, o tipo e o tamanho de letra e a moeda das contas.
+
+   Como o tema, fica neste aparelho e aplica-se com atributos no <html>
+   (data-fundo, data-letra, data-tamanho). A moeda só muda o símbolo com que
+   os valores aparecem: são os da corretora, sem conversão.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const CHAVE = 'aparencia';
+  const OPCOES = {
+    fundo: [['liso', 'Liso'], ['pontos', 'Pontos'], ['grelha', 'Grelha'], ['luz', 'Luz']],
+    letra: [['instrument', 'Instrument Sans'], ['sistema', 'Do aparelho'], ['mono', 'Monoespaçada']],
+    tamanho: [['pequeno', 'Pequeno'], ['normal', 'Normal'], ['grande', 'Grande']],
+    moeda: [['USD', 'Dólar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'Libra (£)'], ['AOA', 'Kwanza (Kz)'], ['BRL', 'Real (R$)']]
+  };
+  const PADRAO = { fundo: 'liso', letra: 'instrument', tamanho: 'normal', moeda: 'USD' };
+  const valido = (campo, v) => (OPCOES[campo] || []).some(([x]) => x === v);
+
+  const aparencia = {
+    OPCOES,
+    atual: Object.assign({}, PADRAO),
+
+    iniciar() {
+      const g = KA.Store.get(CHAVE) || {};
+      this.atual = Object.assign({}, PADRAO);
+      Object.keys(PADRAO).forEach((c) => { if (valido(c, g[c])) this.atual[c] = g[c]; });
+      this.aplicar();
+    },
+
+    aplicar() {
+      const h = document.documentElement;
+      ['fundo', 'letra', 'tamanho'].forEach((c) => {
+        if (this.atual[c] === PADRAO[c]) h.removeAttribute('data-' + c);
+        else h.setAttribute('data-' + c, this.atual[c]);
+      });
+    },
+
+    mudar(campo, valor) {
+      if (!valido(campo, valor)) return;
+      this.atual[campo] = valor;
+      KA.Store.set(CHAVE, this.atual);
+      this.aplicar();
+      // Os gráficos e os valores em dinheiro foram desenhados com o que havia antes.
+      if (KA.app && KA.app.atual && KA.views[KA.app.atual]) KA.app.render(true);
+    },
+
+    /** Um valor em dinheiro com o símbolo da moeda escolhida, sem casas decimais. */
+    dinheiro(n, fmt) {
+      const v = fmt(Math.abs(n || 0), 0), s = n < 0 ? '−' : '';
+      switch (this.atual.moeda) {
+        case 'EUR': return `${s}${v} €`;
+        case 'GBP': return `${s}£${v}`;
+        case 'AOA': return `${s}${v} Kz`;
+        case 'BRL': return `${s}R$ ${v}`;
+        default: return `${s}$${v}`;
+      }
+    }
+  };
+
+  KA.aparencia = aparencia;
 })(window.KA = window.KA || {});
 
 </script>
@@ -26611,6 +26710,25 @@ var qrcode = function() {
         ${hero}
         <div class="mt-4">${objetivo}</div>
 
+        <div class="mt-4">${ui.panel({
+          titulo: 'Aparência',
+          meta: 'só neste aparelho',
+          corpo: (() => {
+            const ap = KA.aparencia.atual, O = KA.aparencia.OPCOES;
+            const grupo = (campo, rotulo, opcoes, atual) => `<div class="ap-linha"><span class="flabel">${rotulo}</span>
+              <div class="seg" role="group" aria-label="${rotulo}">${opcoes.map(([v, t]) =>
+                `<button type="button" data-ap="${campo}" data-v="${v}" class="${v === atual ? 'on' : ''}" aria-pressed="${v === atual}">${u.esc(t)}</button>`).join('')}</div></div>`;
+            return grupo('tema', 'Tema', [['escuro', 'Escuro'], ['claro', 'Claro']], KA.tema.atual)
+              + grupo('fundo', 'Fundo', O.fundo, ap.fundo)
+              + grupo('letra', 'Tipo de letra', O.letra, ap.letra)
+              + grupo('tamanho', 'Tamanho', O.tamanho, ap.tamanho)
+              + `<div class="ap-linha"><label class="flabel" for="ap-moeda">Moeda das contas</label><div>
+                  <select id="ap-moeda" class="inp" data-ap-moeda>${O.moeda.map(([v, t]) => `<option value="${v}"${v === ap.moeda ? ' selected' : ''}>${u.esc(t)}</option>`).join('')}</select>
+                  <p class="small mt-3">Muda só o símbolo. Os valores são os da corretora, sem conversão.</p></div></div>`
+              + `<div class="ap-linha"><span class="flabel">Foto</span><div><button class="btn sm" data-acao="editar">${u.icon('edit')}Mudar a foto no Editar perfil</button></div></div>`;
+          })()
+        })}</div>
+
         ${st.eTrader(st.db) ? `<div class="mt-4">${ui.panel({
           titulo: 'A tua ficha',
           acoes: '<button class="btn sm ghost" data-acao="ficha">Mudar</button>',
@@ -26736,8 +26854,17 @@ var qrcode = function() {
 
     montar(el) {
       el.addEventListener('click', (e) => {
+        const ap = e.target.closest('[data-ap]');
+        if (ap) {
+          if (ap.dataset.ap === 'tema') { KA.Store.set('tema-escolhido', true); KA.tema.aplicar(ap.dataset.v); }
+          else KA.aparencia.mudar(ap.dataset.ap, ap.dataset.v);
+          return;
+        }
         const b = e.target.closest('[data-acao]');
         if (b) this.acao(b.dataset.acao);
+      });
+      el.addEventListener('change', (e) => {
+        if (e.target.matches('[data-ap-moeda]')) KA.aparencia.mudar('moeda', e.target.value);
       });
       // O espaço das imagens vem do navegador e chega depois do desenho.
       KA.imagens.pintarQuota(el);
@@ -28756,6 +28883,7 @@ var qrcode = function() {
     iniciar() {
       KA.Store.init();
       KA.tema.iniciar();
+      KA.aparencia.iniciar();
       KA.sessao.carregar();
       KA.nuvem.carregarConfig();
 
