@@ -3471,6 +3471,33 @@ td.j-acao { width: 1%; text-align: right; }
 td.j-acao .btn.ic { padding: 0; width: 30px; height: 30px; justify-content: center; opacity: .45; }
 tr:hover td.j-acao .btn.ic, td.j-acao .btn.ic:focus-visible { opacity: 1; }
 
+/* --- Lista de ativos (ui/lista-ativos.js) -------------------------------- */
+.la-caixa { position: relative; }
+.la-painel {
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: max(100%, 360px); max-height: 340px; overflow-y: auto;
+  padding: 6px; border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); border-radius: var(--r);
+  background: var(--panel-2); box-shadow: var(--shadow); overscroll-behavior: contain;
+}
+.la-painel[hidden] { display: none; }
+.la-grupo {
+  position: sticky; top: -6px; display: flex; justify-content: space-between; margin: 0 -6px; padding: 10px 16px 6px;
+  background: var(--panel-2); font-family: var(--rotulo); font-size: 10.5px; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--faint);
+}
+.la-grupo span { letter-spacing: 0; }
+.la-item {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 8px 10px; border-radius: var(--r-xs); cursor: pointer;
+}
+.la-item b { flex: none; min-width: 78px; font-weight: 600; font-size: 13.5px; letter-spacing: -.005em; color: var(--ink); }
+.la-item span { flex: 1; min-width: 0; font-size: 12.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.la-item i { flex: none; font-style: normal; font-family: var(--rotulo); font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--faint); padding: 2px 6px; border: 1px solid var(--line); border-radius: 999px; }
+.la-item:hover, .la-item.on { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.la-item.on b { color: var(--brand-lt); }
+.la-outro { border-top: 1px solid var(--line); margin-top: 4px; border-radius: 0 0 var(--r-xs) var(--r-xs); }
+.la-vazio { margin: 0; padding: 14px 10px; font-size: 13px; color: var(--mute); }
+
 </style>
 <style>
 /* === css/diario.css === */
@@ -12737,6 +12764,16 @@ html[data-tamanho="grande"] body { zoom: 1.1; }
         .concat([...nome].filter(([c]) => !meus.includes(c)));
     },
 
+    /** Os mesmos ativos em grupos para o menu: primeiro os da pessoa, depois um por mercado. */
+    gruposAtivos(proprios) {
+      const nome = new Map();
+      ATIVOS.forEach(([mercado, l]) => l.forEach(([c, n]) => nome.set(c, [n, mercado])));
+      const meus = [...new Set((proprios || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean))];
+      const grupos = meus.length ? [['Os teus ativos', meus.map((c) => [c, ...(nome.get(c) || ['Usado no teu journal'])])]] : [];
+      return grupos.concat(ATIVOS.map(([mercado, l]) => [mercado === 'Índice' ? 'Índices' : mercado === 'Futuro' ? 'Futuros'
+        : mercado === 'Ação' ? 'Ações' : mercado === 'Matéria-prima' ? 'Matérias-primas' : mercado, l]));
+    },
+
     /* --- Estados ----------------------------------------------------------- */
     novo(o) {
       const e = {
@@ -14041,6 +14078,112 @@ html[data-tamanho="grande"] body { zoom: 1.1; }
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   KA.pensador = pensador;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/ui/lista-ativos.js === */
+/* ==========================================================================
+   LISTA DE ATIVOS — o menu do campo Ativo no registo.
+
+   Substitui a lista de sugestões do navegador (que não se deixa arrumar):
+   os ativos que a pessoa já usa vêm primeiro, depois um grupo por mercado.
+   Escrever filtra pelo código e pelo nome, sem contar acentos. Setas, Enter
+   e Esc funcionam como num menu; um código que não está na lista também serve.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u;
+  const semAcento = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  let seq = 0;
+
+  /**
+   * @param {HTMLInputElement} inp
+   * @param {Array<[string, Array<[string, string, string?]>]>} grupos  [título, [[código, nome, mercado?]]]
+   */
+  function ligar(inp, grupos) {
+    if (!inp || inp._lista) return;
+    inp._lista = true;
+    const id = 'la' + (++seq);
+    const caixa = inp.closest('.fgroup') || inp.parentElement;
+    caixa.classList.add('la-caixa');
+    const painel = document.createElement('div');
+    painel.className = 'la-painel'; painel.id = id; painel.setAttribute('role', 'listbox'); painel.hidden = true;
+    caixa.appendChild(painel);
+    inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list');
+    inp.setAttribute('aria-controls', id); inp.setAttribute('aria-expanded', 'false');
+    inp.removeAttribute('list');
+
+    let itens = [], ativo = -1;
+
+    const desenhar = () => {
+      const q = semAcento(inp.value.trim());
+      const vistos = new Set();
+      let html = '', n = 0;
+      itens = [];
+      grupos.forEach(([titulo, l]) => {
+        const f = l.filter(([c, nome]) => !vistos.has(c) && (!q || semAcento(c).includes(q) || semAcento(nome).split(/[\s/()-]+/).some((w) => w.startsWith(q))))
+          .sort((a, b) => (q ? (semAcento(b[0]).startsWith(q) - semAcento(a[0]).startsWith(q)) : 0));
+        if (!f.length) return;
+        html += `<div class="la-grupo" role="presentation">${u.esc(titulo)}<span>${f.length}</span></div>`;
+        f.forEach(([c, nome, mercado]) => {
+          vistos.add(c);
+          html += `<div class="la-item" role="option" id="${id}-${n}" data-i="${n}"><b>${u.esc(c)}</b><span>${u.esc(nome)}</span>${
+            mercado ? `<i>${u.esc(mercado)}</i>` : ''}</div>`;
+          itens.push(c); n++;
+        });
+      });
+      const escrito = inp.value.trim().toUpperCase();
+      if (escrito && !vistos.has(escrito)) {
+        html += `<div class="la-item la-outro" role="option" id="${id}-${n}" data-i="${n}"><b>${u.esc(escrito)}</b><span>Usar este código</span></div>`;
+        itens.push(escrito);
+      }
+      painel.innerHTML = html || '<p class="la-vazio">Nenhum ativo com esse nome.</p>';
+      ativo = q && itens.length ? 0 : -1;
+      marcar();
+    };
+    const marcar = () => {
+      painel.querySelectorAll('.la-item').forEach((x) => x.classList.toggle('on', +x.dataset.i === ativo));
+      const x = painel.querySelector(`[data-i="${ativo}"]`);
+      if (x) { inp.setAttribute('aria-activedescendant', x.id); x.scrollIntoView({ block: 'nearest' }); }
+      else inp.removeAttribute('aria-activedescendant');
+    };
+    const abrir = () => { desenhar(); painel.hidden = false; inp.setAttribute('aria-expanded', 'true'); };
+    const fechar = () => { painel.hidden = true; inp.setAttribute('aria-expanded', 'false'); ativo = -1; };
+    const escolher = (c) => {
+      inp.value = c;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      fechar();
+    };
+
+    inp.addEventListener('focus', abrir);
+    inp.addEventListener('click', () => { if (painel.hidden) abrir(); });
+    inp.addEventListener('input', (e) => { if (e.isTrusted) { if (painel.hidden) abrir(); else desenhar(); } });
+    inp.addEventListener('blur', () => setTimeout(fechar, 120));
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (painel.hidden) return abrir();
+        const d = e.key === 'ArrowDown' ? 1 : -1;
+        ativo = itens.length ? (ativo + d + itens.length) % itens.length : -1;
+        marcar();
+      } else if (e.key === 'Enter' && !painel.hidden && ativo >= 0) {
+        e.preventDefault(); escolher(itens[ativo]);
+      } else if (e.key === 'Escape' && !painel.hidden) {
+        e.preventDefault(); e.stopPropagation(); fechar();
+      } else if (e.key === 'Tab') fechar();
+      return undefined;
+    });
+    /* pointerdown, e não click: o campo ainda não perdeu o foco. */
+    painel.addEventListener('pointerdown', (e) => {
+      const x = e.target.closest('.la-item');
+      e.preventDefault();
+      if (x) escolher(itens[+x.dataset.i]);
+    });
+  }
+
+  KA.listaAtivos = { ligar };
 })(window.KA = window.KA || {});
 
 </script>
@@ -18626,9 +18769,7 @@ var qrcode = function() {
           ${escolha('fechada', 'Em que ponto estás', [['p', 'A planear'], ['', 'Já entrei'], ['1', 'Já fechou']], 'seg cheio')}
           <p class="small" data-estado-nota></p></div>
         <div class="rg-linha">
-          ${campo('ativo', 'Ativo', 'list="rgAtivos" placeholder="Escreve ou escolhe" autocapitalize="characters"')}
-          <datalist id="rgAtivos">${rg.sugestoesAtivos(st.codigosAtivos()).map(([a, d]) =>
-            `<option value="${u.esc(a)}"${d ? ` label="${u.esc(d)}"` : ''}>`).join('')}</datalist>
+          ${campo('ativo', 'Ativo', 'placeholder="Escreve ou escolhe" autocapitalize="characters" spellcheck="false"')}
           ${campo('data', 'Data', 'type="date"')}${campo('hora', 'Hora', 'type="time"')}
         </div>
         ${escolha('direcao', 'Direção', [['Compra', '<i aria-hidden="true">↑</i>Compra'], ['Venda', '<i aria-hidden="true">↓</i>Venda']], 'seg cheio rg-sentido')}
@@ -18856,6 +18997,7 @@ var qrcode = function() {
       $$('input[data-c], select[data-c], textarea[data-c]').forEach((x) => porCampo(x.dataset.c));
       new Set($$('button[data-c]').map((b) => b.dataset.c)).forEach(pintarEscolha);
       if (!dia) {
+        KA.listaAtivos.ligar($('#rg-ativo'), rg.gruposAtivos(st.codigosAtivos()));
         $('#rgConta').value = e.conta;
         KA.contaEscolha.ligar(folha, 'rg', (c) => {
           if (variasContas) { const l = escolhidas(); marcarContas(!c ? [] : l.includes(c) ? l : [...l, c]); } else e.conta = c;

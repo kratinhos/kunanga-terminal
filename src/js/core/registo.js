@@ -71,6 +71,16 @@
         .concat([...nome].filter(([c]) => !meus.includes(c)));
     },
 
+    /** Os mesmos ativos em grupos para o menu: primeiro os da pessoa, depois um por mercado. */
+    gruposAtivos(proprios) {
+      const nome = new Map();
+      ATIVOS.forEach(([mercado, l]) => l.forEach(([c, n]) => nome.set(c, [n, mercado])));
+      const meus = [...new Set((proprios || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean))];
+      const grupos = meus.length ? [['Os teus ativos', meus.map((c) => [c, ...(nome.get(c) || ['Usado no teu journal'])])]] : [];
+      return grupos.concat(ATIVOS.map(([mercado, l]) => [mercado === 'Índice' ? 'Índices' : mercado === 'Futuro' ? 'Futuros'
+        : mercado === 'Ação' ? 'Ações' : mercado === 'Matéria-prima' ? 'Matérias-primas' : mercado, l]));
+    },
+
     /* --- Estados ----------------------------------------------------------- */
     novo(o) {
       const e = {

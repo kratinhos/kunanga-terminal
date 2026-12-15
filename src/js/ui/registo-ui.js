@@ -68,9 +68,7 @@
           ${escolha('fechada', 'Em que ponto estás', [['p', 'A planear'], ['', 'Já entrei'], ['1', 'Já fechou']], 'seg cheio')}
           <p class="small" data-estado-nota></p></div>
         <div class="rg-linha">
-          ${campo('ativo', 'Ativo', 'list="rgAtivos" placeholder="Escreve ou escolhe" autocapitalize="characters"')}
-          <datalist id="rgAtivos">${rg.sugestoesAtivos(st.codigosAtivos()).map(([a, d]) =>
-            `<option value="${u.esc(a)}"${d ? ` label="${u.esc(d)}"` : ''}>`).join('')}</datalist>
+          ${campo('ativo', 'Ativo', 'placeholder="Escreve ou escolhe" autocapitalize="characters" spellcheck="false"')}
           ${campo('data', 'Data', 'type="date"')}${campo('hora', 'Hora', 'type="time"')}
         </div>
         ${escolha('direcao', 'Direção', [['Compra', '<i aria-hidden="true">↑</i>Compra'], ['Venda', '<i aria-hidden="true">↓</i>Venda']], 'seg cheio rg-sentido')}
@@ -298,6 +296,7 @@
       $$('input[data-c], select[data-c], textarea[data-c]').forEach((x) => porCampo(x.dataset.c));
       new Set($$('button[data-c]').map((b) => b.dataset.c)).forEach(pintarEscolha);
       if (!dia) {
+        KA.listaAtivos.ligar($('#rg-ativo'), rg.gruposAtivos(st.codigosAtivos()));
         $('#rgConta').value = e.conta;
         KA.contaEscolha.ligar(folha, 'rg', (c) => {
           if (variasContas) { const l = escolhidas(); marcarContas(!c ? [] : l.includes(c) ? l : [...l, c]); } else e.conta = c;
