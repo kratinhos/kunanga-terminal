@@ -759,6 +759,8 @@
 .dsf-req li.ok svg { color: var(--win); }
 .dsf-meds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-5); }
 .dsf-med .bar { display: block; margin-top: 8px; }
+.conta-cartao { scroll-margin-top: 96px; transition: box-shadow .5s ease; }
+.conta-cartao.em-foco { box-shadow: 0 0 0 1px var(--brand-line), 0 0 0 4px var(--brand-soft); }
 .dsf-vazio { padding: var(--sp-4); border-radius: var(--r-sm); border: 1px dashed var(--brand-line); background: var(--brand-soft); }
 .dsf-vazio p { margin-bottom: var(--sp-3); color: var(--mute); line-height: 1.6; }
 .dsf-vazio b { color: var(--ink); }

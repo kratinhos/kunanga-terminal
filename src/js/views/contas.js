@@ -173,7 +173,7 @@
     const estimado = valores.some((v) => v && v.estimado);
     const r = trades.reduce((a, t) => a + (Number(t.r) || 0), 0);
     const comRegras = COM_REGRAS.includes(c.tipo);
-    return `<section class="panel mb-4 conta-cartao">
+    return `<section class="panel mb-4 conta-cartao" data-conta-id="${u.esc(c.id)}">
       <div class="phead"><h3>${u.esc(c.nome)}</h3>
         <span class="meta">${u.esc([c.tipo, c.plataforma !== 'Outra' && c.plataforma, c.corretora, c.numero && 'nº ' + c.numero].filter(Boolean).join(' · '))}</span>
         <div class="row push"><button class="btn sm ghost" data-conta-editar="${c.id}">Editar</button></div></div>
@@ -214,7 +214,22 @@
         + `<p class="small">As regras de cada mesa mudam com o tempo. Os modelos trazem valores típicos para começar: confirma os números com a tua mesa.</p>`;
     },
 
+    /** A conta a mostrar ao abrir a página, quando se chega pelo cartão da coluna. */
+    foco: null,
+
     montar(el) {
+      if (this.foco) {
+        const id = this.foco;
+        this.foco = null;
+        /* Depois do desenho, que põe a página no topo. */
+        requestAnimationFrame(() => {
+          const s = u.$$('[data-conta-id]', el).find((x) => x.dataset.contaId === id);
+          if (!s) return;
+          s.scrollIntoView({ block: 'start', behavior: 'instant' });
+          s.classList.add('em-foco');
+          setTimeout(() => s.classList.remove('em-foco'), 1600);
+        });
+      }
       el.addEventListener('click', (e) => {
         const cfg = e.target.closest('[data-dsf-config]');
         if (cfg) return this.configurar(ct.porId(cfg.dataset.dsfConfig));

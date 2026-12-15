@@ -2288,6 +2288,8 @@ tbody tr { transition: background-color .18s var(--ease); }
 .dsf-req li.ok svg { color: var(--win); }
 .dsf-meds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-5); }
 .dsf-med .bar { display: block; margin-top: 8px; }
+.conta-cartao { scroll-margin-top: 96px; transition: box-shadow .5s ease; }
+.conta-cartao.em-foco { box-shadow: 0 0 0 1px var(--brand-line), 0 0 0 4px var(--brand-soft); }
 .dsf-vazio { padding: var(--sp-4); border-radius: var(--r-sm); border: 1px dashed var(--brand-line); background: var(--brand-soft); }
 .dsf-vazio p { margin-bottom: var(--sp-3); color: var(--mute); line-height: 1.6; }
 .dsf-vazio b { color: var(--ink); }
@@ -19239,7 +19241,7 @@ var qrcode = function() {
       : r.estado === 'violada' ? 'Regra violada: confirma com a mesa'
         : r.saque ? (r.saque.elegivel ? 'Podes pedir saque' : r.saque.diasFaltam ? `Saque em ${u.plural(r.saque.diasFaltam, 'dia')}` : 'Saque: faltam requisitos')
           : '';
-    return `<button class="cc" data-ir="contas" data-tom="${tom}">
+    return `<button class="cc" data-ir="contas" data-conta-ver="${u.esc(c.id)}" data-tom="${tom}">
       <span class="cc-nome"><b>${u.esc(c.nome)}</b><small>${u.esc([c.tipo, r && r.fase.nome !== c.tipo && r.fase.nome].filter(Boolean).join(' · '))}</small></span>
       <span class="cc-saldo" data-priv data-conta>${saldo != null ? dinheiro(saldo, m) : u.R(u.soma(ops, (t) => t.r || 0))}</span>
       ${linhas.join('')}${nota ? `<small class="cc-nota">${u.esc(nota)}</small>` : ''}
@@ -19451,6 +19453,9 @@ var qrcode = function() {
 
     clique(e) {
       const em = (s) => e.target.closest(s);
+      /* O cartão de uma conta leva à página Contas, já nessa conta. */
+      const ver = em('[data-conta-ver]');
+      if (ver && KA.views.contas) KA.views.contas.foco = ver.dataset.contaVer;
       const antigo = cai && cai.botao;
       if (cai && !em('.cai')) this.recolherMenu();
       const col = em('[data-coluna]');
@@ -29898,7 +29903,7 @@ var qrcode = function() {
     const estimado = valores.some((v) => v && v.estimado);
     const r = trades.reduce((a, t) => a + (Number(t.r) || 0), 0);
     const comRegras = COM_REGRAS.includes(c.tipo);
-    return `<section class="panel mb-4 conta-cartao">
+    return `<section class="panel mb-4 conta-cartao" data-conta-id="${u.esc(c.id)}">
       <div class="phead"><h3>${u.esc(c.nome)}</h3>
         <span class="meta">${u.esc([c.tipo, c.plataforma !== 'Outra' && c.plataforma, c.corretora, c.numero && 'nº ' + c.numero].filter(Boolean).join(' · '))}</span>
         <div class="row push"><button class="btn sm ghost" data-conta-editar="${c.id}">Editar</button></div></div>
@@ -29939,7 +29944,22 @@ var qrcode = function() {
         + `<p class="small">As regras de cada mesa mudam com o tempo. Os modelos trazem valores típicos para começar: confirma os números com a tua mesa.</p>`;
     },
 
+    /** A conta a mostrar ao abrir a página, quando se chega pelo cartão da coluna. */
+    foco: null,
+
     montar(el) {
+      if (this.foco) {
+        const id = this.foco;
+        this.foco = null;
+        /* Depois do desenho, que põe a página no topo. */
+        requestAnimationFrame(() => {
+          const s = u.$$('[data-conta-id]', el).find((x) => x.dataset.contaId === id);
+          if (!s) return;
+          s.scrollIntoView({ block: 'start', behavior: 'instant' });
+          s.classList.add('em-foco');
+          setTimeout(() => s.classList.remove('em-foco'), 1600);
+        });
+      }
       el.addEventListener('click', (e) => {
         const cfg = e.target.closest('[data-dsf-config]');
         if (cfg) return this.configurar(ct.porId(cfg.dataset.dsfConfig));

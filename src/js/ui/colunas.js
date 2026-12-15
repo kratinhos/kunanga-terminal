@@ -46,7 +46,7 @@
       : r.estado === 'violada' ? 'Regra violada: confirma com a mesa'
         : r.saque ? (r.saque.elegivel ? 'Podes pedir saque' : r.saque.diasFaltam ? `Saque em ${u.plural(r.saque.diasFaltam, 'dia')}` : 'Saque: faltam requisitos')
           : '';
-    return `<button class="cc" data-ir="contas" data-tom="${tom}">
+    return `<button class="cc" data-ir="contas" data-conta-ver="${u.esc(c.id)}" data-tom="${tom}">
       <span class="cc-nome"><b>${u.esc(c.nome)}</b><small>${u.esc([c.tipo, r && r.fase.nome !== c.tipo && r.fase.nome].filter(Boolean).join(' · '))}</small></span>
       <span class="cc-saldo" data-priv data-conta>${saldo != null ? dinheiro(saldo, m) : u.R(u.soma(ops, (t) => t.r || 0))}</span>
       ${linhas.join('')}${nota ? `<small class="cc-nota">${u.esc(nota)}</small>` : ''}
@@ -258,6 +258,9 @@
 
     clique(e) {
       const em = (s) => e.target.closest(s);
+      /* O cartão de uma conta leva à página Contas, já nessa conta. */
+      const ver = em('[data-conta-ver]');
+      if (ver && KA.views.contas) KA.views.contas.foco = ver.dataset.contaVer;
       const antigo = cai && cai.botao;
       if (cai && !em('.cai')) this.recolherMenu();
       const col = em('[data-coluna]');
