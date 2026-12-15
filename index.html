@@ -43,6 +43,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kunanga">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" href="/fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fontes/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Banner de cookies: a letra dos certificados (Google Fonts) só carrega se a pessoa aceitar. -->
 <script>
@@ -4036,6 +4037,7 @@ html[data-fundo="luz"] #main {
   background-image: radial-gradient(55% 45% at 12% 0%, var(--fundo-luz1), transparent 70%),
     radial-gradient(45% 40% at 100% 8%, var(--fundo-luz2), transparent 70%); }
 
+html[data-letra="instrument"] { --sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; --mono: var(--sans); }
 html[data-letra="sistema"] { --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; --mono: var(--sans); }
 html[data-letra="mono"] { --sans: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; --mono: var(--sans); }
 
@@ -4049,6 +4051,78 @@ html[data-tamanho="grande"] body { zoom: 1.1; }
 .ap-linha .seg { flex-wrap: wrap; }
 .ap-linha select.inp { max-width: 240px; }
 @media (max-width: 640px) { .ap-linha { grid-template-columns: 1fr; gap: 8px; } }
+
+</style>
+<style>
+/* === css/acabamento.css === */
+/* ==========================================================================
+   ACABAMENTO — a letra da interface e a luz dos botões.
+
+   Letra: a Instrument Sans variável perde o espaçamento entre letras no
+   Windows abaixo dos 16px (as letras não caem certas nos píxeis e abrem-se
+   buracos dentro das palavras). A Inter foi desenhada para ecrã e fica certa
+   em qualquer tamanho. A Instrument Sans continua nos títulos grandes, onde
+   o problema não se vê e é a cara da marca.
+
+   Luz: o fio dos botões acende-se quando o rato se aproxima, e o interior
+   ganha um reflexo que segue o rato. As coordenadas são do ecrã inteiro
+   (ui/brilho.js) e os gradientes usam background-attachment: fixed, por isso
+   um só valor serve todos os botões ao mesmo tempo, sem medir nenhum.
+   ========================================================================== */
+@font-face { font-family: "Inter"; src: url("/fontes/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: var(--sans);
+  --display: "Instrument Sans", var(--sans);
+  --luz-fio: rgba(255, 255, 255, .42);
+  --luz-dentro: rgba(255, 255, 255, .07);
+  --luz-topo: rgba(255, 255, 255, .07);
+}
+:root[data-tema="claro"] {
+  --luz-fio: color-mix(in srgb, var(--brand) 60%, transparent);
+  --luz-dentro: color-mix(in srgb, var(--brand) 7%, transparent);
+  --luz-topo: rgba(255, 255, 255, .9);
+}
+
+body { letter-spacing: -.011em; font-feature-settings: "cv05", "calt"; }
+h1, h2, .kpi .val { font-family: var(--display); }
+/* Rótulos em maiúsculas: a Inter já é larga, menos espaço entre letras. */
+.flabel, .k, th { letter-spacing: .07em; }
+
+/* --- Botões ------------------------------------------------------------- */
+:root .btn, :root .chip {
+  --px-luz: radial-gradient(130px circle at var(--px, -999px) var(--py, -999px), var(--luz-fio), var(--edge) 100%);
+  border-color: transparent;
+  background:
+    radial-gradient(90px circle at var(--px, -999px) var(--py, -999px), var(--luz-dentro-on, transparent), transparent 100%) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 4%, var(--panel-2)), var(--panel-2)) padding-box,
+    var(--px-luz) border-box;
+  background-attachment: fixed, scroll, fixed;
+  box-shadow: inset 0 1px 0 var(--luz-topo), 0 1px 2px rgba(0, 0, 0, .18);
+}
+:root .btn:hover, :root .chip:hover { --luz-dentro-on: var(--luz-dentro); border-color: transparent; color: var(--ink); }
+:root .btn.danger:hover { color: var(--loss); }
+:root .chip.on, :root .chip.on:hover { color: var(--brand-lt); }
+:root .btn.pri {
+  background:
+    radial-gradient(110px circle at var(--px, -999px) var(--py, -999px), var(--luz-pri, transparent), transparent 100%) padding-box,
+    var(--brand-grad-btn) padding-box,
+    radial-gradient(130px circle at var(--px, -999px) var(--py, -999px), rgba(255, 255, 255, .6), color-mix(in srgb, var(--brand) 70%, #000) 100%) border-box;
+  background-attachment: fixed, scroll, fixed;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 18px -6px color-mix(in srgb, var(--brand) 60%, transparent);
+}
+:root .btn.pri:hover { --luz-pri: rgba(255, 255, 255, .2); filter: none; color: #fff; }
+:root .btn.ghost { background: none; box-shadow: none; }
+:root .btn.ghost:hover { background: var(--panel-2); }
+:root .chip.on { background: var(--brand-soft); border-color: var(--brand-line); }
+:root .btn:disabled { box-shadow: none; }
+/* Sítios com botão de cor própria ficam como estavam. */
+:root .ms-afil .btn.ghost { background: rgba(255, 255, 255, .1); }
+
+@media (hover: none) {
+  :root .btn, :root .chip, :root .btn.pri { background-attachment: scroll; }
+}
 
 </style>
 </head>
@@ -13601,11 +13675,11 @@ html[data-tamanho="grande"] body { zoom: 1.1; }
   const CHAVE = 'aparencia';
   const OPCOES = {
     fundo: [['liso', 'Liso'], ['pontos', 'Pontos'], ['grelha', 'Grelha'], ['luz', 'Luz']],
-    letra: [['instrument', 'Instrument Sans'], ['sistema', 'Do aparelho'], ['mono', 'Monoespaçada']],
+    letra: [['inter', 'Inter'], ['instrument', 'Instrument Sans'], ['sistema', 'Do aparelho'], ['mono', 'Monoespaçada']],
     tamanho: [['pequeno', 'Pequeno'], ['normal', 'Normal'], ['grande', 'Grande']],
     moeda: [['USD', 'Dólar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'Libra (£)'], ['AOA', 'Kwanza (Kz)'], ['BRL', 'Real (R$)']]
   };
-  const PADRAO = { fundo: 'liso', letra: 'instrument', tamanho: 'normal', moeda: 'USD' };
+  const PADRAO = { fundo: 'liso', letra: 'inter', tamanho: 'normal', moeda: 'USD' };
   const valido = (campo, v) => (OPCOES[campo] || []).some(([x]) => x === v);
 
   const aparencia = {
@@ -13651,6 +13725,27 @@ html[data-tamanho="grande"] body { zoom: 1.1; }
 
   KA.aparencia = aparencia;
 })(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/ui/brilho.js === */
+/* ==========================================================================
+   BRILHO — diz ao CSS onde está o rato (--px, --py, em píxeis do ecrã).
+   O acabamento.css usa estes valores para acender o fio dos botões perto do
+   rato. Um só valor no <html>, atualizado no máximo uma vez por imagem.
+   ========================================================================== */
+(function () {
+  'use strict';
+  const raiz = document.documentElement;
+  let x = 0, y = 0, pedido = 0;
+  const pintar = () => { pedido = 0; raiz.style.setProperty('--px', x + 'px'); raiz.style.setProperty('--py', y + 'px'); };
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    x = e.clientX; y = e.clientY;
+    if (!pedido) pedido = requestAnimationFrame(pintar);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { x = y = -999; if (!pedido) pedido = requestAnimationFrame(pintar); });
+})();
 
 </script>
 <script>
