@@ -1,53 +1,90 @@
 /* ==========================================================================
-   ACABAMENTO — a letra da interface e a luz dos botões.
+   ACABAMENTO — a letra da interface, a luz dos botões e a seleção a branco.
 
-   Letra: a Instrument Sans variável perde o espaçamento entre letras no
-   Windows abaixo dos 16px (as letras não caem certas nos píxeis e abrem-se
-   buracos dentro das palavras). A Inter foi desenhada para ecrã e fica certa
-   em qualquer tamanho. A Instrument Sans continua nos títulos grandes, onde
-   o problema não se vê e é a cara da marca.
+   Fica logo a seguir ao claro.css e usa seletores do mesmo peso que os de
+   components.css: ganha às regras gerais, mas os botões com cor própria
+   (a faixa do resumo do mês, as mesas) definidos mais abaixo continuam a
+   mandar.
 
-   Luz: o fio dos botões acende-se quando o rato se aproxima, e o interior
-   ganha um reflexo que segue o rato. As coordenadas são do ecrã inteiro
-   (ui/brilho.js) e os gradientes usam background-attachment: fixed, por isso
-   um só valor serve todos os botões ao mesmo tempo, sem medir nenhum.
+   Letra: Geist na interface e Geist Mono nos rótulos pequenos em maiúsculas.
+   A Instrument Sans variável abria buracos entre as letras no Windows abaixo
+   dos 16px. Uma só família em todo o lado, como na LiquidJournal.
+
+   Luz: o fio dos botões acende-se quando o rato se aproxima e o interior
+   ganha um reflexo que segue o rato. As coordenadas vêm de ui/brilho.js e os
+   gradientes usam background-attachment: fixed, por isso um só valor serve
+   todos os botões sem medir nenhum.
    ========================================================================== */
+@font-face { font-family: "Geist"; src: url("/fontes/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fontes/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("/fontes/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
-  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: var(--sans);
-  --display: "Instrument Sans", var(--sans);
+  --rotulo: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --luz-fio: rgba(255, 255, 255, .42);
   --luz-dentro: rgba(255, 255, 255, .07);
   --luz-topo: rgba(255, 255, 255, .07);
+  /* A seleção (separador ativo, vista ativa) é a cor do texto, invertida. */
+  --sel-fundo: #F4F4F5;
+  --sel-texto: #0B0B0C;
 }
-:root[data-tema="claro"] {
+[data-tema="claro"] {
   --luz-fio: color-mix(in srgb, var(--brand) 60%, transparent);
   --luz-dentro: color-mix(in srgb, var(--brand) 7%, transparent);
   --luz-topo: rgba(255, 255, 255, .9);
+  --sel-fundo: #0B0B0C;
+  --sel-texto: #FFFFFF;
 }
 
-body { letter-spacing: -.011em; font-feature-settings: "cv05", "calt"; }
-h1, h2, .kpi .val { font-family: var(--display); }
-/* Rótulos em maiúsculas: a Inter já é larga, menos espaço entre letras. */
-.flabel, .k, th { letter-spacing: .07em; }
+body { letter-spacing: -.01em; }
+.ab-num { letter-spacing: -.045em; font-weight: 600; }
+
+/* Rótulos pequenos em maiúsculas: monoespaçada, como numa ficha técnica. */
+th, .eyebrow, .cal-h, .a-data .mes, .nt-dia h4 {
+  font-family: var(--rotulo); font-weight: 500; letter-spacing: .06em; font-size: 10.5px;
+}
+
+/* Sem nuvem azul desfocada atrás do resultado: o número chega. */
+.abertura:not(.ab-inicio)::before { display: none; }
+
+/* Os (i) ao lado dos rótulos ficam discretos até se lhes tocar. */
+.info { opacity: .5; transition: opacity var(--t-fast); }
+.info:hover, .info:focus-visible { opacity: 1; }
+
+/* Aviso da demonstração: uma nota, não um alarme azul. */
+.faixa.on:not(.risco), [data-tema="claro"] .faixa.on:not(.risco) { background: var(--panel); border-color: var(--line); }
+
+/* --- Seleção: separador do topo e vistas, a branco como na LiquidJournal --- */
+/* O moldura.css vem depois: o #shell dá a estas três o peso que falta. */
+#shell.tres .nav-marca { background: var(--sel-fundo); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+#shell.tres .nav-marca::before { display: none; }
+#shell.tres .nav.on, #shell.tres .nav.on svg { color: var(--sel-texto); }
+.seg .desliza { background: var(--sel-fundo); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.seg button.on { background: var(--sel-fundo); color: var(--sel-texto); }
+.seg.a-deslizar button.on { background: none; }
 
 /* --- Botões ------------------------------------------------------------- */
-:root .btn, :root .chip {
-  --px-luz: radial-gradient(130px circle at var(--px, -999px) var(--py, -999px), var(--luz-fio), var(--edge) 100%);
+.btn, .chip,
+[data-tema="claro"] .btn, [data-tema="claro"] .chip {
   border-color: transparent;
   background:
     radial-gradient(90px circle at var(--px, -999px) var(--py, -999px), var(--luz-dentro-on, transparent), transparent 100%) padding-box,
     linear-gradient(180deg, color-mix(in srgb, var(--ink) 4%, var(--panel-2)), var(--panel-2)) padding-box,
-    var(--px-luz) border-box;
+    radial-gradient(130px circle at var(--px, -999px) var(--py, -999px), var(--luz-fio), var(--edge) 100%) border-box;
   background-attachment: fixed, scroll, fixed;
   box-shadow: inset 0 1px 0 var(--luz-topo), 0 1px 2px rgba(0, 0, 0, .18);
 }
-:root .btn:hover, :root .chip:hover { --luz-dentro-on: var(--luz-dentro); border-color: transparent; color: var(--ink); }
-:root .btn.danger:hover { color: var(--loss); }
-:root .chip.on, :root .chip.on:hover { color: var(--brand-lt); }
-:root .btn.pri {
+.btn:hover, .chip:hover,
+[data-tema="claro"] .btn:hover, [data-tema="claro"] .chip:hover {
+  --luz-dentro-on: var(--luz-dentro); border-color: transparent; color: var(--ink);
+}
+.btn.danger:hover { color: var(--loss); }
+.chip.on, .chip.on:hover { color: var(--brand-lt); }
+
+.btn.pri, [data-tema="claro"] .btn.pri {
+  color: #fff;
   background:
     radial-gradient(110px circle at var(--px, -999px) var(--py, -999px), var(--luz-pri, transparent), transparent 100%) padding-box,
     var(--brand-grad-btn) padding-box,
@@ -55,14 +92,12 @@ h1, h2, .kpi .val { font-family: var(--display); }
   background-attachment: fixed, scroll, fixed;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 18px -6px color-mix(in srgb, var(--brand) 60%, transparent);
 }
-:root .btn.pri:hover { --luz-pri: rgba(255, 255, 255, .2); filter: none; color: #fff; }
-:root .btn.ghost { background: none; box-shadow: none; }
-:root .btn.ghost:hover { background: var(--panel-2); }
-:root .chip.on { background: var(--brand-soft); border-color: var(--brand-line); }
-:root .btn:disabled { box-shadow: none; }
-/* Sítios com botão de cor própria ficam como estavam. */
-:root .ms-afil .btn.ghost { background: rgba(255, 255, 255, .1); }
+.btn.pri:hover, [data-tema="claro"] .btn.pri:hover { --luz-pri: rgba(255, 255, 255, .2); filter: none; color: #fff; }
+
+.btn.ghost, [data-tema="claro"] .btn.ghost { background: none; box-shadow: none; }
+.btn.ghost:hover, [data-tema="claro"] .btn.ghost:hover { background: var(--panel-2); }
+.btn:disabled { box-shadow: none; }
 
 @media (hover: none) {
-  :root .btn, :root .chip, :root .btn.pri { background-attachment: scroll; }
+  .btn, .chip, .btn.pri { background-attachment: scroll; }
 }

@@ -11,11 +11,11 @@
   const CHAVE = 'aparencia';
   const OPCOES = {
     fundo: [['liso', 'Liso'], ['pontos', 'Pontos'], ['grelha', 'Grelha'], ['luz', 'Luz']],
-    letra: [['inter', 'Inter'], ['instrument', 'Instrument Sans'], ['sistema', 'Do aparelho'], ['mono', 'Monoespaçada']],
+    letra: [['geist', 'Geist'], ['inter', 'Inter'], ['instrument', 'Instrument Sans'], ['sistema', 'Do aparelho'], ['mono', 'Monoespaçada']],
     tamanho: [['pequeno', 'Pequeno'], ['normal', 'Normal'], ['grande', 'Grande']],
     moeda: [['USD', 'Dólar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'Libra (£)'], ['AOA', 'Kwanza (Kz)'], ['BRL', 'Real (R$)']]
   };
-  const PADRAO = { fundo: 'liso', letra: 'inter', tamanho: 'normal', moeda: 'USD' };
+  const PADRAO = { fundo: 'liso', letra: 'geist', tamanho: 'normal', moeda: 'USD' };
   const valido = (campo, v) => (OPCOES[campo] || []).some(([x]) => x === v);
 
   const aparencia = {
