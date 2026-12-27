@@ -58,6 +58,9 @@ function hashesScripts(doc) {
   return [...new Set(out)].join(' ');
 }
 
+/* A janela do calendário económico no painel (src/js/core/noticias.js). */
+const TRADINGVIEW = 'https://www.tradingview-widget.com';
+
 function csp(doc, extra = {}) {
   return [
     "default-src 'self'",
@@ -66,6 +69,7 @@ function csp(doc, extra = {}) {
     "font-src 'self' data: https://fonts.gstatic.com",
     'img-src \'self\' data: blob: https:',
     `connect-src 'self' ${SUPABASE}${extra.connect ? ' ' + extra.connect : ''}`,
+    ...(extra.frame ? [`frame-src ${extra.frame}`] : []),
     "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'",
     "form-action 'self'", "frame-ancestors 'none'", 'upgrade-insecure-requests'
   ].join('; ');
@@ -86,8 +90,8 @@ function cabecalhos(app) {
       'Cross-Origin-Opener-Policy: same-origin',
       'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'
     ]),
-    bloco('/', [`Content-Security-Policy: ${csp(app)}`]),
-    bloco('/index.html', [`Content-Security-Policy: ${csp(app)}`]),
+    bloco('/', [`Content-Security-Policy: ${csp(app, { frame: TRADINGVIEW })}`]),
+    bloco('/index.html', [`Content-Security-Policy: ${csp(app, { frame: TRADINGVIEW })}`]),
     bloco('/conhecer/', [`Content-Security-Policy: ${csp(landing)}`]),
     bloco('/conhecer/index.html', [`Content-Security-Policy: ${csp(landing)}`]),
     bloco('/privacidade/', [`Content-Security-Policy: ${legal}`]),

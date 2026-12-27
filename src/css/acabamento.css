@@ -42,7 +42,7 @@ body { letter-spacing: -.01em; }
 .ab-num { letter-spacing: -.045em; font-weight: 600; }
 
 /* Rótulos pequenos em maiúsculas: monoespaçada, como numa ficha técnica. */
-th, .eyebrow, .cal-h, .a-data .mes, .nt-dia h4 {
+th, .eyebrow, .cal-h, .a-data .mes {
   font-family: var(--rotulo); font-weight: 500; letter-spacing: .06em; font-size: 10.5px;
 }
 

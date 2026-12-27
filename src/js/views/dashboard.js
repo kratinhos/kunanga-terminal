@@ -9,31 +9,27 @@
 
   /* Mês visível no calendário: 0 = atual, -1 = anterior. */
   let deslocMes = 0;
-  /* Notícias: só as de impacto forte, ou também as médias. */
-  let soFortes = false;
-
-  /** O calendário da semana, por dia, com o que já passou apagado. */
+  /** O cartão das notícias: o convite, ou o calendário do TradingView se a pessoa já o abriu. */
   function pintarNoticias(el) {
-    const corpo = el.querySelector('[data-nt-corpo]'), prox = el.querySelector('[data-nt-prox]');
+    const corpo = el.querySelector('[data-nt-corpo]');
     if (!corpo) return;
-    KA.noticias.carregar().then((x) => {
-      if (!corpo.isConnected) return;
-      if (!x) { corpo.innerHTML = '<p class="small">O calendário não está disponível agora. Tenta mais tarde.</p>'; return; }
-      const s = KA.noticias.porDia(x.semana, new Date(), soFortes ? 'High' : null);
-      if (prox) prox.innerHTML = s.proximo ? `Próxima forte: <b>${u.esc(s.proximo.moeda)} ${u.esc(s.proximo.titulo)}</b>, ${u.dataCurta(s.dias.find((d) => d.eventos.includes(s.proximo)).data)} às ${s.proximo.hora}` : '';
-      if (!s.total) { corpo.innerHTML = '<p class="small">Sem notícias destas para o resto da semana.</p>'; return; }
-      const hoje = u.hoje();
-      corpo.innerHTML = `<div class="nt-dias">${s.dias.map((d) => `<div class="nt-dia${d.data === hoje ? ' hoje' : ''}${d.data < hoje ? ' foi' : ''}">
-          <h4>${d.data === hoje ? 'Hoje' : u.esc(u.dataLonga(d.data).replace(/ de \d{4}$/, ''))}</h4>
-          <ul>${d.eventos.map((e) => `<li class="${e.passou ? 'passou' : ''}${e.proximo ? ' proximo' : ''}">
-            <span class="nt-hora num">${e.hora}</span>
-            <i class="nt-imp ${e.impacto === 'High' ? 'forte' : 'media'}" title="Impacto ${e.impacto === 'High' ? 'forte' : 'médio'}"></i>
-            <span class="nt-moeda">${u.esc(e.moeda)}</span>
-            <span class="nt-tit">${u.esc(e.titulo)}</span>
-            <span class="nt-num small">${e.previsao ? `prev. ${u.esc(e.previsao)}` : ''}${e.previsao && e.anterior ? ' · ' : ''}${e.anterior ? `ant. ${u.esc(e.anterior)}` : ''}</span>
-          </li>`).join('')}</ul></div>`).join('')}</div>
-        <p class="small mt-3">Horas deste aparelho. Fonte: calendário da Forex Factory.</p>`;
-    });
+    if (!KA.noticias.ligado()) {
+      corpo.innerHTML = `<div class="nt-convite">
+        <p>As notícias económicas que mais mexem com o mercado, com o dia e a hora. O calendário é do TradingView, que ao abrir
+          fica a saber o teu endereço IP e pode guardar um cookie. <a href="/privacidade/#cookies">Política de Privacidade</a></p>
+        <button class="btn sm" data-acao="nt:abrir">Mostrar o calendário</button></div>`;
+      return;
+    }
+    if (navigator.onLine === false) {
+      corpo.innerHTML = '<p class="small">Estás sem internet. O calendário aparece quando voltares a ter ligação e abrires o painel.</p>';
+      return;
+    }
+    const src = KA.noticias.endereco({ claro: KA.tema.atual === 'claro' });
+    corpo.innerHTML = `<div class="nt-janela">
+        <iframe src="${u.esc(src)}" title="Calendário económico do TradingView" loading="lazy"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+      <p class="small nt-pe"><a href="https://www.tradingview.com/economic-calendar/" target="_blank" rel="noopener nofollow">Calendário económico</a> do TradingView
+        <button class="btn sm ghost" data-acao="nt:fechar">Deixar de mostrar</button></p>`;
   }
 
   /** Mensagem escrita a partir da atividade real, não do calendário. */
@@ -279,12 +275,8 @@
       <p class="ab-msg">${u.esc(mensagem(m))}</p>
 
       <section class="panel mt-4 noticias" id="noticias">
-        <div class="phead"><h3>Notícias da semana</h3>
-          <span class="nt-prox small" data-nt-prox></span>
-          <div class="seg push" role="group" aria-label="Que notícias mostrar">
-            <button class="${soFortes ? '' : 'on'}" data-acao="nt:todas">Fortes e médias</button>
-            <button class="${soFortes ? 'on' : ''}" data-acao="nt:fortes">Só fortes</button></div></div>
-        <div class="pbody" data-nt-corpo><p class="small">A carregar o calendário…</p></div>
+        <div class="phead"><h3>Calendário económico</h3></div>
+        <div class="pbody" data-nt-corpo></div>
       </section>
 
       ${notifs.length ? `<section class="panel mt-4">
@@ -440,13 +432,10 @@
 
     acao(nome) {
       if (nome === 'cartao') return KA.cartao.abrir(st.resultado().lista);
-      if (nome === 'nt:todas' || nome === 'nt:fortes') {
-        soFortes = nome === 'nt:fortes';
+      if (nome === 'nt:abrir' || nome === 'nt:fechar') {
+        KA.noticias[nome === 'nt:abrir' ? 'ligar' : 'desligar']();
         const el = u.$('#noticias');
-        if (el) {
-          u.$$('.seg button', el).forEach((b) => b.classList.toggle('on', b.dataset.acao === nome));
-          pintarNoticias(el);
-        }
+        if (el) { pintarNoticias(el); el.querySelector(nome === 'nt:abrir' ? '[data-acao="nt:fechar"]' : '[data-acao="nt:abrir"]').focus({ preventScroll: true }); }
         return;
       }
       if (nome.indexOf('mes:') === 0) {

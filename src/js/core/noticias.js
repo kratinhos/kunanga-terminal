@@ -1,61 +1,46 @@
 /* ==========================================================================
-   NOTÍCIAS: o calendário económico da semana, para o painel.
+   NOTÍCIAS: o calendário económico do TradingView, no painel.
 
-   Vem da Edge Function `noticias` (supabase/functions/noticias), que lê o
-   feed semanal da Forex Factory. Fica guardado neste navegador 30 minutos,
-   para o painel não pedir de novo a cada desenho. Sem rede, mostra a última
-   cópia que tiver.
+   É a janela que o TradingView oferece para pôr noutros sites, com a marca
+   deles à vista (é a condição de uso). Corre num iframe: nenhum script deles
+   entra no terminal, e a CSP só autoriza esse endereço em frame-src.
+
+   Ao abrir, o TradingView recebe o endereço IP da pessoa e pode guardar um
+   cookie seu (num teste a 27 de dezembro de 2026 guardou o `sp`). Por isso o
+   calendário só carrega depois de a pessoa o pedir, e a escolha fica
+   guardada neste navegador até o desligar.
    ========================================================================== */
 (function (KA) {
   'use strict';
 
-  const CHAVE = 'noticias:semana', VALIDADE = 30 * 60 * 1000;
-  let pedido = null;
+  const CHAVE = 'noticias:tradingview';
+  const JANELA = 'https://www.tradingview-widget.com/embed-widget/events/';
+  /* As economias das moedas que os alunos negoceiam. */
+  const PAISES = 'us,eu,de,fr,gb,jp,ch,ca,au,nz,cn';
 
-  function lerCopia() {
-    try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; }
+  let nestaVisita = false;   // navegação privada: a escolha vale só para esta visita
+
+  function ligado() {
+    try { return nestaVisita || localStorage.getItem(CHAVE) === '1'; } catch (e) { return nestaVisita; }
+  }
+  function ligar() {
+    nestaVisita = true;
+    try { localStorage.setItem(CHAVE, '1'); } catch (e) { /* fica nesta visita */ }
+  }
+  function desligar() {
+    nestaVisita = false;
+    try { localStorage.removeItem(CHAVE); } catch (e) { /* nada guardado */ }
   }
 
-  /** A semana de eventos ({ semana, em }), ou null se não houver nem rede nem cópia. */
-  function carregar() {
-    const copia = lerCopia();
-    if (copia && Date.now() - copia.guardado < VALIDADE) return Promise.resolve(copia);
-    if (pedido) return pedido;
-    pedido = fetch(`${KA.sessao.NUVEM.url}/functions/v1/noticias`, { headers: { apikey: KA.sessao.NUVEM.chave } })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-      .then((j) => {
-        const x = { semana: Array.isArray(j.semana) ? j.semana : [], em: j.em, guardado: Date.now() };
-        try { localStorage.setItem(CHAVE, JSON.stringify(x)); } catch (e) { /* sem espaço: segue sem cópia */ }
-        return x;
-      })
-      .catch(() => copia)
-      .finally(() => { pedido = null; });
-    return pedido;
+  /** O endereço da janela. Abre só com as notícias fortes ('1'); o filtro do próprio
+      TradingView só sabe mostrar as fortes ou todas, e está dentro da janela. */
+  function endereco({ claro = false } = {}) {
+    const opcoes = {
+      colorTheme: claro ? 'light' : 'dark', isTransparent: true, width: '100%', height: '100%',
+      importanceFilter: '1', countryFilter: PAISES
+    };
+    return `${JANELA}?locale=br#${encodeURIComponent(JSON.stringify(opcoes))}`;
   }
 
-  /**
-   * Os eventos por dia, na hora deste navegador. `so` filtra por impacto
-   * ('High' só os fortes). Marca os que já passaram e o próximo forte.
-   */
-  function porDia(semana, agora, so) {
-    agora = agora || new Date();
-    const lista = (semana || [])
-      .filter((e) => !so || e.impacto === so)
-      .map((e) => Object.assign({}, e, { quando: new Date(e.data) }))
-      .filter((e) => !isNaN(e.quando))
-      .sort((a, b) => a.quando - b.quando);
-    const proximo = lista.find((e) => e.impacto === 'High' && e.quando >= agora);
-    const dias = new Map();
-    lista.forEach((e) => {
-      const d = e.quando, iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      if (!dias.has(iso)) dias.set(iso, []);
-      e.passou = e.quando < agora;
-      e.proximo = e === proximo;
-      e.hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      dias.get(iso).push(e);
-    });
-    return { dias: [...dias].map(([data, eventos]) => ({ data, eventos })), proximo: proximo || null, total: lista.length };
-  }
-
-  KA.noticias = { carregar, porDia };
+  KA.noticias = { ligado, ligar, desligar, endereco };
 })(window.KA = window.KA || {});
