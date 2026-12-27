@@ -147,6 +147,8 @@ supabase functions deploy conta --no-verify-jwt
 
 ## Material de estudo inicial
 
+As 12 orientações da Biblioteca (futuros, risco, psicologia, backtesting, checklists, glossário e regras) têm o texto em `src/js/core/orientacoes.js`. A chave é o título do material em `src/js/core/seed.js`.
+
 Os ebooks do pacote inicial aparecem no topo do Dashboard do aluno, desde a
 primeira entrada e até ele os marcar como lidos ou esconder, e ficam sempre na
 Biblioteca. Os volumes estão em `src/js/core/material.js`. Um volume com

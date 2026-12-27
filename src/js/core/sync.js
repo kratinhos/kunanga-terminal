@@ -108,6 +108,7 @@
         if (recebido[campo] !== undefined) existente[campo] = recebido[campo];
       });
       if (recebido.contasTrading) existente.contasTrading = recebido.contasTrading;
+      existente.materiais = this.fundirMateriais(existente.materiais, recebido.materiais);
       if (existente.perfil && !nomeReal(existente.perfil.nome) && nomeReal(nomeAntes)) existente.perfil.nome = nomeAntes;
       if (recebido.progresso) {
         existente.progresso = this.fundirProgresso(existente.progresso, recebido.progresso);
@@ -177,7 +178,9 @@
       }
 
       const p = dados.para || {};
+      const lidos = eu.materiais;
       DO_MENTOR.forEach((campo) => { if (p[campo] !== undefined) eu[campo] = p[campo]; });
+      eu.materiais = this.fundirMateriais(eu.materiais, lidos);
       if (nomeReal(p.nome) && eu.perfil && !nomeReal(eu.perfil.nome)) eu.perfil.nome = p.nome;
 
       // O progresso é do mentor quando ele valida temas: entra por fusão,
@@ -267,6 +270,7 @@
          fazia reaparecer, a cada sincronização, a conta que se acabou de apagar. */
       if (virgem && !(eu.contasTrading || []).length && recebido.contasTrading) eu.contasTrading = recebido.contasTrading;
       if (recebido.progresso) eu.progresso = this.fundirProgresso(eu.progresso, recebido.progresso);
+      eu.materiais = (eu.materiais || []).length ? this.fundirMateriais(eu.materiais, recebido.materiais) : recebido.materiais || [];
       return true;
     },
 
@@ -301,6 +305,22 @@
         if (!a || (pesos[b.estado] || 0) > (pesos[a.estado] || 0)) r[tid] = b;
       });
       return r;
+    },
+
+    /**
+     * A lista de materiais é do mentor; o estado de leitura é do aluno. Fica a
+     * lista `base` com o estado marcado há menos tempo. Sem data nos dois lados
+     * (pastas antigas), fica o mais avançado. Sem isto, a cópia do mentor
+     * punha tudo outra vez em "Pendente" a cada sincronização.
+     */
+    fundirMateriais(base, outra) {
+      const peso = (m) => ['Pendente', 'Em progresso', 'Lido'].indexOf(m.estado);
+      return (base || []).map((m) => {
+        const o = (outra || []).find((x) => x.titulo === m.titulo);
+        if (!o) return m;
+        const a = m.estadoEm || '', b = o.estadoEm || '';
+        return b > a || (b === a && peso(o) > peso(m)) ? Object.assign({}, m, { estado: o.estado, estadoEm: o.estadoEm }) : m;
+      });
     },
 
     /* ================= Utilitário ================= */

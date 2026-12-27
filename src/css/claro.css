@@ -72,6 +72,8 @@
 /* Só as neutras: as de cor (ganho, perda, aviso, marca) mantêm a sua — é
    a cor que diz o que significam. */
 [data-tema="claro"] .tag:not(.g):not(.r):not(.b):not(.w) { background: var(--panel-2); color: var(--mute); }
+/* Sobre um cartão da mesma cor, a etiqueta neutra não se via. */
+[data-tema="claro"] .doc .tag:not(.g):not(.r):not(.b):not(.w) { background: var(--panel-3); }
 [data-tema="claro"] .tag.w { background: var(--warn-soft); }
 [data-tema="claro"] .bar { background: var(--panel-3); }
 [data-tema="claro"] .nav:hover,

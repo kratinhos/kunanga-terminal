@@ -73,6 +73,7 @@
 .doc .t { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
 .doc .meta { display: block; font-size: var(--fs-sm); color: var(--faint); margin-top: 5px; }
 .doc .st { display: block; margin-top: 10px; }
+.doc .tag:not(.g):not(.r):not(.b):not(.w) { background: var(--panel-3); }
 
 /* --- Material de estudo inicial (ui/material-ui.js) ----------------------- */
 .ml-intro { font-size: 15px; line-height: 1.6; max-width: 62ch; margin-bottom: var(--sp-4); text-wrap: pretty; }
@@ -92,6 +93,41 @@
 .ml-envio li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ml-envio li > span { flex: 1 1 180px; } .ml-envio b, .ml-envio .small { display: block; }
 @media (max-width: 700px) { .ml-estante { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* --- Orientações: o texto dos materiais da Biblioteca --------------------- */
+/* O texto ocupa o que sobra entre o título e os botões, tenham a altura que tiverem. */
+.sheet.orientacao { display: flex; flex-direction: column; max-height: calc(100dvh - 80px); }
+.sheet.orientacao .sbody { flex: 1 1 auto; min-height: 0; max-height: none; overscroll-behavior: contain; }
+.sheet.orientacao :is(.shead, .sfoot) { flex: none; }
+.sheet.orientacao .sfoot { flex-wrap: wrap; }
+.or-texto { max-width: 66ch; margin: 0 auto; font-size: 15.5px; line-height: 1.68; color: var(--ink); }
+.or-texto > * + * { margin-top: 15px; }
+.or-texto p { text-wrap: pretty; }
+.or-texto h4 { margin-top: 30px; font-size: 17px; font-weight: 650; letter-spacing: -.01em; line-height: 1.3; }
+.or-texto h4 + * { margin-top: 9px; }
+.or-texto a { color: var(--brand-lt); text-decoration: underline; text-underline-offset: 3px; }
+.or-texto :is(ol, ul) { padding-left: 1.4em; } .or-texto ol { list-style: decimal; } .or-texto ul { list-style: disc; }
+.or-texto li { padding-left: 4px; } .or-texto li + li { margin-top: 8px; } .or-texto li::marker { color: var(--brand-lt); font-weight: 600; }
+.or-tabela { overflow-x: auto; }
+.or-tabela table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.or-tabela :is(th, td) { padding: 9px 14px 9px 0; text-align: left; vertical-align: top; white-space: normal; background: none; border-bottom: 1px solid var(--line); }
+.or-tabela th { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); font-weight: 500; color: var(--mute); border-bottom-color: var(--edge); }
+.or-tabela td:first-child { font-weight: 600; }
+.or-nota { padding: 14px 16px; border-radius: var(--r-sm); background: var(--brand-soft); }
+.or-nota p { margin-top: 4px; font-size: 14.5px; line-height: 1.6; }
+.or-marcar { display: grid; border-top: 1px solid var(--line); }
+.or-marcar label { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14.5px; line-height: 1.5; }
+.or-marcar input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--brand); }
+.or-marcar b { display: block; font-weight: 600; } .or-marcar label:has(:checked) b { color: var(--mute); }
+.or-termos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+.or-termos dt { font-weight: 600; font-size: 14.5px; } .or-termos dd { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--mute); }
+.or-termos > div { break-inside: avoid; }
+@media (max-width: 640px) {
+  .or-termos { grid-template-columns: 1fr; }
+  .sheet.orientacao .sbody { padding: var(--sp-4); }
+  .or-tabela table { font-size: 13.5px; } .or-tabela :is(th, td) { padding-right: 10px; }
+  .sheet.orientacao .sfoot .btn { flex: 1 1 auto; justify-content: center; }
+}
 
 /* --- Perfil -------------------------------------------------------------- */
 .profhead { display: flex; gap: var(--sp-5); align-items: center; flex-wrap: wrap; }

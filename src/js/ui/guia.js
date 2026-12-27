@@ -101,8 +101,11 @@
     },
     biblioteca: {
       titulo: 'Biblioteca: material de estudo',
-      serve: 'Os ebooks do material de estudo inicial e os outros materiais do teu mentor.',
-      fazes: ['Abre o volume 1 e marca-o como lido quando acabares.']
+      serve: 'Os ebooks do material de estudo inicial e as orientações da academia, para leres em poucos minutos.',
+      fazes: [
+        'Abre o volume 1 e marca-o como lido quando acabares.',
+        'Lê a «Rotina antes da abertura» e usa-a já na próxima sessão.'
+      ]
     },
     perfil: {
       titulo: 'Perfil: os teus dados e metas',
