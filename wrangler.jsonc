@@ -3,6 +3,8 @@
 {
   "name": "kunanga-terminal",
   "compatibility_date": "2026-12-01",
+  // Sem isto, um worker não consegue ler outro worker da mesma conta (erro 1042).
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
   "preview_urls": false,
   "main": "./servidor/worker.mjs",
