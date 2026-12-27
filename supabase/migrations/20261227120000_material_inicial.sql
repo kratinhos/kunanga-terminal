@@ -1,6 +1,6 @@
 -- Material de estudo inicial: os ebooks do pacote inicial, em PDF.
 --
--- Balde privado, em <academia>/inicial-<volume>.pdf. O mentor envia e troca os
+-- Balde privado, em <academia>/<livro>.pdf (inicial-1, merda-1…). O mentor envia e troca os
 -- ficheiros na página Academia. Abrem-nos os alunos com acesso; as contas de
 -- trader, que vêm do registo público, ficam de fora.
 

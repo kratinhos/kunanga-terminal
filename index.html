@@ -9736,14 +9736,23 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     { id: 'inicial-4', titulo: 'Psicologia e execução', sobre: 'O ego, o plano e a rotina', paginas: 54 }
   ];
 
+  /* Os dois livros do Kreiros. Ficam na Biblioteca, fora da ordem do pacote
+     inicial. Com `desde`, o livro só abre a partir desse dia. */
+  const OBRA = 'A merda que todo trader deve saber';
+  const KREIROS = [
+    { id: 'merda-1', titulo: 'Versão 1', nome: `${OBRA}, versão 1`, sobre: 'O ego, a comparação e a disciplina', paginas: 46 },
+    { id: 'merda-2', titulo: 'Versão 2', nome: `${OBRA}, versão 2`, sobre: 'Números, pressão, planos e folhas para preencher', paginas: 53, desde: '2026-12-30' }
+  ];
+  const TODOS = LIVROS.concat(KREIROS);
+
   const base = () => `${KA.sessao.NUVEM.url}/storage/v1`;
   const caminho = (id) => `${BALDE}/${KA.nuvem.academiaId()}/${id}.pdf`;
   const registo = (a, id) => ((a && a.leituras) || []).find((x) => x.id === id) || null;
 
   const material = {
-    LIVROS,
-    pronto: (l) => l.paginas > 0,
-    livro: (id) => LIVROS.find((l) => l.id === id) || null,
+    LIVROS, KREIROS, TODOS, OBRA,
+    pronto: (l) => l.paginas > 0 && !(l.desde > u.hoje()),
+    livro: (id) => TODOS.find((l) => l.id === id) || null,
 
     /** O material é dos alunos; um trader do registo público não o vê. */
     para: (a) => !!a && !st.eTrader(a),
@@ -9754,8 +9763,8 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
       return !r ? '' : r.lido ? 'Lido' : r.aberto ? 'Aberto' : '';
     },
 
-    progresso(a) {
-      const prontos = LIVROS.filter(this.pronto);
+    progresso(a, livros = LIVROS) {
+      const prontos = livros.filter(this.pronto);
       return { lidos: prontos.filter((l) => this.estado(a, l.id) === 'Lido').length, total: prontos.length };
     },
 
@@ -21454,18 +21463,18 @@ var qrcode = function() {
 
   function cartao(a, l, i) {
     const pronto = mt.pronto(l), e = mt.estado(a, l.id), n = i + 1;
-    const capa = pronto ? `<img src="/material/capa-${n}.webp" alt="" width="360" height="511" loading="lazy">` : `<span class="ml-vazia" aria-hidden="true">${n}</span>`;
+    const capa = l.paginas ? `<img src="/material/capa-${l.id.replace('inicial-', '')}.webp" alt="" width="360" height="511" loading="lazy">` : `<span class="ml-vazia" aria-hidden="true">${n}</span>`;
     const meio = `<span class="ml-capa">${capa}</span>
-      <span class="ml-n">Volume ${n}${pronto ? ` · ${l.paginas} páginas` : ''}</span>
+      <span class="ml-n">${[l.nome ? '' : `Volume ${n}`, l.paginas ? `${l.paginas} páginas` : ''].filter(Boolean).join(' · ')}</span>
       <b>${u.esc(l.titulo)}</b><span class="ml-sobre">${u.esc(l.sobre)}</span>`;
-    if (!pronto) return `<article class="ml-livro ml-espera">${meio}<span class="tag">Em preparação</span></article>`;
+    if (!pronto) return `<article class="ml-livro ml-espera">${meio}<span class="tag">${l.desde ? `Abre a ${u.dataCurta(l.desde)}` : 'Em preparação'}</span></article>`;
     const pode = mt.podeMarcar();
-    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir o volume ${n}, ${u.esc(l.titulo)} (PDF)">${meio}</button>
+    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir ${u.esc(l.nome || `o volume ${n}, ${l.titulo}`)} (PDF)">${meio}</button>
       ${pode ? `<button type="button" class="btn sm ${e === 'Lido' ? 'ghost' : ''}" data-livro-lido="${l.id}" aria-pressed="${e === 'Lido'}">${e === 'Lido' ? u.icon('check', 13) + 'Lido' : 'Marcar como lido'}</button>`
         : `<span class="tag ${e === 'Lido' ? 'g' : ''}">${e || 'Por abrir'}</span>`}</article>`;
   }
 
-  const estante = (a) => `<div class="ml-estante">${mt.LIVROS.map((l, i) => cartao(a, l, i)).join('')}</div>`;
+  const estante = (a, livros = mt.LIVROS) => `<div class="ml-estante">${livros.map((l, i) => cartao(a, l, i)).join('')}</div>`;
 
   KA.materialUi = {
     /** No topo do Dashboard, a partir da primeira entrada. */
@@ -21486,8 +21495,11 @@ var qrcode = function() {
     biblioteca() {
       const a = st.db;
       if (!mt.para(a)) return '';
-      const p = mt.progresso(a);
-      return ui.panel({ titulo: 'Material de estudo inicial', meta: `${p.lidos} de ${p.total} lidos`, corpo: estante(a) });
+      const seccao = (titulo, livros) => {
+        const p = mt.progresso(a, livros);
+        return ui.panel({ titulo, meta: `${p.lidos} de ${p.total} ${p.total === 1 ? 'lido' : 'lidos'}`, corpo: estante(a, livros) });
+      };
+      return `<div class="mb-3">${seccao('Material de estudo inicial', mt.LIVROS)}</div>` + seccao(mt.OBRA, mt.KREIROS);
     }
   };
 
@@ -21498,7 +21510,7 @@ var qrcode = function() {
       const id = lido.dataset.livroLido, era = mt.estado(st.alunoAtivo(), id) === 'Lido';
       mt.marcar(id, { aberto: u.hoje(), lido: era ? null : u.hoje() });
       KA.app.render(true);
-      if (!era) u.toast(mt.seguinte(st.alunoAtivo()) ? 'Volume marcado como lido.' : 'Leste os volumes todos. Continuam na Biblioteca.');
+      if (!era) u.toast(mt.KREIROS.some((l) => l.id === id) ? 'Livro marcado como lido.' : mt.seguinte(st.alunoAtivo()) ? 'Volume marcado como lido.' : 'Leste os volumes todos. Continuam na Biblioteca.');
       return;
     }
     if (e.target.closest('[data-material-fechar]')) {
@@ -22541,7 +22553,7 @@ var qrcode = function() {
     },
     biblioteca: {
       titulo: 'Biblioteca: material de estudo',
-      serve: 'Os ebooks do material de estudo inicial e as orientações da academia, para leres em poucos minutos.',
+      serve: 'Os ebooks do material de estudo inicial, os dois livros do Kreiros e as orientações da academia, para leres em poucos minutos.',
       fazes: [
         'Abre o volume 1 e marca-o como lido quando acabares.',
         'Lê a «Rotina antes da abertura» e usa-a já na próxima sessão.'
@@ -29672,9 +29684,9 @@ var qrcode = function() {
       if (!bloco) return;
       let ha;
       try { ha = await mt.enviados(); } catch (e) { bloco.innerHTML = `<p class="small">${u.esc(e.message)}</p>`; return; }
-      bloco.innerHTML = `<ul class="ml-envio">${mt.LIVROS.map((l, i) => `<li><span><b>Volume ${i + 1}. ${u.esc(l.titulo)}</b>
-          <span class="small">${!mt.pronto(l) ? 'Em preparação' : ha[l.id] ? 'Enviado a ' + u.dataCurta(ha[l.id]) : 'Por enviar'}</span></span>
-          ${mt.pronto(l) ? `${ha[l.id] ? `<button type="button" class="btn sm ghost" data-livro="${l.id}">Abrir</button>` : ''}
+      bloco.innerHTML = `<ul class="ml-envio">${mt.TODOS.map((l, i) => `<li><span><b>${u.esc(l.nome || `Volume ${i + 1}. ${l.titulo}`)}</b>
+          <span class="small">${!l.paginas ? 'Em preparação' : (ha[l.id] ? 'Enviado a ' + u.dataCurta(ha[l.id]) : 'Por enviar') + (mt.pronto(l) ? '' : `. Abre aos alunos a ${u.dataCurta(l.desde)}`)}</span></span>
+          ${l.paginas ? `${ha[l.id] && mt.pronto(l) ? `<button type="button" class="btn sm ghost" data-livro="${l.id}">Abrir</button>` : ''}
           <label class="btn sm" for="mat-${l.id}">${ha[l.id] ? 'Trocar PDF' : 'Enviar PDF'}</label>
           <input id="mat-${l.id}" data-mat="${l.id}" type="file" accept="application/pdf" class="sr-only">` : ''}</li>`).join('')}</ul>
         <p class="small mt-3">Só os alunos e tu os abrem. As contas de trader não os veem.</p>

@@ -161,6 +161,11 @@ e troca-os em Academia → "Material de estudo inicial". As regras do servidor
 mentor e aos alunos com acesso, e deixam de fora as contas de trader. As capas,
 em `material/`, são públicas.
 
+Os dois livros do Kreiros estão na lista `KREIROS` do mesmo ficheiro e têm
+secção própria na Biblioteca. O PDF chama-se `merda-1.pdf` e `merda-2.pdf` no
+balde. Um livro com `desde` só abre no terminal a partir desse dia; o mentor pode
+enviá-lo antes.
+
 Para juntar um volume: capa em `material/capa-<volume>.webp`, número de páginas
 em `material.js`, build, publicar e enviar o PDF na página Academia.
 

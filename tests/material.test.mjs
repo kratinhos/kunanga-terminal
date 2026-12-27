@@ -76,10 +76,24 @@ test('abrir um PDF: separador aberto antes da rede, e fechado se o servidor recu
 
 test('um volume em preparação não abre, e cada volume pronto tem capa', async () => {
   const { mt } = entrar();
-  for (const [i, l] of mt.LIVROS.entries()) {
+  for (const l of mt.TODOS) {
     if (!mt.pronto(l)) assert.equal(await mt.abrir(l.id), false);
-    else assert.ok(fs.existsSync(new URL(`../material/capa-${i + 1}.webp`, import.meta.url)), `falta a capa do volume ${i + 1}`);
+    if (l.paginas) assert.ok(fs.existsSync(new URL(`../material/capa-${l.id.replace('inicial-', '')}.webp`, import.meta.url)), `falta a capa de ${l.id}`);
   }
+});
+
+test('os livros do Kreiros ficam fora da ordem inicial, e a versão 2 espera pelo dia', () => {
+  const { KA, mt, eu } = entrar();
+  const v2 = mt.livro('merda-2');
+  KA.u.hoje = () => '2026-12-29';
+  assert.equal(mt.pronto(v2), false);
+  assert.equal(mt.progresso(eu, mt.KREIROS).total, 1);
+  KA.u.hoje = () => '2026-12-30';
+  assert.equal(mt.pronto(v2), true);
+  mt.KREIROS.forEach((l) => mt.marcar(l.id, { lido: '2026-12-30' }));
+  assert.equal(mt.progresso(eu, mt.KREIROS).lidos, 2);
+  assert.equal(mt.progresso(eu).lidos, 0);
+  assert.equal(mt.seguinte(eu).id, 'inicial-1');
 });
 
 test('nenhum PDF no repositório nem no site: o repositório é público', () => {

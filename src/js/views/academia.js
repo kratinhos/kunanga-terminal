@@ -198,9 +198,9 @@
       if (!bloco) return;
       let ha;
       try { ha = await mt.enviados(); } catch (e) { bloco.innerHTML = `<p class="small">${u.esc(e.message)}</p>`; return; }
-      bloco.innerHTML = `<ul class="ml-envio">${mt.LIVROS.map((l, i) => `<li><span><b>Volume ${i + 1}. ${u.esc(l.titulo)}</b>
-          <span class="small">${!mt.pronto(l) ? 'Em preparação' : ha[l.id] ? 'Enviado a ' + u.dataCurta(ha[l.id]) : 'Por enviar'}</span></span>
-          ${mt.pronto(l) ? `${ha[l.id] ? `<button type="button" class="btn sm ghost" data-livro="${l.id}">Abrir</button>` : ''}
+      bloco.innerHTML = `<ul class="ml-envio">${mt.TODOS.map((l, i) => `<li><span><b>${u.esc(l.nome || `Volume ${i + 1}. ${l.titulo}`)}</b>
+          <span class="small">${!l.paginas ? 'Em preparação' : (ha[l.id] ? 'Enviado a ' + u.dataCurta(ha[l.id]) : 'Por enviar') + (mt.pronto(l) ? '' : `. Abre aos alunos a ${u.dataCurta(l.desde)}`)}</span></span>
+          ${l.paginas ? `${ha[l.id] && mt.pronto(l) ? `<button type="button" class="btn sm ghost" data-livro="${l.id}">Abrir</button>` : ''}
           <label class="btn sm" for="mat-${l.id}">${ha[l.id] ? 'Trocar PDF' : 'Enviar PDF'}</label>
           <input id="mat-${l.id}" data-mat="${l.id}" type="file" accept="application/pdf" class="sr-only">` : ''}</li>`).join('')}</ul>
         <p class="small mt-3">Só os alunos e tu os abrem. As contas de trader não os veem.</p>

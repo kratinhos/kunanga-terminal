@@ -10,18 +10,18 @@
 
   function cartao(a, l, i) {
     const pronto = mt.pronto(l), e = mt.estado(a, l.id), n = i + 1;
-    const capa = pronto ? `<img src="/material/capa-${n}.webp" alt="" width="360" height="511" loading="lazy">` : `<span class="ml-vazia" aria-hidden="true">${n}</span>`;
+    const capa = l.paginas ? `<img src="/material/capa-${l.id.replace('inicial-', '')}.webp" alt="" width="360" height="511" loading="lazy">` : `<span class="ml-vazia" aria-hidden="true">${n}</span>`;
     const meio = `<span class="ml-capa">${capa}</span>
-      <span class="ml-n">Volume ${n}${pronto ? ` · ${l.paginas} páginas` : ''}</span>
+      <span class="ml-n">${[l.nome ? '' : `Volume ${n}`, l.paginas ? `${l.paginas} páginas` : ''].filter(Boolean).join(' · ')}</span>
       <b>${u.esc(l.titulo)}</b><span class="ml-sobre">${u.esc(l.sobre)}</span>`;
-    if (!pronto) return `<article class="ml-livro ml-espera">${meio}<span class="tag">Em preparação</span></article>`;
+    if (!pronto) return `<article class="ml-livro ml-espera">${meio}<span class="tag">${l.desde ? `Abre a ${u.dataCurta(l.desde)}` : 'Em preparação'}</span></article>`;
     const pode = mt.podeMarcar();
-    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir o volume ${n}, ${u.esc(l.titulo)} (PDF)">${meio}</button>
+    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir ${u.esc(l.nome || `o volume ${n}, ${l.titulo}`)} (PDF)">${meio}</button>
       ${pode ? `<button type="button" class="btn sm ${e === 'Lido' ? 'ghost' : ''}" data-livro-lido="${l.id}" aria-pressed="${e === 'Lido'}">${e === 'Lido' ? u.icon('check', 13) + 'Lido' : 'Marcar como lido'}</button>`
         : `<span class="tag ${e === 'Lido' ? 'g' : ''}">${e || 'Por abrir'}</span>`}</article>`;
   }
 
-  const estante = (a) => `<div class="ml-estante">${mt.LIVROS.map((l, i) => cartao(a, l, i)).join('')}</div>`;
+  const estante = (a, livros = mt.LIVROS) => `<div class="ml-estante">${livros.map((l, i) => cartao(a, l, i)).join('')}</div>`;
 
   KA.materialUi = {
     /** No topo do Dashboard, a partir da primeira entrada. */
@@ -42,8 +42,11 @@
     biblioteca() {
       const a = st.db;
       if (!mt.para(a)) return '';
-      const p = mt.progresso(a);
-      return ui.panel({ titulo: 'Material de estudo inicial', meta: `${p.lidos} de ${p.total} lidos`, corpo: estante(a) });
+      const seccao = (titulo, livros) => {
+        const p = mt.progresso(a, livros);
+        return ui.panel({ titulo, meta: `${p.lidos} de ${p.total} ${p.total === 1 ? 'lido' : 'lidos'}`, corpo: estante(a, livros) });
+      };
+      return `<div class="mb-3">${seccao('Material de estudo inicial', mt.LIVROS)}</div>` + seccao(mt.OBRA, mt.KREIROS);
     }
   };
 
@@ -54,7 +57,7 @@
       const id = lido.dataset.livroLido, era = mt.estado(st.alunoAtivo(), id) === 'Lido';
       mt.marcar(id, { aberto: u.hoje(), lido: era ? null : u.hoje() });
       KA.app.render(true);
-      if (!era) u.toast(mt.seguinte(st.alunoAtivo()) ? 'Volume marcado como lido.' : 'Leste os volumes todos. Continuam na Biblioteca.');
+      if (!era) u.toast(mt.KREIROS.some((l) => l.id === id) ? 'Livro marcado como lido.' : mt.seguinte(st.alunoAtivo()) ? 'Volume marcado como lido.' : 'Leste os volumes todos. Continuam na Biblioteca.');
       return;
     }
     if (e.target.closest('[data-material-fechar]')) {

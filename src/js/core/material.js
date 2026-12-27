@@ -22,14 +22,23 @@
     { id: 'inicial-4', titulo: 'Psicologia e execução', sobre: 'O ego, o plano e a rotina', paginas: 54 }
   ];
 
+  /* Os dois livros do Kreiros. Ficam na Biblioteca, fora da ordem do pacote
+     inicial. Com `desde`, o livro só abre a partir desse dia. */
+  const OBRA = 'A merda que todo trader deve saber';
+  const KREIROS = [
+    { id: 'merda-1', titulo: 'Versão 1', nome: `${OBRA}, versão 1`, sobre: 'O ego, a comparação e a disciplina', paginas: 46 },
+    { id: 'merda-2', titulo: 'Versão 2', nome: `${OBRA}, versão 2`, sobre: 'Números, pressão, planos e folhas para preencher', paginas: 53, desde: '2026-12-30' }
+  ];
+  const TODOS = LIVROS.concat(KREIROS);
+
   const base = () => `${KA.sessao.NUVEM.url}/storage/v1`;
   const caminho = (id) => `${BALDE}/${KA.nuvem.academiaId()}/${id}.pdf`;
   const registo = (a, id) => ((a && a.leituras) || []).find((x) => x.id === id) || null;
 
   const material = {
-    LIVROS,
-    pronto: (l) => l.paginas > 0,
-    livro: (id) => LIVROS.find((l) => l.id === id) || null,
+    LIVROS, KREIROS, TODOS, OBRA,
+    pronto: (l) => l.paginas > 0 && !(l.desde > u.hoje()),
+    livro: (id) => TODOS.find((l) => l.id === id) || null,
 
     /** O material é dos alunos; um trader do registo público não o vê. */
     para: (a) => !!a && !st.eTrader(a),
@@ -40,8 +49,8 @@
       return !r ? '' : r.lido ? 'Lido' : r.aberto ? 'Aberto' : '';
     },
 
-    progresso(a) {
-      const prontos = LIVROS.filter(this.pronto);
+    progresso(a, livros = LIVROS) {
+      const prontos = livros.filter(this.pronto);
       return { lidos: prontos.filter((l) => this.estado(a, l.id) === 'Lido').length, total: prontos.length };
     },
 
