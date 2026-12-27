@@ -69,6 +69,9 @@ a:focus-visible { outline: 2px solid var(--brand-lt); outline-offset: 3px; borde
 .c-rotulos span { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--mute); }
 .c-rotulos .c-tipo { border-color: var(--brand-line); color: var(--brand-lt); }
 .c-formula { padding: 14px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font-weight: 600; line-height: 1.6; }
+.c-ferramenta { padding: 14px 18px; border-radius: 12px; border: 1px solid var(--brand-line); color: var(--ink); }
+.c-ferramenta a { white-space: nowrap; }
+@media (max-width: 420px) { .c-ferramenta a { white-space: normal; } }
 .c-aviso { margin-top: 40px; padding: 18px 22px; border-radius: 14px; border: 1px solid var(--line); color: var(--mute); font-size: 15px; }
 .c-aviso p { margin: 0; max-width: 70ch; } .c-aviso p + p { margin-top: 8px; }
 .c-aviso b { color: var(--ink); }

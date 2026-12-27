@@ -25,6 +25,17 @@ export const TIPOS = {
 const aviso = (tipo) => `<aside class="c-aviso"><p><b>${TIPOS[tipo].rotulo}.</b> ${esc(TIPOS[tipo].aviso)}</p>
     <p>Trading envolve risco de perda de capital. <a href="/como-trabalhamos/">Como escrevemos os textos</a>.</p></aside>`;
 
+/* A calculadora de risco, nos termos que entram na conta do tamanho da posição. */
+const COM_CALCULADORA = {
+  'tamanho-da-posicao': 'Escreve o saldo, o risco e o stop, e a calculadora dá-te os lotes ou os contratos.',
+  'risco-por-operacao': 'Vê quantos lotes ou contratos cabem no risco que escolheste.',
+  pip: 'Vê quanto vale um pip no teu par, na moeda da tua conta.',
+  'stop-loss': 'Vê quantos lotes podes usar com o stop onde ele tem de estar.',
+  'relacao-risco-retorno': 'Escreve a entrada, o stop e o alvo, e vê a relação em dinheiro.',
+  'perda-diaria-maxima': 'Vê quanto ainda podes perder hoje na tua conta de mesa e o risco máximo por operação.'
+};
+const ferramenta = (t) => (COM_CALCULADORA[t.slug] ? `  <p class="c-ferramenta">${esc(COM_CALCULADORA[t.slug])} <a href="/ferramentas/calculadora-de-risco/">Abrir a calculadora de risco</a></p>\n` : '');
+
 const convite = `<aside class="g-fim"><h2>Vê estes números no teu journal</h2>
     <p>O Kunanga Terminal calcula-os a partir das tuas operações: ligas o MT4, o MT5, o cTrader ou o NinjaTrader, ou importas o histórico.</p>
     <p><a class="btn" href="/#registo">Criar conta</a> <a href="/guias/">Ver os guias</a></p></aside>`;
@@ -74,7 +85,7 @@ ${corpo}
 
 <footer><div class="wrap">
   <span>Kunanga Terminal · uma ferramenta da Kunanga Academy</span>
-  <a href="/guias/">Guias</a><a href="/dicionario/">Dicionário</a><a href="/como-trabalhamos/">Como trabalhamos</a><a href="/termos/">Termos de Uso</a><a href="/privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
+  <a href="/guias/">Guias</a><a href="/dicionario/">Dicionário</a><a href="/ferramentas/calculadora-de-risco/">Calculadora de risco</a><a href="/como-trabalhamos/">Como trabalhamos</a><a href="/termos/">Termos de Uso</a><a href="/privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
 </div></footer>
 </body>
 </html>
@@ -96,7 +107,7 @@ function paginaTermo(t) {
   <p class="data">Atualizado a ${ATUALIZADO.texto}</p>
   <p class="g-intro">${esc(t.def)}</p>
 ${t.explicacao.map((p) => `  <p>${esc(p)}</p>`).join('\n')}
-${t.formula ? `  <h2 id="calculo">Como se calcula</h2>\n  <p class="c-formula">${esc(t.formula)}</p>\n` : ''}${t.exemplo ? `  <h2 id="exemplo">Exemplo</h2>\n  <p>${esc(t.exemplo)}</p>\n` : ''}${t.noTerminal ? `  <h2 id="no-terminal">No Kunanga Terminal</h2>\n  <p>${esc(t.noTerminal)}</p>\n` : ''}${ligados.length ? `  <h2 id="ligados">Termos ligados</h2>
+${t.formula ? `  <h2 id="calculo">Como se calcula</h2>\n  <p class="c-formula">${esc(t.formula)}</p>\n` : ''}${t.exemplo ? `  <h2 id="exemplo">Exemplo</h2>\n  <p>${esc(t.exemplo)}</p>\n` : ''}${ferramenta(t)}${t.noTerminal ? `  <h2 id="no-terminal">No Kunanga Terminal</h2>\n  <p>${esc(t.noTerminal)}</p>\n` : ''}${ligados.length ? `  <h2 id="ligados">Termos ligados</h2>
   <ul class="g-lista">${ligados.map((r) => `<li><a href="/dicionario/${r.slug}/"><b>${esc(r.nome)}</b><span>${esc(curto(r.def, 90))}</span></a></li>`).join('')}</ul>\n` : ''}
   ${aviso('educacao')}
   ${convite}`;
@@ -127,6 +138,7 @@ function indiceDicionario() {
     ] },
     corpo: `  <h1>Dicionário do trader</h1>
   <p class="g-intro">Os números que um journal de trading calcula, e os termos de risco que estão por trás deles. Cada termo tem a fórmula, um exemplo com contas e o sítio onde o vês no Kunanga Terminal.</p>
+  <p>Para fazer as contas com os teus valores, usa a <a href="/ferramentas/calculadora-de-risco/">calculadora de risco</a>.</p>
 ${grupos.map(([c, l]) => `  <h2 id="${c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '-')}">${esc(c)}</h2>
   <ul class="g-lista">${l.map((t) => `<li><a href="/dicionario/${t.slug}/"><b>${esc(t.nome)}</b><span>${esc(curto(t.def, 90))}</span></a></li>`).join('')}</ul>`).join('\n')}
   ${aviso('educacao')}

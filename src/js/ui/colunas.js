@@ -300,6 +300,7 @@
       return `<div class="cai-eu"><b>${u.esc(st.db.perfil.nome)}</b><small>Nível ${u.esc(st.nivel().nome)}</small></div>
         ${menu.map((m) => this.item(`data-ir="${m.id}"`, m.icone, m.nome, KA.app.atual === m.id)).join('')}
         ${this.item('data-oculto', KA.Store.get('oculto') ? 'olho' : 'olhofechado', KA.Store.get('oculto') ? 'Mostrar valores' : 'Esconder valores')}
+        <a role="menuitem" class="cai-i" href="/ferramentas/calculadora-de-risco/" target="_blank" rel="noopener">${u.icon('calculadora', 15)}<span>Calculadora de risco</span></a>
         ${this.item('data-guia', 'mapa', 'Guia do terminal')}
         ${instalar && !instalar.hidden ? this.item('data-instalar', 'download', 'Instalar aplicação') : ''}
         <hr>${this.item('data-sair', 'sair', 'Sair')}`;

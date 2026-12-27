@@ -83,6 +83,7 @@
         ${lista('condicao', 'Condição de mercado', 'Escolher', KA.CONDICOES, 'rg-av')}`),
       cartao('Preços', `
         <div class="three">${numero('entrada', 'Entrada', '17250,25')}${numero('stop', 'Stop', '17235,00')}${numero('contratos', 'Contratos', '1')}</div>
+        <p class="small rg-calc"><a href="/ferramentas/calculadora-de-risco/" target="_blank" rel="noopener">Calcular o tamanho pelo risco</a></p>
         <div class="two rg-av">${numero('alvo', 'Alvo', '17281,00')}${numero('risco', 'Risco (% da conta)', '0,5')}</div>
         <div class="calc" data-calc-risco aria-live="polite"></div>`),
       cartao(`Checklist de disciplina<span data-checks-n></span>`, `<div class="rg-checks">

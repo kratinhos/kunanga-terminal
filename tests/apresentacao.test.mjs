@@ -24,6 +24,8 @@ test('as imagens e as ligações internas das páginas públicas existem', () =>
   const paginas = ['conhecer', 'guias', 'guias/importar-historico', ...Object.keys(PLATS).map((p) => `guias/${p}`)];
   for (const p of paginas) {
     for (const [, alvo] of ler(`${p}/index.html`).replace(/<script>[\s\S]*?<\/script>/g, '').matchAll(/(?:src|href)="([^"#?:]+)(?:[#?][^"]*)?"/g)) {
+      // Entregue por servidor/worker.mjs (tests/calculadora.test.mjs), sem ficheiro nesta pasta.
+      if (alvo.endsWith('/ferramentas/calculadora-de-risco/')) continue;
       const f = path.join(RAIZ, alvo.startsWith('/') ? alvo : `${p}/${alvo}`);
       assert.ok(fs.existsSync(f.endsWith(path.sep) ? f + 'index.html' : f), `${p}: ${alvo}`);
     }

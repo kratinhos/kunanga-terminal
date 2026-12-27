@@ -39,7 +39,8 @@ test('a raiz aponta para a apresentação, que é o que um visitante vê', () =>
 test('o sitemap tem as páginas públicas, com a data da versão das legais', () => {
   const s = ler('sitemap.xml');
   const locs = [...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
-  assert.deepEqual(locs, Object.keys(PAGINAS).map((r) => SITE + r).sort());
+  // A calculadora não tem ficheiro aqui: é entregue por servidor/worker.mjs.
+  assert.deepEqual(locs, [...Object.keys(PAGINAS), '/ferramentas/calculadora-de-risco/'].map((r) => SITE + r).sort());
   for (const p of ['termos', 'privacidade']) {
     const [, d, m, a] = /Versão de (\d+) de (\S+) de (\d{4})/.exec(ler(`${p}/index.html`));
     const data = `${a}-${String(MESES.indexOf(m) + 1).padStart(2, '0')}-${d.padStart(2, '0')}`;

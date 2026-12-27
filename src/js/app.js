@@ -222,6 +222,7 @@
           ${u.icon(m.icone)}${nome(cima && m.curto || m.nome)}<span class="k">${m.tecla || ''}</span>
         </button>`).join('') + (cima ? `<button class="nav fora" data-mais aria-haspopup="menu" aria-expanded="false">${u.icon('reticencias')}<span>Mais</span></button>` : '') + (st.root.sessao.papel === 'aluno' && !st.root.sessao.bloqueado
         ? `<button class="nav guia-nav" data-guia>${u.icon('mapa')}<span>Guia do terminal</span></button>` : '')
+        + `<a class="nav guia-nav" href="/ferramentas/calculadora-de-risco/" target="_blank" rel="noopener">${u.icon('calculadora')}<span>Calculadora de risco</span></a>`
         + `<button class="nav guia-nav" data-instalar hidden>${u.icon('download')}<span>Instalar aplicação</span></button>`;
       if (KA.instalar) KA.instalar.pintar();
       this.pintarRodape();

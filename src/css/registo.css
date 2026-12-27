@@ -33,6 +33,7 @@
 .rg-cartao .calc { background: none; margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
 .rg-cartao .small { margin-top: 8px; line-height: 1.5; }
 .rg .three, .rg .two, .rg-linha { gap: 10px; }
+.rg-cartao .rg-calc { margin: 0 0 12px; }
 .rg-cartao > .small + .rg-av { margin-top: 16px; }
 .rg-fecho .rg-av { margin-bottom: 16px; }
 .rg-linha { display: grid; grid-template-columns: 1.1fr 1.1fr .9fr; }

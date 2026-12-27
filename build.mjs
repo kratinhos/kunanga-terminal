@@ -137,6 +137,11 @@ function publicar(app, swTexto) {
   // O service worker guarda também o ficheiro dos scripts, para o terminal abrir sem rede.
   fs.writeFileSync(path.join(destino, 'sw.js'), swTexto.replace("'./index.html',", `'./index.html', './${sep.nome}',`));
   fs.writeFileSync(path.join(destino, '_headers'), cabecalhos(sep.html));
+  // No Pages, só a pasta da calculadora passa pelo worker. No Worker, estes ficheiros ficam de fora.
+  fs.copyFileSync(path.join(RAIZ, 'servidor/worker.mjs'), path.join(destino, '_worker.js'));
+  const calculadora = '/ferramentas/calculadora-de-risco';
+  fs.writeFileSync(path.join(destino, '_routes.json'), JSON.stringify({ version: 1, include: [calculadora, `${calculadora}/*`], exclude: [] }));
+  fs.writeFileSync(path.join(destino, '.assetsignore'), '_worker.js\n_routes.json\n');
 }
 
 if (process.argv.includes('--check')) {

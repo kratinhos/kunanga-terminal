@@ -145,6 +145,14 @@ supabase db push
 supabase functions deploy conta --no-verify-jwt
 ```
 
+## Calculadora de risco
+
+A calculadora está em `https://terminal.kunangacourse.com/ferramentas/calculadora-de-risco/`, mas o
+código dela vive noutro repositório e publica-se à parte (Worker
+`kunanga-risk-calculator`). `servidor/worker.mjs` vai buscar as páginas e
+entrega-as neste endereço, sem os cookies do terminal. Os outros endereços são
+ficheiros estáticos, como antes.
+
 ## Motores de busca
 
 `robots.txt`, `sitemap.xml` e `404.html` estão na raiz e vão para o site com o
