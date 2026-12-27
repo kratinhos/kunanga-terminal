@@ -41,6 +41,8 @@
 
       return `
         ${KA.pensador ? KA.pensador.topo() : ''}
+        ${KA.materialUi.biblioteca()}
+        <div class="mt-4"></div>
         ${ui.panel({
           titulo: 'Progresso de leitura',
           meta: `${mats.length ? Math.round(lidos / mats.length * 100) : 0}%`,

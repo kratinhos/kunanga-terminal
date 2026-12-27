@@ -1605,6 +1605,25 @@ a.nav, a.cai-i { text-decoration: none; }
 .doc .meta { display: block; font-size: var(--fs-sm); color: var(--faint); margin-top: 5px; }
 .doc .st { display: block; margin-top: 10px; }
 
+/* --- Material de estudo inicial (ui/material-ui.js) ----------------------- */
+.ml-intro { font-size: 15px; line-height: 1.6; max-width: 62ch; margin-bottom: var(--sp-4); text-wrap: pretty; }
+.ml-estante { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); max-width: 860px; }
+.ml-livro { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.ml-livro > .btn, .ml-livro > .tag { margin-top: auto; }
+.ml-abrir { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ml-capa { display: block; aspect-ratio: 360 / 511; width: 100%; margin-bottom: 10px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); transition: border-color var(--t-fast); }
+.ml-capa img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ml-abrir:hover .ml-capa { border-color: var(--brand-lt); }
+.ml-abrir:focus-visible { outline: 2px solid var(--brand-lt); outline-offset: 4px; border-radius: var(--r-sm); }
+.ml-vazia { display: grid; place-items: center; height: 100%; font-size: 44px; font-weight: 650; color: var(--faint); }
+.ml-n, .ml-sobre { display: block; font-size: var(--fs-sm); color: var(--mute); line-height: 1.45; }
+.ml-livro b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.3; margin: 3px 0; }
+.ml-espera .ml-capa { margin-bottom: 0; } .ml-espera { gap: 0; } .ml-espera .ml-n { margin-top: 10px; } .ml-espera .tag { margin-top: 10px; }
+.ml-envio { list-style: none; display: grid; gap: 12px; }
+.ml-envio li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ml-envio li > span { flex: 1 1 180px; } .ml-envio b, .ml-envio .small { display: block; }
+@media (max-width: 700px) { .ml-estante { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* --- Perfil -------------------------------------------------------------- */
 .profhead { display: flex; gap: var(--sp-5); align-items: center; flex-wrap: wrap; }
 .profhead .ava {
@@ -5376,6 +5395,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
     matricula: { pacoteId: null, inicio: u.hoje(), expira: '', pagamento: 'Pendente', valor: '', notas: '' },
     modulosBloqueados: [],   // ids de módulos que o mentor fechou a este aluno
     certificados: [],
+    leituras: [],      // ebooks do material inicial que abriu e leu (core/material.js)
     pedidos: [],       // aulas pedidas pelo aluno, à espera de resposta
     tarefas: [],       // trabalho dado pelo mentor
     tarefasFeitas: {}, // { tarefaId: { data, nota } } — escrito pelo aluno
@@ -8516,7 +8536,7 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
   const u = KA.u, st = KA.state;
 
   /* O que pertence a cada lado. Esta lista é a regra de fusão. */
-  const DO_ALUNO  = ['trades', 'sessoes', 'dias', 'ativos', 'modelos', 'perfil', 'metas', 'ultimoAcesso', 'pedidos', 'tarefasFeitas', 'diario'];
+  const DO_ALUNO  = ['trades', 'sessoes', 'dias', 'ativos', 'modelos', 'perfil', 'metas', 'ultimoAcesso', 'pedidos', 'tarefasFeitas', 'diario', 'leituras'];
   /* O percurso é escrito pelos dois: o aluno marca "Em prática", o mentor
      valida "Dominado". Por isso funde-se em vez de se substituir. */
   /* O tipo da conta - aluno ou trader - e decisao do mentor, como a
@@ -9629,6 +9649,137 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
   };
 
   KA.pagamentos = pagamentos;
+})(window.KA = window.KA || {});
+
+</script>
+<script>
+/* === js/core/material.js === */
+/* ==========================================================================
+   MATERIAL INICIAL: os ebooks por onde um aluno começa.
+
+   Os PDF estão num balde privado (`materiais`), em <academia>/<id>.pdf. O
+   mentor envia-os na página Academia, e só os alunos e o mentor os abrem: as
+   regras estão no servidor (supabase/migrations/…_material_inicial.sql).
+
+   O que o aluno abriu e leu fica na pasta dele, em `leituras[]`:
+   { id, aberto, lido }. O id 'escondido' tira a faixa do Dashboard.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, st = KA.state;
+  const BALDE = 'materiais', VALIDADE = 600, LIMITE = 10485760;
+
+  /* Um livro sem páginas ainda está a ser escrito: aparece, mas não abre. */
+  const LIVROS = [
+    { id: 'inicial-1', titulo: 'Como o mercado funciona', sobre: 'Economia e análise fundamental', paginas: 44 },
+    { id: 'inicial-2', titulo: 'Como ler o gráfico', sobre: 'Análise gráfica e a tua primeira estratégia', paginas: 53 },
+    { id: 'inicial-3', titulo: 'Como gerir o risco', sobre: 'Banca, lote e probabilidade', paginas: 59 },
+    { id: 'inicial-4', titulo: 'Psicologia e execução', sobre: 'O ego, o plano e a rotina', paginas: 0 }
+  ];
+
+  const base = () => `${KA.sessao.NUVEM.url}/storage/v1`;
+  const caminho = (id) => `${BALDE}/${KA.nuvem.academiaId()}/${id}.pdf`;
+  const registo = (a, id) => ((a && a.leituras) || []).find((x) => x.id === id) || null;
+
+  const material = {
+    LIVROS,
+    pronto: (l) => l.paginas > 0,
+    livro: (id) => LIVROS.find((l) => l.id === id) || null,
+
+    /** O material é dos alunos; um trader do registo público não o vê. */
+    para: (a) => !!a && !st.eTrader(a),
+
+    /** 'Lido', 'Aberto' ou '' */
+    estado(a, id) {
+      const r = registo(a, id);
+      return !r ? '' : r.lido ? 'Lido' : r.aberto ? 'Aberto' : '';
+    },
+
+    progresso(a) {
+      const prontos = LIVROS.filter(this.pronto);
+      return { lidos: prontos.filter((l) => this.estado(a, l.id) === 'Lido').length, total: prontos.length };
+    },
+
+    /** O livro a seguir: o primeiro que ainda não está lido. */
+    seguinte(a) { return LIVROS.find((l) => this.pronto(l) && this.estado(a, l.id) !== 'Lido') || null; },
+
+    /** No Dashboard até o aluno ler tudo ou esconder. */
+    noPainel(a) { return this.para(a) && !!this.seguinte(a) && !registo(a, 'escondido'); },
+
+    /** Só o próprio aluno escreve na pasta dele. O mentor vê e não marca. */
+    podeMarcar() { return !KA.Auth.eMentor() && !!st.alunoAtivo(); },
+
+    marcar(id, dados) {
+      if (!this.podeMarcar()) return false;
+      const eu = st.alunoAtivo();
+      eu.leituras = eu.leituras || [];
+      const r = registo(eu, id);
+      if (r) Object.assign(r, dados); else eu.leituras.push(Object.assign({ id }, dados));
+      st.guardar();
+      return true;
+    },
+
+    esconder() { return this.marcar('escondido', { em: u.hoje() }); },
+
+    /** Um endereço que abre o PDF durante dez minutos. O servidor confirma quem pede. */
+    async endereco(id) {
+      const r = await fetch(`${base()}/object/sign/${caminho(id)}`, {
+        method: 'POST', headers: await KA.nuvem._cabecalhos({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ expiresIn: VALIDADE })
+      });
+      const v = r.ok ? await r.json() : null;
+      if (!v || !v.signedURL) throw new Error('Este ebook ainda não está disponível. Fala com o teu mentor.');
+      return base() + v.signedURL;
+    },
+
+    /** Abre o PDF num separador novo. */
+    async abrir(id) {
+      const l = this.livro(id);
+      if (!l || !this.pronto(l)) return false;
+      if (!KA.nuvem.ativa()) { u.toast('Os ebooks abrem com a tua conta de aluno. Isto é a demonstração.'); return false; }
+      /* O separador abre-se já, dentro do clique: depois de esperar pela rede,
+         o telemóvel tratava-o como publicidade e bloqueava-o. */
+      const aba = window.open('', '_blank');
+      try {
+        const url = await this.endereco(id);
+        if (aba) { aba.opener = null; aba.location.replace(url); } else location.href = url;
+      } catch (e) {
+        if (aba) aba.close();
+        u.toast(e instanceof TypeError ? 'Sem ligação à internet.' : e.message);
+        return false;
+      }
+      const eu = st.alunoAtivo();
+      if (!this.estado(eu, id)) this.marcar(id, { aberto: u.hoje() });
+      return true;
+    },
+
+    /* --- Do lado do mentor -------------------------------------------------- */
+
+    /** Os ficheiros já enviados: { 'inicial-1': '2026-12-27', … } */
+    async enviados() {
+      const r = await fetch(`${base()}/object/list/${BALDE}`, {
+        method: 'POST', headers: await KA.nuvem._cabecalhos({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ prefix: KA.nuvem.academiaId() + '/', limit: 100 })
+      });
+      if (!r.ok) throw new Error('Não foi possível ver os ebooks enviados.');
+      const out = {};
+      (await r.json()).forEach((f) => { out[String(f.name).replace(/\.pdf$/, '')] = String(f.updated_at || f.created_at || '').slice(0, 10); });
+      return out;
+    },
+
+    async enviar(id, ficheiro) {
+      if (!this.livro(id)) throw new Error('Este volume não existe.');
+      if (ficheiro.type !== 'application/pdf') throw new Error('O ebook tem de ser um PDF.');
+      if (ficheiro.size > LIMITE) throw new Error('O PDF tem de ter até 10 MB.');
+      const r = await fetch(`${base()}/object/${caminho(id)}`, {
+        method: 'POST', headers: await KA.nuvem._cabecalhos({ 'Content-Type': 'application/pdf', 'x-upsert': 'true' }), body: ficheiro
+      });
+      if (!r.ok) throw new Error('Não foi possível enviar o PDF.');
+    }
+  };
+
+  KA.material = material;
 })(window.KA = window.KA || {});
 
 </script>
@@ -20956,6 +21107,76 @@ var qrcode = function() {
 
 </script>
 <script>
+/* === js/ui/material-ui.js === */
+/* ==========================================================================
+   MATERIAL INICIAL no ecrã: a faixa no topo do Dashboard e a secção da
+   Biblioteca. Os botões trazem data-livro, data-livro-lido ou
+   data-material-fechar, e respondem em qualquer vista.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, ui = KA.ui, st = KA.state, mt = KA.material;
+
+  function cartao(a, l, i) {
+    const pronto = mt.pronto(l), e = mt.estado(a, l.id), n = i + 1;
+    const capa = pronto ? `<img src="/material/capa-${n}.webp" alt="" width="360" height="511" loading="lazy">` : `<span class="ml-vazia" aria-hidden="true">${n}</span>`;
+    const meio = `<span class="ml-capa">${capa}</span>
+      <span class="ml-n">Volume ${n}${pronto ? ` · ${l.paginas} páginas` : ''}</span>
+      <b>${u.esc(l.titulo)}</b><span class="ml-sobre">${u.esc(l.sobre)}</span>`;
+    if (!pronto) return `<article class="ml-livro ml-espera">${meio}<span class="tag">Em preparação</span></article>`;
+    const pode = mt.podeMarcar();
+    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir o volume ${n}, ${u.esc(l.titulo)} (PDF)">${meio}</button>
+      ${pode ? `<button type="button" class="btn sm ${e === 'Lido' ? 'ghost' : ''}" data-livro-lido="${l.id}" aria-pressed="${e === 'Lido'}">${e === 'Lido' ? u.icon('check', 13) + 'Lido' : 'Marcar como lido'}</button>`
+        : `<span class="tag ${e === 'Lido' ? 'g' : ''}">${e || 'Por abrir'}</span>`}</article>`;
+  }
+
+  const estante = (a) => `<div class="ml-estante">${mt.LIVROS.map((l, i) => cartao(a, l, i)).join('')}</div>`;
+
+  KA.materialUi = {
+    /** No topo do Dashboard, a partir da primeira entrada. */
+    painel() {
+      const a = st.db;
+      if (!mt.noPainel(a)) return '';
+      const l = mt.seguinte(a), n = mt.LIVROS.indexOf(l) + 1, meio = mt.estado(a, l.id) === 'Aberto';
+      return `<section class="panel mb-3" id="materialInicial">
+        <div class="phead"><h3>Material de estudo inicial</h3>
+          ${mt.podeMarcar() ? '<button type="button" class="btn sm ghost push" data-material-fechar>Esconder</button>' : ''}</div>
+        <div class="pbody">
+          <p class="ml-intro">${n === 1 && !meio ? 'Começa por estes ebooks, pela ordem dos volumes. Cada um usa o que aprendeste no anterior.'
+            : `${meio ? 'Estás no' : 'A seguir tens o'} volume ${n}, ${u.esc(l.titulo)}.`}</p>
+          ${estante(a)}</div></section>`;
+    },
+
+    /** Na Biblioteca fica sempre, mesmo depois de lido ou escondido. */
+    biblioteca() {
+      const a = st.db;
+      if (!mt.para(a)) return '';
+      const p = mt.progresso(a);
+      return ui.panel({ titulo: 'Material de estudo inicial', meta: `${p.lidos} de ${p.total} lidos`, corpo: estante(a) });
+    }
+  };
+
+  document.addEventListener('click', (e) => {
+    const abrir = e.target.closest('[data-livro]'), lido = e.target.closest('[data-livro-lido]');
+    if (abrir) { mt.abrir(abrir.dataset.livro).then((ok) => { if (ok) KA.app.render(true); }); return; }
+    if (lido) {
+      const id = lido.dataset.livroLido, era = mt.estado(st.alunoAtivo(), id) === 'Lido';
+      mt.marcar(id, { aberto: u.hoje(), lido: era ? null : u.hoje() });
+      KA.app.render(true);
+      if (!era) u.toast(mt.seguinte(st.alunoAtivo()) ? 'Volume marcado como lido.' : 'Leste os volumes todos. Continuam na Biblioteca.');
+      return;
+    }
+    if (e.target.closest('[data-material-fechar]')) {
+      mt.esconder();
+      KA.app.render(true);
+      u.toast(KA.app.menu().some((m) => m.id === 'biblioteca') ? 'Os ebooks continuam na Biblioteca.' : 'Material escondido do Dashboard.');
+    }
+  });
+})(window.KA = window.KA || {});
+
+</script>
+<script>
 /* === js/ui/cartao.js === */
 /* ==========================================================================
    CARTÃO DE RESULTADO: o resultado de um período numa imagem para partilhar.
@@ -21986,8 +22207,8 @@ var qrcode = function() {
     },
     biblioteca: {
       titulo: 'Biblioteca: material de estudo',
-      serve: 'Os PDFs e materiais que o mentor partilha contigo.',
-      fazes: ['Lê o material pendente e marca-o como lido.']
+      serve: 'Os ebooks do material de estudo inicial e os outros materiais do teu mentor.',
+      fazes: ['Abre o volume 1 e marca-o como lido quando acabares.']
     },
     perfil: {
       titulo: 'Perfil: os teus dados e metas',
@@ -22236,10 +22457,11 @@ var qrcode = function() {
       return `<h3 id="gTit">Agora é a tua vez</h3>
         <p>${trader
           ? 'Cria a tua conta em Contas e liga-a ao MT5, MT4, cTrader ou NinjaTrader. As operações passam a entrar sozinhas. Também podes importar o histórico no journal.'
+          : KA.material.noPainel(st.db) ? 'Começa pelo material de estudo inicial: os ebooks estão no topo do Dashboard, e o primeiro é o volume 1. Quando operares, regista a operação no journal.'
           : 'Regista o dia de hoje no Dashboard e, quando operares, a operação no journal. A Análise começa a dar respostas com uma semana de registos.'}</p>
         <div class="vg-acoes">
           ${contas ? '<button class="btn pri" data-g-ir="contas">Criar e ligar a conta</button>' : ''}
-          <button class="btn ${contas ? '' : 'pri'}" data-g-ir="dashboard">Ir para o ${trader ? 'painel' : 'Dashboard'}</button>
+          <button class="btn ${contas ? '' : 'pri'}" data-g-ir="dashboard">${trader ? 'Ir para o painel' : KA.material.noPainel(st.db) ? 'Ver os ebooks' : 'Ir para o Dashboard'}</button>
           <button class="btn ghost" data-g-ant>Voltar</button>
         </div>`;
     }
@@ -25664,6 +25886,7 @@ var qrcode = function() {
         <div class="am">${u.esc(recado.autor)} · ${u.dataCurta(recado.data)}</div>
       </div>` : ''}
 
+      ${KA.materialUi.painel()}
       ${KA.resumoMes.faixa()}
       ${abertura(res, nv)}
       ${resumo(m, res)}
@@ -28363,6 +28586,8 @@ var qrcode = function() {
 
       return `
         ${KA.pensador ? KA.pensador.topo() : ''}
+        ${KA.materialUi.biblioteca()}
+        <div class="mt-4"></div>
         ${ui.panel({
           titulo: 'Progresso de leitura',
           meta: `${mats.length ? Math.round(lidos / mats.length * 100) : 0}%`,
@@ -29044,6 +29269,11 @@ var qrcode = function() {
             meta: 'acessos, planos, pagamentos e senhas',
             corpo: '<div id="audBloco"><p class="small">A carregar…</p></div>'
           })}
+          ${ui.panel({
+            titulo: 'Material de estudo inicial',
+            meta: 'os ebooks que os alunos veem na primeira entrada',
+            corpo: '<div id="matBloco"><p class="small">A verificar…</p></div>'
+          })}
         </div>`;
     },
 
@@ -29093,6 +29323,29 @@ var qrcode = function() {
       });
     },
 
+    /** Os ebooks: o que já foi enviado, e o envio de cada PDF. */
+    async pintarMaterial(el) {
+      const bloco = u.$('#matBloco', el), mt = KA.material;
+      if (!bloco) return;
+      let ha;
+      try { ha = await mt.enviados(); } catch (e) { bloco.innerHTML = `<p class="small">${u.esc(e.message)}</p>`; return; }
+      bloco.innerHTML = `<ul class="ml-envio">${mt.LIVROS.map((l, i) => `<li><span><b>Volume ${i + 1}. ${u.esc(l.titulo)}</b>
+          <span class="small">${!mt.pronto(l) ? 'Em preparação' : ha[l.id] ? 'Enviado a ' + u.dataCurta(ha[l.id]) : 'Por enviar'}</span></span>
+          ${mt.pronto(l) ? `${ha[l.id] ? `<button type="button" class="btn sm ghost" data-livro="${l.id}">Abrir</button>` : ''}
+          <label class="btn sm" for="mat-${l.id}">${ha[l.id] ? 'Trocar PDF' : 'Enviar PDF'}</label>
+          <input id="mat-${l.id}" data-mat="${l.id}" type="file" accept="application/pdf" class="sr-only">` : ''}</li>`).join('')}</ul>
+        <p class="small mt-3">Só os alunos e tu os abrem. As contas de trader não os veem.</p>
+        <span class="msg" id="matEstado" aria-live="polite"></span>`;
+      u.$$('[data-mat]', bloco).forEach((inp) => inp.addEventListener('change', async () => {
+        const f = inp.files[0], diz = (t) => { const m = u.$('#matEstado', bloco); if (m) m.textContent = t; };
+        if (!f) return;
+        diz('A enviar…');
+        try { await mt.enviar(inp.dataset.mat, f); } catch (e) { diz(e.message); inp.value = ''; return; }
+        u.toast('Ebook enviado.');
+        this.pintarMaterial(el);
+      }));
+    },
+
     /** As últimas entradas do registo de auditoria desta academia. */
     async pintarAuditoria(el) {
       const bloco = u.$('#audBloco', el);
@@ -29122,6 +29375,7 @@ var qrcode = function() {
       if (!dados) return;
       this.pintarMfa(el);
       this.pintarAuditoria(el);
+      this.pintarMaterial(el);
       const amostra = () => {
         const a = u.$('#aAmostra', el);
         if (a) a.style.background = `linear-gradient(135deg, ${u.$('#aCor', el).value} 0%, ${u.$('#aCor2', el).value} 100%)`;

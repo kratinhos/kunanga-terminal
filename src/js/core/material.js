@@ -1,0 +1,127 @@
+/* ==========================================================================
+   MATERIAL INICIAL: os ebooks por onde um aluno começa.
+
+   Os PDF estão num balde privado (`materiais`), em <academia>/<id>.pdf. O
+   mentor envia-os na página Academia, e só os alunos e o mentor os abrem: as
+   regras estão no servidor (supabase/migrations/…_material_inicial.sql).
+
+   O que o aluno abriu e leu fica na pasta dele, em `leituras[]`:
+   { id, aberto, lido }. O id 'escondido' tira a faixa do Dashboard.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const u = KA.u, st = KA.state;
+  const BALDE = 'materiais', VALIDADE = 600, LIMITE = 10485760;
+
+  /* Um livro sem páginas ainda está a ser escrito: aparece, mas não abre. */
+  const LIVROS = [
+    { id: 'inicial-1', titulo: 'Como o mercado funciona', sobre: 'Economia e análise fundamental', paginas: 44 },
+    { id: 'inicial-2', titulo: 'Como ler o gráfico', sobre: 'Análise gráfica e a tua primeira estratégia', paginas: 53 },
+    { id: 'inicial-3', titulo: 'Como gerir o risco', sobre: 'Banca, lote e probabilidade', paginas: 59 },
+    { id: 'inicial-4', titulo: 'Psicologia e execução', sobre: 'O ego, o plano e a rotina', paginas: 0 }
+  ];
+
+  const base = () => `${KA.sessao.NUVEM.url}/storage/v1`;
+  const caminho = (id) => `${BALDE}/${KA.nuvem.academiaId()}/${id}.pdf`;
+  const registo = (a, id) => ((a && a.leituras) || []).find((x) => x.id === id) || null;
+
+  const material = {
+    LIVROS,
+    pronto: (l) => l.paginas > 0,
+    livro: (id) => LIVROS.find((l) => l.id === id) || null,
+
+    /** O material é dos alunos; um trader do registo público não o vê. */
+    para: (a) => !!a && !st.eTrader(a),
+
+    /** 'Lido', 'Aberto' ou '' */
+    estado(a, id) {
+      const r = registo(a, id);
+      return !r ? '' : r.lido ? 'Lido' : r.aberto ? 'Aberto' : '';
+    },
+
+    progresso(a) {
+      const prontos = LIVROS.filter(this.pronto);
+      return { lidos: prontos.filter((l) => this.estado(a, l.id) === 'Lido').length, total: prontos.length };
+    },
+
+    /** O livro a seguir: o primeiro que ainda não está lido. */
+    seguinte(a) { return LIVROS.find((l) => this.pronto(l) && this.estado(a, l.id) !== 'Lido') || null; },
+
+    /** No Dashboard até o aluno ler tudo ou esconder. */
+    noPainel(a) { return this.para(a) && !!this.seguinte(a) && !registo(a, 'escondido'); },
+
+    /** Só o próprio aluno escreve na pasta dele. O mentor vê e não marca. */
+    podeMarcar() { return !KA.Auth.eMentor() && !!st.alunoAtivo(); },
+
+    marcar(id, dados) {
+      if (!this.podeMarcar()) return false;
+      const eu = st.alunoAtivo();
+      eu.leituras = eu.leituras || [];
+      const r = registo(eu, id);
+      if (r) Object.assign(r, dados); else eu.leituras.push(Object.assign({ id }, dados));
+      st.guardar();
+      return true;
+    },
+
+    esconder() { return this.marcar('escondido', { em: u.hoje() }); },
+
+    /** Um endereço que abre o PDF durante dez minutos. O servidor confirma quem pede. */
+    async endereco(id) {
+      const r = await fetch(`${base()}/object/sign/${caminho(id)}`, {
+        method: 'POST', headers: await KA.nuvem._cabecalhos({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ expiresIn: VALIDADE })
+      });
+      const v = r.ok ? await r.json() : null;
+      if (!v || !v.signedURL) throw new Error('Este ebook ainda não está disponível. Fala com o teu mentor.');
+      return base() + v.signedURL;
+    },
+
+    /** Abre o PDF num separador novo. */
+    async abrir(id) {
+      const l = this.livro(id);
+      if (!l || !this.pronto(l)) return false;
+      if (!KA.nuvem.ativa()) { u.toast('Os ebooks abrem com a tua conta de aluno. Isto é a demonstração.'); return false; }
+      /* O separador abre-se já, dentro do clique: depois de esperar pela rede,
+         o telemóvel tratava-o como publicidade e bloqueava-o. */
+      const aba = window.open('', '_blank');
+      try {
+        const url = await this.endereco(id);
+        if (aba) { aba.opener = null; aba.location.replace(url); } else location.href = url;
+      } catch (e) {
+        if (aba) aba.close();
+        u.toast(e instanceof TypeError ? 'Sem ligação à internet.' : e.message);
+        return false;
+      }
+      const eu = st.alunoAtivo();
+      if (!this.estado(eu, id)) this.marcar(id, { aberto: u.hoje() });
+      return true;
+    },
+
+    /* --- Do lado do mentor -------------------------------------------------- */
+
+    /** Os ficheiros já enviados: { 'inicial-1': '2026-12-27', … } */
+    async enviados() {
+      const r = await fetch(`${base()}/object/list/${BALDE}`, {
+        method: 'POST', headers: await KA.nuvem._cabecalhos({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ prefix: KA.nuvem.academiaId() + '/', limit: 100 })
+      });
+      if (!r.ok) throw new Error('Não foi possível ver os ebooks enviados.');
+      const out = {};
+      (await r.json()).forEach((f) => { out[String(f.name).replace(/\.pdf$/, '')] = String(f.updated_at || f.created_at || '').slice(0, 10); });
+      return out;
+    },
+
+    async enviar(id, ficheiro) {
+      if (!this.livro(id)) throw new Error('Este volume não existe.');
+      if (ficheiro.type !== 'application/pdf') throw new Error('O ebook tem de ser um PDF.');
+      if (ficheiro.size > LIMITE) throw new Error('O PDF tem de ter até 10 MB.');
+      const r = await fetch(`${base()}/object/${caminho(id)}`, {
+        method: 'POST', headers: await KA.nuvem._cabecalhos({ 'Content-Type': 'application/pdf', 'x-upsert': 'true' }), body: ficheiro
+      });
+      if (!r.ok) throw new Error('Não foi possível enviar o PDF.');
+    }
+  };
+
+  KA.material = material;
+})(window.KA = window.KA || {});

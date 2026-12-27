@@ -26,7 +26,7 @@
   const u = KA.u, st = KA.state;
 
   /* O que pertence a cada lado. Esta lista é a regra de fusão. */
-  const DO_ALUNO  = ['trades', 'sessoes', 'dias', 'ativos', 'modelos', 'perfil', 'metas', 'ultimoAcesso', 'pedidos', 'tarefasFeitas', 'diario'];
+  const DO_ALUNO  = ['trades', 'sessoes', 'dias', 'ativos', 'modelos', 'perfil', 'metas', 'ultimoAcesso', 'pedidos', 'tarefasFeitas', 'diario', 'leituras'];
   /* O percurso é escrito pelos dois: o aluno marca "Em prática", o mentor
      valida "Dominado". Por isso funde-se em vez de se substituir. */
   /* O tipo da conta - aluno ou trader - e decisao do mentor, como a

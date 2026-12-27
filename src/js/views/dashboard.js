@@ -271,6 +271,7 @@
         <div class="am">${u.esc(recado.autor)} · ${u.dataCurta(recado.data)}</div>
       </div>` : ''}
 
+      ${KA.materialUi.painel()}
       ${KA.resumoMes.faixa()}
       ${abertura(res, nv)}
       ${resumo(m, res)}

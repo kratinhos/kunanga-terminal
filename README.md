@@ -145,6 +145,23 @@ supabase db push
 supabase functions deploy conta --no-verify-jwt
 ```
 
+## Material de estudo inicial
+
+Os ebooks do pacote inicial aparecem no topo do Dashboard do aluno, desde a
+primeira entrada e até ele os marcar como lidos ou esconder, e ficam sempre na
+Biblioteca. Os volumes estão em `src/js/core/material.js`. Um volume com
+`paginas: 0` aparece como "Em preparação".
+
+Os PDF não estão neste repositório, que é público. Vivem no balde privado
+`materiais` da Supabase, em `<academia>/inicial-<volume>.pdf`. O mentor envia-os
+e troca-os em Academia → "Material de estudo inicial". As regras do servidor
+(`supabase/migrations/20261227120000_material_inicial.sql`) só os entregam ao
+mentor e aos alunos com acesso, e deixam de fora as contas de trader. As capas,
+em `material/`, são públicas.
+
+Para juntar um volume: capa em `material/capa-<volume>.webp`, número de páginas
+em `material.js`, build, publicar e enviar o PDF na página Academia.
+
 ## Calculadora de risco
 
 A calculadora está em `https://terminal.kunangacourse.com/ferramentas/calculadora-de-risco/`, mas o

@@ -99,6 +99,7 @@
     matricula: { pacoteId: null, inicio: u.hoje(), expira: '', pagamento: 'Pendente', valor: '', notas: '' },
     modulosBloqueados: [],   // ids de módulos que o mentor fechou a este aluno
     certificados: [],
+    leituras: [],      // ebooks do material inicial que abriu e leu (core/material.js)
     pedidos: [],       // aulas pedidas pelo aluno, à espera de resposta
     tarefas: [],       // trabalho dado pelo mentor
     tarefasFeitas: {}, // { tarefaId: { data, nota } } — escrito pelo aluno

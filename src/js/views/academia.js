@@ -138,6 +138,11 @@
             meta: 'acessos, planos, pagamentos e senhas',
             corpo: '<div id="audBloco"><p class="small">A carregar…</p></div>'
           })}
+          ${ui.panel({
+            titulo: 'Material de estudo inicial',
+            meta: 'os ebooks que os alunos veem na primeira entrada',
+            corpo: '<div id="matBloco"><p class="small">A verificar…</p></div>'
+          })}
         </div>`;
     },
 
@@ -187,6 +192,29 @@
       });
     },
 
+    /** Os ebooks: o que já foi enviado, e o envio de cada PDF. */
+    async pintarMaterial(el) {
+      const bloco = u.$('#matBloco', el), mt = KA.material;
+      if (!bloco) return;
+      let ha;
+      try { ha = await mt.enviados(); } catch (e) { bloco.innerHTML = `<p class="small">${u.esc(e.message)}</p>`; return; }
+      bloco.innerHTML = `<ul class="ml-envio">${mt.LIVROS.map((l, i) => `<li><span><b>Volume ${i + 1}. ${u.esc(l.titulo)}</b>
+          <span class="small">${!mt.pronto(l) ? 'Em preparação' : ha[l.id] ? 'Enviado a ' + u.dataCurta(ha[l.id]) : 'Por enviar'}</span></span>
+          ${mt.pronto(l) ? `${ha[l.id] ? `<button type="button" class="btn sm ghost" data-livro="${l.id}">Abrir</button>` : ''}
+          <label class="btn sm" for="mat-${l.id}">${ha[l.id] ? 'Trocar PDF' : 'Enviar PDF'}</label>
+          <input id="mat-${l.id}" data-mat="${l.id}" type="file" accept="application/pdf" class="sr-only">` : ''}</li>`).join('')}</ul>
+        <p class="small mt-3">Só os alunos e tu os abrem. As contas de trader não os veem.</p>
+        <span class="msg" id="matEstado" aria-live="polite"></span>`;
+      u.$$('[data-mat]', bloco).forEach((inp) => inp.addEventListener('change', async () => {
+        const f = inp.files[0], diz = (t) => { const m = u.$('#matEstado', bloco); if (m) m.textContent = t; };
+        if (!f) return;
+        diz('A enviar…');
+        try { await mt.enviar(inp.dataset.mat, f); } catch (e) { diz(e.message); inp.value = ''; return; }
+        u.toast('Ebook enviado.');
+        this.pintarMaterial(el);
+      }));
+    },
+
     /** As últimas entradas do registo de auditoria desta academia. */
     async pintarAuditoria(el) {
       const bloco = u.$('#audBloco', el);
@@ -216,6 +244,7 @@
       if (!dados) return;
       this.pintarMfa(el);
       this.pintarAuditoria(el);
+      this.pintarMaterial(el);
       const amostra = () => {
         const a = u.$('#aAmostra', el);
         if (a) a.style.background = `linear-gradient(135deg, ${u.$('#aCor', el).value} 0%, ${u.$('#aCor2', el).value} 100%)`;

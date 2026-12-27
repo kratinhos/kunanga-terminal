@@ -101,8 +101,8 @@
     },
     biblioteca: {
       titulo: 'Biblioteca: material de estudo',
-      serve: 'Os PDFs e materiais que o mentor partilha contigo.',
-      fazes: ['Lê o material pendente e marca-o como lido.']
+      serve: 'Os ebooks do material de estudo inicial e os outros materiais do teu mentor.',
+      fazes: ['Abre o volume 1 e marca-o como lido quando acabares.']
     },
     perfil: {
       titulo: 'Perfil: os teus dados e metas',
@@ -351,10 +351,11 @@
       return `<h3 id="gTit">Agora é a tua vez</h3>
         <p>${trader
           ? 'Cria a tua conta em Contas e liga-a ao MT5, MT4, cTrader ou NinjaTrader. As operações passam a entrar sozinhas. Também podes importar o histórico no journal.'
+          : KA.material.noPainel(st.db) ? 'Começa pelo material de estudo inicial: os ebooks estão no topo do Dashboard, e o primeiro é o volume 1. Quando operares, regista a operação no journal.'
           : 'Regista o dia de hoje no Dashboard e, quando operares, a operação no journal. A Análise começa a dar respostas com uma semana de registos.'}</p>
         <div class="vg-acoes">
           ${contas ? '<button class="btn pri" data-g-ir="contas">Criar e ligar a conta</button>' : ''}
-          <button class="btn ${contas ? '' : 'pri'}" data-g-ir="dashboard">Ir para o ${trader ? 'painel' : 'Dashboard'}</button>
+          <button class="btn ${contas ? '' : 'pri'}" data-g-ir="dashboard">${trader ? 'Ir para o painel' : KA.material.noPainel(st.db) ? 'Ver os ebooks' : 'Ir para o Dashboard'}</button>
           <button class="btn ghost" data-g-ant>Voltar</button>
         </div>`;
     }
