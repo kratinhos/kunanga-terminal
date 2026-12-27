@@ -137,6 +137,7 @@ Peças:
 | `ninjatrader/KunangaTerminal.cs` | Add-On gratuito para o NinjaTrader 8. Junta as execuções em posições de zero a zero e envia as fechadas. Testa-se com `tests/ninjatrader/correr.ps1`, num computador com o NinjaTrader 8 instalado. |
 | `supabase/functions/conta` | Edge Function publicada com `verify_jwt = false`. Confere o código de ligação (só se guarda o sha256) e grava as posições. |
 | `supabase/migrations/20261106120000_ligacao_mt5.sql` | Tabelas `contas_ligadas` e `conta_operacoes`, com as RPC `kd_ligar_conta`, `kd_desligar_conta` e `kd_estado_conta`. O aluno lê as suas posições e o mentor lê as da turma. Só a função escreve. |
+| `supabase/migrations/20261215120000_estado_por_conta.sql` | Tabela `conta_estados`: saldo, capital e último contacto de cada conta ligada. Em produção desde 27 de dezembro de 2026, com a versão 4 da função `conta`. A cópia das tabelas anteriores está em `privado.copia_20261215_*` e pode ser apagada depois de confirmada. |
 
 Para ativar, aplica a migração e publica a função:
 
