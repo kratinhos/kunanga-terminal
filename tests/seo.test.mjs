@@ -36,6 +36,10 @@ test('a raiz aponta para a apresentação, que é o que um visitante vê', () =>
   assert.ok(!ler('sitemap.xml').includes(`<loc>${SITE}/</loc>`));
 });
 
+test('a raiz traz a verificação do Google Search Console', () => {
+  assert.match(ler('index.html').split('</head>')[0], /<meta name="google-site-verification" content="[\w-]{43}">/);
+});
+
 test('o sitemap tem as páginas públicas, com a data da versão das legais', () => {
   const s = ler('sitemap.xml');
   const locs = [...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();

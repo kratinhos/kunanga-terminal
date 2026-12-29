@@ -187,6 +187,10 @@ entra no `sitemap.xml` e em `PUBLICO` no `build.mjs`; quando mudas a data da
 versão nos Termos ou na Privacidade, muda também o `lastmod`
 (`tests/seo.test.mjs` avisa).
 
+O site está no Google Search Console como `https://terminal.kunangacourse.com/`.
+A etiqueta `google-site-verification` em `src/index.html` prova a posse do site:
+sem ela, perde-se o acesso aos dados.
+
 ## Licença e código aberto
 
 O código está sob a licença GNU AGPL-3.0 (ficheiro `LICENSE`). Podes usá-lo,
