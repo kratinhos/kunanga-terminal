@@ -44,7 +44,7 @@ const SW = path.join(RAIZ, 'sw.js');
    A Cloudflare lê os cabeçalhos do ficheiro _headers. */
 const GUIAS = ['', 'mt5/', 'mt4/', 'ctrader/', 'ninjatrader/', 'importar-historico/'].map((g) => `guias/${g}index.html`);
 const PUBLICO = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'manifest.json', 'consentimento.js', 'legal.css',
-  'icones', 'fontes', 'material', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', ...GUIAS, 'guias/guias.css', 'conhecer/index.html', 'conhecer/movimento.js', 'conhecer/img', 'dicionario', 'como-trabalhamos'];
+  'icones', 'fontes', 'material', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', ...GUIAS, 'guias/guias.css', 'conhecer/index.html', 'conhecer/movimento.js', 'conhecer/img', 'dicionario', 'como-trabalhamos', 'ferramentas'];
 const SUPABASE = 'https://dbvkbhdsfqelgreuvnbg.supabase.co';
 
 /** Os hashes dos <script> embutidos, para a CSP só deixar correr esses.
@@ -99,6 +99,7 @@ function cabecalhos(app) {
     bloco('/guias/*', [`Content-Security-Policy: ${legal}`]),
     bloco('/dicionario/*', [`Content-Security-Policy: ${legal}`]),
     bloco('/como-trabalhamos/*', [`Content-Security-Policy: ${legal}`]),
+    bloco('/ferramentas/', [`Content-Security-Policy: ${legal}`]),
     bloco('/conhecer/img/*', ['Cache-Control: public, max-age=86400']),
     bloco('/fontes/*', ['Cache-Control: public, max-age=2592000']),
     bloco('/material/*', ['Cache-Control: public, max-age=86400']),
@@ -142,10 +143,9 @@ function publicar(app, swTexto) {
   // O service worker guarda também o ficheiro dos scripts, para o terminal abrir sem rede.
   fs.writeFileSync(path.join(destino, 'sw.js'), swTexto.replace("'./index.html',", `'./index.html', './${sep.nome}',`));
   fs.writeFileSync(path.join(destino, '_headers'), cabecalhos(sep.html));
-  // No Pages, só a pasta da calculadora passa pelo worker. No Worker, estes ficheiros ficam de fora.
+  // No Pages, só as calculadoras passam pelo worker; o índice é um ficheiro. No Worker, estes dois ficam de fora.
   fs.copyFileSync(path.join(RAIZ, 'servidor/worker.mjs'), path.join(destino, '_worker.js'));
-  const calculadora = '/ferramentas/calculadora-de-risco';
-  fs.writeFileSync(path.join(destino, '_routes.json'), JSON.stringify({ version: 1, include: [calculadora, `${calculadora}/*`], exclude: [] }));
+  fs.writeFileSync(path.join(destino, '_routes.json'), JSON.stringify({ version: 1, include: ['/ferramentas/*'], exclude: ['/ferramentas/'] }));
   fs.writeFileSync(path.join(destino, '.assetsignore'), '_worker.js\n_routes.json\n');
 }
 

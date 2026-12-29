@@ -1,9 +1,11 @@
-// Entrega a calculadora de risco em /ferramentas/calculadora-de-risco/.
-// Ela tem repositório e publicação próprios (Worker kunanga-risk-calculator); aqui
-// só se vai buscar a resposta. Tudo o resto são os ficheiros do terminal.
+// Entrega as calculadoras em /ferramentas/<nome>/. Têm repositório e publicação
+// próprios (Worker kunanga-risk-calculator); aqui só se vai buscar a resposta.
+// O índice /ferramentas/ e tudo o resto são os ficheiros do terminal.
 // Serve o Worker (wrangler.jsonc) e o Pages (o build copia-o para publicar/_worker.js).
 const ORIGEM = 'https://kunanga-risk-calculator.kukulatech.workers.dev';
+/** Os ficheiros de todas as calculadoras (scripts, estilos, imagens) estão nesta pasta. */
 const PASTA = '/ferramentas/calculadora-de-risco/';
+const PAGINA = /^\/ferramentas\/[a-z0-9-]+\/$/;
 
 const SEGURANCA = {
   'X-Content-Type-Options': 'nosniff',
@@ -37,8 +39,11 @@ async function calculadora(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === PASTA.slice(0, -1)) return Response.redirect(url.origin + PASTA + url.search, 301);
-    if (url.pathname.startsWith(PASTA)) return calculadora(request, url);
-    return env.ASSETS.fetch(request);
+    if (PAGINA.test(`${url.pathname}/`)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+    const pagina = PAGINA.test(url.pathname);
+    if (!pagina && !url.pathname.startsWith(PASTA)) return env.ASSETS.fetch(request);
+    const r = await calculadora(request, url);
+    // Uma calculadora que não existe mostra a página 404 do terminal.
+    return pagina && r.status === 404 ? env.ASSETS.fetch(request) : r;
   }
 };

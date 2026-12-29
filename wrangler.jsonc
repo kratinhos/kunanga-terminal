@@ -11,7 +11,7 @@
   "assets": {
     "directory": "./publicar",
     "binding": "ASSETS",
-    "run_worker_first": ["/ferramentas/calculadora-de-risco", "/ferramentas/calculadora-de-risco/*"],
+    "run_worker_first": ["/ferramentas/*", "!/ferramentas/"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   }

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PAGINAS as CONTEUDO } from '../conteudo/gerar.mjs';
+import { FERRAMENTAS } from '../conteudo/ferramentas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ler = (f) => fs.readFileSync(path.join(RAIZ, f), 'utf8');
@@ -43,8 +44,8 @@ test('a raiz traz a verificação do Google Search Console', () => {
 test('o sitemap tem as páginas públicas, com a data da versão das legais', () => {
   const s = ler('sitemap.xml');
   const locs = [...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
-  // A calculadora não tem ficheiro aqui: é entregue por servidor/worker.mjs.
-  assert.deepEqual(locs, [...Object.keys(PAGINAS), '/ferramentas/calculadora-de-risco/'].map((r) => SITE + r).sort());
+  // As calculadoras não têm ficheiro aqui: são entregues por servidor/worker.mjs.
+  assert.deepEqual(locs, [...Object.keys(PAGINAS), ...FERRAMENTAS.map((f) => f.rota)].map((r) => SITE + r).sort());
   for (const p of ['termos', 'privacidade']) {
     const [, d, m, a] = /Versão de (\d+) de (\S+) de (\d{4})/.exec(ler(`${p}/index.html`));
     const data = `${a}-${String(MESES.indexOf(m) + 1).padStart(2, '0')}-${d.padStart(2, '0')}`;

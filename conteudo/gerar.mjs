@@ -1,11 +1,12 @@
-// Gera as páginas públicas de conteúdo: o dicionário (/dicionario/…) e a
-// política editorial (/como-trabalhamos/). Também acerta essas entradas no
+// Gera as páginas públicas de conteúdo: o dicionário (/dicionario/…), o índice
+// das calculadoras (/ferramentas/) e a política editorial (/como-trabalhamos/). Também acerta essas entradas no
 // sitemap.xml. Mudas conteudo/termos.mjs, corres isto, e as páginas ficam iguais.
 //   node conteudo/gerar.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TERMOS, CATEGORIAS, termo } from './termos.mjs';
+import { GRUPOS, FERRAMENTAS, ATUALIZADO as DATA_FERRAMENTAS } from './ferramentas.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.join(AQUI, '..');
@@ -25,16 +26,25 @@ export const TIPOS = {
 const aviso = (tipo) => `<aside class="c-aviso"><p><b>${TIPOS[tipo].rotulo}.</b> ${esc(TIPOS[tipo].aviso)}</p>
     <p>Trading envolve risco de perda de capital. <a href="/como-trabalhamos/">Como escrevemos os textos</a>.</p></aside>`;
 
-/* A calculadora de risco, nos termos que entram na conta do tamanho da posição. */
+/* Os termos que têm uma calculadora: o convite e, quando não é a principal, o nome dela. */
 const COM_CALCULADORA = {
-  'tamanho-da-posicao': 'Escreve o saldo, o risco e o stop, e a calculadora dá-te os lotes ou os contratos.',
-  'risco-por-operacao': 'Vê quantos lotes ou contratos cabem no risco que escolheste.',
-  pip: 'Vê quanto vale um pip no teu par, na moeda da tua conta.',
-  'stop-loss': 'Vê quantos lotes podes usar com o stop onde ele tem de estar.',
-  'relacao-risco-retorno': 'Escreve a entrada, o stop e o alvo, e vê a relação em dinheiro.',
-  'perda-diaria-maxima': 'Vê quanto ainda podes perder hoje na tua conta de mesa e o risco máximo por operação.'
+  'tamanho-da-posicao': ['Escreve o saldo, o risco e o stop, e a calculadora dá-te os lotes ou os contratos.'],
+  'risco-por-operacao': ['Vê quantos lotes ou contratos cabem no risco que escolheste.'],
+  pip: ['Vê quanto vale um pip no teu par, na moeda da tua conta.', 'calculadora-de-pips', 'calculadora de pips'],
+  'stop-loss': ['Vê quantos lotes podes usar com o stop onde ele tem de estar.'],
+  'relacao-risco-retorno': ['Escreve a entrada, o stop e o alvo, e vê a relação em dinheiro.'],
+  'perda-diaria-maxima': ['Vê quanto ainda podes perder hoje na tua conta de mesa e o risco máximo por operação.', 'calculadora-prop-firm', 'calculadora para prop firm'],
+  'prop-firm': ['Escolhe a firma e o plano e vê os limites da conta em dinheiro.', 'calculadora-prop-firm', 'calculadora para prop firm'],
+  drawdown: ['Vê o que sobra na conta depois de várias perdas seguidas e quanto custa recuperar.', 'calculadora-de-drawdown', 'calculadora de drawdown'],
+  'risco-de-ruina': ['Escreve a taxa de acerto, o ganho médio e o risco, e vê a probabilidade.', 'calculadora-de-risco-de-ruina', 'calculadora de risco de ruína'],
+  margem: ['Vê quanta margem a tua próxima posição vai prender.', 'calculadora-de-margem', 'calculadora de margem'],
+  alavancagem: ['Vê que alavancagem uma posição usa de verdade na tua conta.', 'calculadora-de-margem', 'calculadora de margem e alavancagem']
 };
-const ferramenta = (t) => (COM_CALCULADORA[t.slug] ? `  <p class="c-ferramenta">${esc(COM_CALCULADORA[t.slug])} <a href="/ferramentas/calculadora-de-risco/">Abrir a calculadora de risco</a></p>\n` : '');
+const ferramenta = (t) => {
+  if (!COM_CALCULADORA[t.slug]) return '';
+  const [texto, slug = 'calculadora-de-risco', nome = 'calculadora de risco'] = COM_CALCULADORA[t.slug];
+  return `  <p class="c-ferramenta">${esc(texto)} <a href="/ferramentas/${slug}/">Abrir a ${nome}</a></p>\n`;
+};
 
 const convite = `<aside class="g-fim"><h2>Vê estes números no teu journal</h2>
     <p>O Kunanga Terminal calcula-os a partir das tuas operações: ligas o MT4, o MT5, o cTrader ou o NinjaTrader, ou importas o histórico.</p>
@@ -43,7 +53,7 @@ const convite = `<aside class="g-fim"><h2>Vê estes números no teu journal</h2>
 /* --- A página ---------------------------------------------------------------- */
 function pagina({ rota, titulo, desc, corpo, dados, tipoOg = 'article', atual }) {
   const url = `${SITE}${rota}`;
-  const nav = [['/guias/', 'Guias'], ['/dicionario/', 'Dicionário']]
+  const nav = [['/guias/', 'Guias'], ['/ferramentas/', 'Ferramentas'], ['/dicionario/', 'Dicionário']]
     .map(([h, n]) => `<a href="${h}"${atual === h ? ' aria-current="page"' : ''}>${n}</a>`).join('');
   return `<!doctype html>
 <!-- Gerado por conteudo/gerar.mjs. Não editar à mão. -->
@@ -85,7 +95,7 @@ ${corpo}
 
 <footer><div class="wrap">
   <span>Kunanga Terminal · uma ferramenta da Kunanga Academy</span>
-  <a href="/guias/">Guias</a><a href="/dicionario/">Dicionário</a><a href="/ferramentas/calculadora-de-risco/">Calculadora de risco</a><a href="/como-trabalhamos/">Como trabalhamos</a><a href="/termos/">Termos de Uso</a><a href="/privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
+  <a href="/guias/">Guias</a><a href="/dicionario/">Dicionário</a><a href="/ferramentas/">Ferramentas</a><a href="/ferramentas/calculadora-de-risco/">Calculadora de risco</a><a href="/como-trabalhamos/">Como trabalhamos</a><a href="/termos/">Termos de Uso</a><a href="/privacidade/">Política de Privacidade</a><a href="#" data-cookies>Preferências de cookies</a>
 </div></footer>
 </body>
 </html>
@@ -138,9 +148,36 @@ function indiceDicionario() {
     ] },
     corpo: `  <h1>Dicionário do trader</h1>
   <p class="g-intro">Os números que um journal de trading calcula, e os termos de risco que estão por trás deles. Cada termo tem a fórmula, um exemplo com contas e o sítio onde o vês no Kunanga Terminal.</p>
-  <p>Para fazer as contas com os teus valores, usa a <a href="/ferramentas/calculadora-de-risco/">calculadora de risco</a>.</p>
+  <p>Para fazer as contas com os teus valores, usa as <a href="/ferramentas/">calculadoras de trading</a>.</p>
 ${grupos.map(([c, l]) => `  <h2 id="${c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '-')}">${esc(c)}</h2>
   <ul class="g-lista">${l.map((t) => `<li><a href="/dicionario/${t.slug}/"><b>${esc(t.nome)}</b><span>${esc(curto(t.def, 90))}</span></a></li>`).join('')}</ul>`).join('\n')}
+  ${aviso('educacao')}
+  ${convite}`
+  });
+}
+
+/* --- Ferramentas -------------------------------------------------------------- */
+const ancora = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '-');
+
+function indiceFerramentas() {
+  return pagina({
+    rota: '/ferramentas/', atual: '/ferramentas/', tipoOg: 'website',
+    titulo: 'Ferramentas de trading grátis em português · Kunanga',
+    desc: `${FERRAMENTAS.length} calculadoras de trading em português: lote, ouro, Nasdaq, futuros, prop firm, pips, margem, swap, risco de ruína e juros compostos. Sem registo.`,
+    dados: { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'CollectionPage', '@id': `${SITE}/ferramentas/#pagina`, name: 'Ferramentas de trading', url: `${SITE}/ferramentas/`, inLanguage: 'pt',
+        mainEntity: { '@type': 'ItemList', itemListElement: FERRAMENTAS.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.nome, url: SITE + f.rota })) } },
+      migalhas([['Ferramentas', '/ferramentas/']])
+    ] },
+    corpo: `  <h1>Ferramentas de trading</h1>
+  <p class="g-intro">Calculadoras para fazer as contas antes de abrires um trade. São grátis, estão em português e não pedem conta. A tua conta pode estar em dólares, euros, kwanzas ou noutra moeda.</p>
+  <p>Se só vais usar uma, começa pela <a href="/ferramentas/calculadora-de-risco/">calculadora de lote e risco</a>: diz-te o tamanho da posição a partir do dinheiro que aceitas perder. O que escreves fica no teu browser.</p>
+${GRUPOS.map((g) => `  <h2 id="${ancora(g.nome)}">${esc(g.nome)}</h2>
+  <p>${esc(g.intro)}</p>
+  <ul class="g-lista">${g.lista.map((f) => `<li><a href="${f.rota}"><b>${esc(f.nome)}</b><span>${esc(f.resumo)}</span></a></li>`).join('')}</ul>`).join('\n')}
+  <h2 id="valores">De onde vêm os valores</h2>
+  <p>O tamanho dos contratos CFD vem da tabela pública da FTMO, os futuros vêm das páginas do CME Group e as regras das prop firms vêm das páginas oficiais de cada uma. As calculadoras mostram a data em que foram lidos. Em ouro, índices e cripto o contrato muda entre corretoras, por isso compara com a tua plataforma e corrige o que for diferente.</p>
+  <p>Os termos que aparecem nas contas estão explicados no <a href="/dicionario/">dicionário do trader</a>.</p>
   ${aviso('educacao')}
   ${convite}`
   });
@@ -188,6 +225,7 @@ ${Object.entries(TIPOS).map(([k, t]) => `    <tr><td><b>${t.rotulo}</b></td><td>
 /* --- Escrever ---------------------------------------------------------------- */
 export const PAGINAS = {
   '/dicionario/': indiceDicionario(),
+  '/ferramentas/': indiceFerramentas(),
   '/como-trabalhamos/': comoTrabalhamos(),
   ...Object.fromEntries(TERMOS.map((t) => [`/dicionario/${t.slug}/`, paginaTermo(t)]))
 };
@@ -203,9 +241,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   // As entradas destas páginas no sitemap são deste gerador; as outras ficam como estão.
   const mapa = path.join(RAIZ, 'sitemap.xml');
   const linhas = fs.readFileSync(mapa, 'utf8').replace(/\r\n/g, '\n').split('\n')
-    .filter((l) => !/\/(dicionario|como-trabalhamos)\//.test(l));
+    .filter((l) => !/\/(dicionario|como-trabalhamos|ferramentas)\//.test(l));
   const fim = linhas.findIndex((l) => l.includes('</urlset>'));
-  linhas.splice(fim, 0, ...Object.keys(PAGINAS).map((r) => `  <url><loc>${SITE}${r}</loc><lastmod>${ATUALIZADO.iso}</lastmod></url>`));
+  const rotas = [...Object.keys(PAGINAS), ...FERRAMENTAS.map((f) => f.rota)];
+  linhas.splice(fim, 0, ...rotas.map((r) => `  <url><loc>${SITE}${r}</loc><lastmod>${r.startsWith('/ferramentas/') ? DATA_FERRAMENTAS : ATUALIZADO.iso}</lastmod></url>`));
   fs.writeFileSync(mapa, linhas.join('\n'));
   console.log('conteúdo —', Object.keys(PAGINAS).length, 'páginas');
 }

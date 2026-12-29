@@ -170,13 +170,17 @@ enviá-lo antes.
 Para juntar um volume: capa em `material/capa-<volume>.webp`, número de páginas
 em `material.js`, build, publicar e enviar o PDF na página Academia.
 
-## Calculadora de risco
+## Calculadoras
 
-A calculadora está em `https://terminal.kunangacourse.com/ferramentas/calculadora-de-risco/`, mas o
-código dela vive noutro repositório e publica-se à parte (Worker
+Cada calculadora tem a sua página em `https://terminal.kunangacourse.com/ferramentas/<nome>/`, mas o
+código delas vive noutro repositório e publica-se à parte (Worker
 `kunanga-risk-calculator`). `servidor/worker.mjs` vai buscar as páginas e
-entrega-as neste endereço, sem os cookies do terminal. Os outros endereços são
-ficheiros estáticos, como antes.
+entrega-as nestes endereços, sem os cookies do terminal.
+
+O índice `/ferramentas/` é um ficheiro do terminal, gerado por
+`node conteudo/gerar.mjs` a partir de `conteudo/ferramentas.mjs`. Uma calculadora
+nova publica-se primeiro no repositório dela e depois entra nessa lista, que
+também escreve o `sitemap.xml`.
 
 ## Motores de busca
 
