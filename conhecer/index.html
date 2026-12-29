@@ -619,6 +619,9 @@ em.serif::after { --l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 .numeros { display: flex; list-style: none; } .numeros li { padding: 0 24px; font-size: 14.5px; line-height: 1.35; color: var(--mute); } .numeros li + li { border-left: 1px solid var(--line); }
 .numeros b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
 .hero .nota { margin-top: 14px; font-size: 14px; color: var(--faint); }
+/* Anúncio da calculadora, por cima do título */
+.novidade { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 26px; padding: 6px 16px 6px 7px; border-radius: 99px; background: #fff; color: var(--ink); font-size: 15px; line-height: 1.25; text-align: left; text-decoration: none; box-shadow: 0 0 0 1px rgba(13, 27, 62, .12), 0 14px 30px -20px rgba(13, 40, 100, .6); }
+.novidade b { padding: 5px 11px; border-radius: 99px; background: #0A56CC; color: #fff; font-size: 13.5px; font-weight: 600; } .novidade svg { flex: none; transition: transform .35s var(--suave); } .novidade:hover svg { transform: translateX(3px); }
 
 /* Os dois cartões do topo, com os ícones em relevo */
 .achados { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 480px); justify-content: center; margin-top: clamp(40px, 5vw, 60px); }
@@ -889,6 +892,7 @@ footer { border-top: 0; position: relative; }
     <canvas class="pano" aria-hidden="true"></canvas>
     <div class="wrap">
       <div class="hero-txt">
+      <a class="novidade" href="../ferramentas/calculadora-de-risco/"><b>Grátis</b><span>Calculadora para forex, ouro, índices, cripto e futuros</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
       <h1><span class="l1"><span class="aspa" aria-hidden="true">«</span><em class="serif" data-frases="Analisa|Corrige">Regista</em></span> <span class="l2">cada operação tua<span class="aspa" aria-hidden="true">»</span></span></h1>
       <p class="lead">Um <strong>trading journal em português</strong>, feito em Luanda. As operações entram sozinhas, segues as contas das mesas proprietárias e vês porque ganhas ou perdes.</p>
       <div class="ctas">

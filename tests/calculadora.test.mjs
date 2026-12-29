@@ -91,7 +91,9 @@ test('as páginas públicas levam à calculadora', () => {
   const liga = `href="${PASTA}"`;
   for (const [rota, html] of Object.entries(PAGINAS)) assert.ok(html.includes(liga), rota);
   for (const f of ['guias/index.html', 'guias/mt5/index.html', 'guias/mt4/index.html', 'guias/ctrader/index.html', 'guias/ninjatrader/index.html', 'guias/importar-historico/index.html']) assert.ok(ler(f).includes(liga), f);
-  assert.equal(ler('conhecer/index.html').split('href="../ferramentas/calculadora-de-risco/"').length - 1, 2, 'corpo e rodapé da apresentação');
+  assert.equal(ler('conhecer/index.html').split('href="../ferramentas/calculadora-de-risco/"').length - 1, 3, 'topo, corpo e rodapé da apresentação');
+  const topo = ler('conhecer/index.html').split('<h1>')[0];
+  assert.match(topo, /<a class="novidade" href="\.\.\/ferramentas\/calculadora-de-risco\/">/, 'anúncio por cima do título');
 });
 
 test('o índice das ferramentas leva a todas e está nos cabeçalhos', () => {
