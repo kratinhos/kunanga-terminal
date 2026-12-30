@@ -167,6 +167,10 @@ secção própria na Biblioteca. O PDF chama-se `merda-1.pdf` e `merda-2.pdf` no
 balde. Um livro com `desde` só abre no terminal a partir desse dia; o mentor pode
 enviá-lo antes.
 
+Cada livro tem duas opções: "Ler online" abre o PDF num separador e
+"Descarregar" pede-o ao servidor com `download=<nome>`, para o navegador o
+guardar. As orientações guardam-se em PDF pela impressão do navegador.
+
 Para juntar um volume: capa em `material/capa-<volume>.webp`, número de páginas
 em `material.js`, build, publicar e enviar o PDF na página Academia.
 

@@ -1,7 +1,8 @@
 /* ==========================================================================
    MATERIAL INICIAL no ecrã: a faixa no topo do Dashboard e a secção da
-   Biblioteca. Os botões trazem data-livro, data-livro-lido ou
-   data-material-fechar, e respondem em qualquer vista.
+   Biblioteca. Os botões trazem data-livro (ler online),
+   data-livro-baixar, data-livro-lido ou data-material-fechar, e respondem em
+   qualquer vista.
    ========================================================================== */
 (function (KA) {
   'use strict';
@@ -15,9 +16,11 @@
       <span class="ml-n">${[l.nome ? '' : `Volume ${n}`, l.paginas ? `${l.paginas} páginas` : ''].filter(Boolean).join(' · ')}</span>
       <b>${u.esc(l.titulo)}</b><span class="ml-sobre">${u.esc(l.sobre)}</span>`;
     if (!pronto) return `<article class="ml-livro ml-espera">${meio}<span class="tag">${l.desde ? `Abre a ${u.dataCurta(l.desde)}` : 'Em preparação'}</span></article>`;
-    const pode = mt.podeMarcar();
-    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir ${u.esc(l.nome || `o volume ${n}, ${l.titulo}`)} (PDF)">${meio}</button>
-      ${pode ? `<button type="button" class="btn sm ${e === 'Lido' ? 'ghost' : ''}" data-livro-lido="${l.id}" aria-pressed="${e === 'Lido'}">${e === 'Lido' ? u.icon('check', 13) + 'Lido' : 'Marcar como lido'}</button>`
+    const pode = mt.podeMarcar(), qual = u.esc(l.nome || `volume ${n}, ${l.titulo}`);
+    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir ${qual} (PDF)">${meio}</button>
+      <div class="ml-opcoes"><button type="button" class="btn sm" data-livro="${l.id}" aria-label="Ler online: ${qual}">${u.icon('file', 14)}Ler online</button>
+        <button type="button" class="btn sm" data-livro-baixar="${l.id}" aria-label="Descarregar: ${qual} (PDF)">${u.icon('download', 14)}Descarregar</button></div>
+      ${pode ? `<button type="button" class="btn sm ghost" data-livro-lido="${l.id}" aria-pressed="${e === 'Lido'}">${e === 'Lido' ? u.icon('check', 13) + 'Lido' : 'Marcar como lido'}</button>`
         : `<span class="tag ${e === 'Lido' ? 'g' : ''}">${e || 'Por abrir'}</span>`}</article>`;
   }
 
@@ -51,8 +54,13 @@
   };
 
   document.addEventListener('click', (e) => {
-    const abrir = e.target.closest('[data-livro]'), lido = e.target.closest('[data-livro-lido]');
+    const abrir = e.target.closest('[data-livro]'), baixar = e.target.closest('[data-livro-baixar]'), lido = e.target.closest('[data-livro-lido]');
     if (abrir) { mt.abrir(abrir.dataset.livro).then((ok) => { if (ok) KA.app.render(true); }); return; }
+    if (baixar) {
+      baixar.disabled = true;
+      mt.baixar(baixar.dataset.livroBaixar).then((ok) => { baixar.disabled = false; if (ok) { KA.app.render(true); u.toast('O PDF está a ser descarregado.'); } });
+      return;
+    }
     if (lido) {
       const id = lido.dataset.livroLido, era = mt.estado(st.alunoAtivo(), id) === 'Lido';
       mt.marcar(id, { aberto: u.hoje(), lido: era ? null : u.hoje() });

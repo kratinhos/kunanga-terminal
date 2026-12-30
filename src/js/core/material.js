@@ -75,22 +75,36 @@
 
     esconder() { return this.marcar('escondido', { em: u.hoje() }); },
 
-    /** Um endereço que abre o PDF durante dez minutos. O servidor confirma quem pede. */
-    async endereco(id) {
+    /** O nome com que o PDF fica guardado no aparelho. */
+    ficheiro(l) { return `${l.nome || `Volume ${LIVROS.indexOf(l) + 1} - ${l.titulo}`}.pdf`; },
+
+    /** Um endereço que serve o PDF durante dez minutos. O servidor confirma quem
+        pede. Com `nome`, o navegador guarda o ficheiro em vez de o mostrar. */
+    async endereco(id, nome) {
       const r = await fetch(`${base()}/object/sign/${caminho(id)}`, {
         method: 'POST', headers: await KA.nuvem._cabecalhos({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ expiresIn: VALIDADE })
       });
       const v = r.ok ? await r.json() : null;
       if (!v || !v.signedURL) throw new Error('Este ebook ainda não está disponível. Fala com o teu mentor.');
-      return base() + v.signedURL;
+      return base() + v.signedURL + (nome ? `&download=${encodeURIComponent(nome)}` : '');
     },
 
-    /** Abre o PDF num separador novo. */
-    async abrir(id) {
+    _disponivel(id) {
       const l = this.livro(id);
-      if (!l || !this.pronto(l)) return false;
-      if (!KA.nuvem.ativa()) { u.toast('Os ebooks abrem com a tua conta de aluno. Isto é a demonstração.'); return false; }
+      if (!l || !this.pronto(l)) return null;
+      if (!KA.nuvem.ativa()) { u.toast('Os ebooks abrem com a tua conta de aluno. Isto é a demonstração.'); return null; }
+      return l;
+    },
+    _falhou(e) { u.toast(e instanceof TypeError ? 'Sem ligação à internet.' : e.message); return false; },
+    _aberto(id) {
+      if (!this.estado(st.alunoAtivo(), id)) this.marcar(id, { aberto: u.hoje() });
+      return true;
+    },
+
+    /** Ler online: o PDF num separador novo. */
+    async abrir(id) {
+      if (!this._disponivel(id)) return false;
       /* O separador abre-se já, dentro do clique: depois de esperar pela rede,
          o telemóvel tratava-o como publicidade e bloqueava-o. */
       const aba = window.open('', '_blank');
@@ -99,12 +113,21 @@
         if (aba) { aba.opener = null; aba.location.replace(url); } else location.href = url;
       } catch (e) {
         if (aba) aba.close();
-        u.toast(e instanceof TypeError ? 'Sem ligação à internet.' : e.message);
-        return false;
+        return this._falhou(e);
       }
-      const eu = st.alunoAtivo();
-      if (!this.estado(eu, id)) this.marcar(id, { aberto: u.hoje() });
-      return true;
+      return this._aberto(id);
+    },
+
+    /** Descarregar: o PDF fica no aparelho e a página do terminal não muda. */
+    async baixar(id) {
+      const l = this._disponivel(id);
+      if (!l) return false;
+      try {
+        const a = document.createElement('a');
+        a.href = await this.endereco(id, this.ficheiro(l));
+        a.click();
+      } catch (e) { return this._falhou(e); }
+      return this._aberto(id);
     },
 
     /* --- Do lado do mentor -------------------------------------------------- */

@@ -103,7 +103,7 @@
       titulo: 'Biblioteca: material de estudo',
       serve: 'Os ebooks do material de estudo inicial, os dois livros do Kreiros e as orientações da academia, para leres em poucos minutos.',
       fazes: [
-        'Abre o volume 1 e marca-o como lido quando acabares.',
+        'Lê o volume 1 online ou descarrega-o, e marca-o como lido quando acabares.',
         'Lê a «Rotina antes da abertura» e usa-a já na próxima sessão.'
       ]
     },

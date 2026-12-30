@@ -79,7 +79,8 @@
 .ml-intro { font-size: 15px; line-height: 1.6; max-width: 62ch; margin-bottom: var(--sp-4); text-wrap: pretty; }
 .ml-estante { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); max-width: 860px; }
 .ml-livro { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
-.ml-livro > .btn, .ml-livro > .tag { margin-top: auto; }
+.ml-opcoes { display: grid; gap: 8px; width: 100%; margin-top: auto; }
+.ml-opcoes .btn { width: 100%; justify-content: center; }
 .ml-abrir { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ml-capa { display: block; aspect-ratio: 360 / 511; width: 100%; margin-bottom: 10px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); transition: border-color var(--t-fast); }
 .ml-capa img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -92,7 +93,20 @@
 .ml-envio { list-style: none; display: grid; gap: 12px; }
 .ml-envio li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ml-envio li > span { flex: 1 1 180px; } .ml-envio b, .ml-envio .small { display: block; }
-@media (max-width: 700px) { .ml-estante { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .ml-estante { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ml-opcoes .btn { min-height: 42px; } }
+
+/* --- A folha de um material guardado em PDF (views/biblioteca.js) ---------- */
+#folhaPdf { display: none; }
+@media print {
+  body.com-folha { background: #fff; overflow: visible !important; }
+  body.com-folha > :not(#folhaPdf) { display: none !important; }
+  body.com-folha #folhaPdf, body.com-folha #folhaPdf * { visibility: visible; }
+  #folhaPdf { --ink: #0d1b3e; --mute: #45506b; --line: #d5dae6; --edge: #aab3c7; --brand-lt: #0a56cc; --brand-soft: #eef3fc; display: block; color: var(--ink); background: #fff; }
+  #folhaPdf .fp-topo { font-size: 12px; color: var(--mute); }
+  #folhaPdf h1 { margin: 4px 0 22px; font-size: 26px; font-weight: 650; line-height: 1.2; color: var(--ink); }
+  #folhaPdf .or-texto { max-width: none; font-size: 13.5px; }
+  #folhaPdf :is(h4, .or-termos > div, tr, .or-nota, .or-marcar label) { break-inside: avoid; } #folhaPdf h4 { break-after: avoid; }
+}
 
 /* --- Orientações: o texto dos materiais da Biblioteca --------------------- */
 /* O texto ocupa o que sobra entre o título e os botões, tenham a altura que tiverem. */

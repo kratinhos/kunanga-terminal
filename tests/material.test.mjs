@@ -74,10 +74,49 @@ test('abrir um PDF: separador aberto antes da rede, e fechado se o servidor recu
   }
 });
 
+test('descarregar: pede o PDF como ficheiro, com o nome do livro, e não abre separador', async () => {
+  for (const aceite of [true, false]) {
+    const { KA, mt, eu } = entrar();
+    const janela = KA.u.$.constructor('return this')(), cliques = [], avisos = [];
+    KA.nuvem.ativa = () => true;
+    KA.nuvem.academiaId = () => 'acad';
+    KA.nuvem._cabecalhos = async () => ({});
+    KA.u.toast = (t) => avisos.push(t);
+    janela.window.open = () => { throw new Error('não devia abrir um separador'); };
+    janela.document.createElement = () => ({ click() { cliques.push(this.href); }, remove() {} });
+    janela.window.fetch = async () => ({ ok: aceite, json: async () => ({ signedURL: '/object/sign/x?token=t' }) });
+    assert.equal(await mt.baixar('inicial-2'), aceite);
+    assert.equal(cliques.length, aceite ? 1 : 0);
+    if (aceite) assert.equal(new URL(cliques[0]).searchParams.get('download'), 'Volume 2 - Como ler o gráfico.pdf');
+    else assert.match(avisos[0], /ainda não está disponível/);
+    assert.equal(mt.estado(eu, 'inicial-2'), aceite ? 'Aberto' : '');
+  }
+});
+
+test('os nomes dos ficheiros descarregados são todos diferentes e servem em qualquer sistema', () => {
+  const { mt } = entrar(), nomes = mt.TODOS.map((l) => mt.ficheiro(l));
+  assert.equal(new Set(nomes).size, mt.TODOS.length);
+  nomes.forEach((n) => assert.match(n, /^[^\\/:*?"<>|]+\.pdf$/));
+});
+
+test('cada livro pronto tem as duas opções, e o que está em preparação não tem nenhuma', () => {
+  const KA = carregar(MODULOS.concat(['js/ui/components.js', 'js/ui/material-ui.js']));
+  KA.state.carregar('db');
+  KA.state.root.alunos.push(Object.assign(KA.ALUNO_VAZIO('Teresa Kiala'), { id: 'eu', tipo: 'aluno' }));
+  KA.state.root.sessao = { papel: 'aluno', alunoId: 'eu' };
+  KA.u.hoje = () => '2026-12-29';
+  const html = KA.materialUi.biblioteca();
+  for (const l of KA.material.TODOS) {
+    const n = (x) => html.split(x + '="' + l.id + '"').length - 1;
+    assert.equal(n('data-livro-baixar'), KA.material.pronto(l) ? 1 : 0, l.id);
+    assert.equal(n('data-livro'), KA.material.pronto(l) ? 2 : 0, l.id);
+  }
+});
+
 test('um volume em preparação não abre, e cada volume pronto tem capa', async () => {
   const { mt } = entrar();
   for (const l of mt.TODOS) {
-    if (!mt.pronto(l)) assert.equal(await mt.abrir(l.id), false);
+    if (!mt.pronto(l)) { assert.equal(await mt.abrir(l.id), false); assert.equal(await mt.baixar(l.id), false); }
     if (l.paginas) assert.ok(fs.existsSync(new URL(`../material/capa-${l.id.replace('inicial-', '')}.webp`, import.meta.url)), `falta a capa de ${l.id}`);
   }
 });

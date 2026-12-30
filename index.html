@@ -1611,7 +1611,8 @@ a.nav, a.cai-i { text-decoration: none; }
 .ml-intro { font-size: 15px; line-height: 1.6; max-width: 62ch; margin-bottom: var(--sp-4); text-wrap: pretty; }
 .ml-estante { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); max-width: 860px; }
 .ml-livro { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
-.ml-livro > .btn, .ml-livro > .tag { margin-top: auto; }
+.ml-opcoes { display: grid; gap: 8px; width: 100%; margin-top: auto; }
+.ml-opcoes .btn { width: 100%; justify-content: center; }
 .ml-abrir { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ml-capa { display: block; aspect-ratio: 360 / 511; width: 100%; margin-bottom: 10px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); transition: border-color var(--t-fast); }
 .ml-capa img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -1624,7 +1625,20 @@ a.nav, a.cai-i { text-decoration: none; }
 .ml-envio { list-style: none; display: grid; gap: 12px; }
 .ml-envio li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ml-envio li > span { flex: 1 1 180px; } .ml-envio b, .ml-envio .small { display: block; }
-@media (max-width: 700px) { .ml-estante { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .ml-estante { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ml-opcoes .btn { min-height: 42px; } }
+
+/* --- A folha de um material guardado em PDF (views/biblioteca.js) ---------- */
+#folhaPdf { display: none; }
+@media print {
+  body.com-folha { background: #fff; overflow: visible !important; }
+  body.com-folha > :not(#folhaPdf) { display: none !important; }
+  body.com-folha #folhaPdf, body.com-folha #folhaPdf * { visibility: visible; }
+  #folhaPdf { --ink: #0d1b3e; --mute: #45506b; --line: #d5dae6; --edge: #aab3c7; --brand-lt: #0a56cc; --brand-soft: #eef3fc; display: block; color: var(--ink); background: #fff; }
+  #folhaPdf .fp-topo { font-size: 12px; color: var(--mute); }
+  #folhaPdf h1 { margin: 4px 0 22px; font-size: 26px; font-weight: 650; line-height: 1.2; color: var(--ink); }
+  #folhaPdf .or-texto { max-width: none; font-size: 13.5px; }
+  #folhaPdf :is(h4, .or-termos > div, tr, .or-nota, .or-marcar label) { break-inside: avoid; } #folhaPdf h4 { break-after: avoid; }
+}
 
 /* --- Orientações: o texto dos materiais da Biblioteca --------------------- */
 /* O texto ocupa o que sobra entre o título e os botões, tenham a altura que tiverem. */
@@ -9780,22 +9794,36 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
 
     esconder() { return this.marcar('escondido', { em: u.hoje() }); },
 
-    /** Um endereço que abre o PDF durante dez minutos. O servidor confirma quem pede. */
-    async endereco(id) {
+    /** O nome com que o PDF fica guardado no aparelho. */
+    ficheiro(l) { return `${l.nome || `Volume ${LIVROS.indexOf(l) + 1} - ${l.titulo}`}.pdf`; },
+
+    /** Um endereço que serve o PDF durante dez minutos. O servidor confirma quem
+        pede. Com `nome`, o navegador guarda o ficheiro em vez de o mostrar. */
+    async endereco(id, nome) {
       const r = await fetch(`${base()}/object/sign/${caminho(id)}`, {
         method: 'POST', headers: await KA.nuvem._cabecalhos({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ expiresIn: VALIDADE })
       });
       const v = r.ok ? await r.json() : null;
       if (!v || !v.signedURL) throw new Error('Este ebook ainda não está disponível. Fala com o teu mentor.');
-      return base() + v.signedURL;
+      return base() + v.signedURL + (nome ? `&download=${encodeURIComponent(nome)}` : '');
     },
 
-    /** Abre o PDF num separador novo. */
-    async abrir(id) {
+    _disponivel(id) {
       const l = this.livro(id);
-      if (!l || !this.pronto(l)) return false;
-      if (!KA.nuvem.ativa()) { u.toast('Os ebooks abrem com a tua conta de aluno. Isto é a demonstração.'); return false; }
+      if (!l || !this.pronto(l)) return null;
+      if (!KA.nuvem.ativa()) { u.toast('Os ebooks abrem com a tua conta de aluno. Isto é a demonstração.'); return null; }
+      return l;
+    },
+    _falhou(e) { u.toast(e instanceof TypeError ? 'Sem ligação à internet.' : e.message); return false; },
+    _aberto(id) {
+      if (!this.estado(st.alunoAtivo(), id)) this.marcar(id, { aberto: u.hoje() });
+      return true;
+    },
+
+    /** Ler online: o PDF num separador novo. */
+    async abrir(id) {
+      if (!this._disponivel(id)) return false;
       /* O separador abre-se já, dentro do clique: depois de esperar pela rede,
          o telemóvel tratava-o como publicidade e bloqueava-o. */
       const aba = window.open('', '_blank');
@@ -9804,12 +9832,21 @@ body.oculto :is(.cp-col i, .cp-dica) { visibility: hidden; }
         if (aba) { aba.opener = null; aba.location.replace(url); } else location.href = url;
       } catch (e) {
         if (aba) aba.close();
-        u.toast(e instanceof TypeError ? 'Sem ligação à internet.' : e.message);
-        return false;
+        return this._falhou(e);
       }
-      const eu = st.alunoAtivo();
-      if (!this.estado(eu, id)) this.marcar(id, { aberto: u.hoje() });
-      return true;
+      return this._aberto(id);
+    },
+
+    /** Descarregar: o PDF fica no aparelho e a página do terminal não muda. */
+    async baixar(id) {
+      const l = this._disponivel(id);
+      if (!l) return false;
+      try {
+        const a = document.createElement('a');
+        a.href = await this.endereco(id, this.ficheiro(l));
+        a.click();
+      } catch (e) { return this._falhou(e); }
+      return this._aberto(id);
     },
 
     /* --- Do lado do mentor -------------------------------------------------- */
@@ -21429,8 +21466,9 @@ var qrcode = function() {
 /* === js/ui/material-ui.js === */
 /* ==========================================================================
    MATERIAL INICIAL no ecrã: a faixa no topo do Dashboard e a secção da
-   Biblioteca. Os botões trazem data-livro, data-livro-lido ou
-   data-material-fechar, e respondem em qualquer vista.
+   Biblioteca. Os botões trazem data-livro (ler online),
+   data-livro-baixar, data-livro-lido ou data-material-fechar, e respondem em
+   qualquer vista.
    ========================================================================== */
 (function (KA) {
   'use strict';
@@ -21444,9 +21482,11 @@ var qrcode = function() {
       <span class="ml-n">${[l.nome ? '' : `Volume ${n}`, l.paginas ? `${l.paginas} páginas` : ''].filter(Boolean).join(' · ')}</span>
       <b>${u.esc(l.titulo)}</b><span class="ml-sobre">${u.esc(l.sobre)}</span>`;
     if (!pronto) return `<article class="ml-livro ml-espera">${meio}<span class="tag">${l.desde ? `Abre a ${u.dataCurta(l.desde)}` : 'Em preparação'}</span></article>`;
-    const pode = mt.podeMarcar();
-    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir ${u.esc(l.nome || `o volume ${n}, ${l.titulo}`)} (PDF)">${meio}</button>
-      ${pode ? `<button type="button" class="btn sm ${e === 'Lido' ? 'ghost' : ''}" data-livro-lido="${l.id}" aria-pressed="${e === 'Lido'}">${e === 'Lido' ? u.icon('check', 13) + 'Lido' : 'Marcar como lido'}</button>`
+    const pode = mt.podeMarcar(), qual = u.esc(l.nome || `volume ${n}, ${l.titulo}`);
+    return `<article class="ml-livro"><button type="button" class="ml-abrir" data-livro="${l.id}" aria-label="Abrir ${qual} (PDF)">${meio}</button>
+      <div class="ml-opcoes"><button type="button" class="btn sm" data-livro="${l.id}" aria-label="Ler online: ${qual}">${u.icon('file', 14)}Ler online</button>
+        <button type="button" class="btn sm" data-livro-baixar="${l.id}" aria-label="Descarregar: ${qual} (PDF)">${u.icon('download', 14)}Descarregar</button></div>
+      ${pode ? `<button type="button" class="btn sm ghost" data-livro-lido="${l.id}" aria-pressed="${e === 'Lido'}">${e === 'Lido' ? u.icon('check', 13) + 'Lido' : 'Marcar como lido'}</button>`
         : `<span class="tag ${e === 'Lido' ? 'g' : ''}">${e || 'Por abrir'}</span>`}</article>`;
   }
 
@@ -21480,8 +21520,13 @@ var qrcode = function() {
   };
 
   document.addEventListener('click', (e) => {
-    const abrir = e.target.closest('[data-livro]'), lido = e.target.closest('[data-livro-lido]');
+    const abrir = e.target.closest('[data-livro]'), baixar = e.target.closest('[data-livro-baixar]'), lido = e.target.closest('[data-livro-lido]');
     if (abrir) { mt.abrir(abrir.dataset.livro).then((ok) => { if (ok) KA.app.render(true); }); return; }
+    if (baixar) {
+      baixar.disabled = true;
+      mt.baixar(baixar.dataset.livroBaixar).then((ok) => { baixar.disabled = false; if (ok) { KA.app.render(true); u.toast('O PDF está a ser descarregado.'); } });
+      return;
+    }
     if (lido) {
       const id = lido.dataset.livroLido, era = mt.estado(st.alunoAtivo(), id) === 'Lido';
       mt.marcar(id, { aberto: u.hoje(), lido: era ? null : u.hoje() });
@@ -22531,7 +22576,7 @@ var qrcode = function() {
       titulo: 'Biblioteca: material de estudo',
       serve: 'Os ebooks do material de estudo inicial, os dois livros do Kreiros e as orientações da academia, para leres em poucos minutos.',
       fazes: [
-        'Abre o volume 1 e marca-o como lido quando acabares.',
+        'Lê o volume 1 online ou descarrega-o, e marca-o como lido quando acabares.',
         'Lê a «Rotina antes da abertura» e usa-a já na próxima sessão.'
       ]
     },
@@ -28860,7 +28905,8 @@ var qrcode = function() {
 /* ==========================================================================
    VISTA — BIBLIOTECA
    Materiais da academia por categoria. O texto de cada um está em
-   core/orientacoes.js e lê-se aqui, numa janela.
+   core/orientacoes.js, lê-se aqui numa janela e guarda-se em PDF pela
+   impressão do navegador.
    ========================================================================== */
 (function (KA) {
   'use strict';
@@ -28878,6 +28924,30 @@ var qrcode = function() {
         <span class="st">${ui.estadoTag(m.estado)}</span>
       </span>
     </button>`;
+  }
+
+  /* A folha A4 com o texto. No ecrã não se vê; na impressão é a única coisa
+     que sai. Fica até a janela fechar: no iPhone o `afterprint` chega antes
+     de a folha estar pronta. */
+  let tituloDaPagina = '';
+  function limparFolha() {
+    const f = u.$('#folhaPdf');
+    if (!f) return;
+    f.remove();
+    document.body.classList.remove('com-folha');
+    document.title = tituloDaPagina;
+  }
+  function guardarPdf(m, o) {
+    limparFolha();
+    tituloDaPagina = document.title;
+    document.title = m.titulo;   // o navegador dá este nome ao ficheiro
+    const f = document.createElement('div');
+    f.id = 'folhaPdf';
+    f.innerHTML = `<style>@page { size: A4 portrait; margin: 18mm; }</style>
+      <p class="fp-topo">Kunanga Academy · ${u.esc(m.categoria)}</p><h1>${u.esc(m.titulo)}</h1><div class="or-texto">${o.corpo}</div>`;
+    document.body.appendChild(f);
+    document.body.classList.add('com-folha');
+    window.print();
   }
 
   KA.views.biblioteca = {
@@ -28906,7 +28976,7 @@ var qrcode = function() {
           titulo: 'Progresso de leitura',
           meta: `${mats.length ? Math.round(lidos / mats.length * 100) : 0}%`,
           corpo: `<span class="bar"><i style="width:${mats.length ? lidos / mats.length * 100 : 0}%"></i></span>
-                  <p class="small mt-3">Toca num material para o leres. Ler tudo é uma das quatro metas do programa.</p>`
+                  <p class="small mt-3">Toca num material para o leres online ou guardares em PDF. Ler tudo é uma das quatro metas do programa.</p>`
         })}
         <div class="filters mt-4">${chips}</div>
         ${lista.length
@@ -28945,9 +29015,12 @@ var qrcode = function() {
         foco: '[data-fechar]',
         corpo: o ? `<div class="or-texto">${o.corpo}</div>` : '<p class="small">Este material ainda não tem texto. Fala com o teu mentor.</p>',
         rodape: `${KA.Auth.eMentor() ? '' : `<button class="btn ${lido ? '' : 'pri'}" data-or-lido>${lido ? 'Marcar como não lido' : `${u.icon('check', 14)}Marcar como lido`}</button>`}
+          ${o ? `<button class="btn" data-or-pdf>${u.icon('download', 14)}Guardar em PDF</button>` : ''}
           ${ir ? `<button class="btn ghost" data-or-ir>${u.esc(ir[1])}</button>` : ''}`,
+        aoFechar: limparFolha,
         aoMontar: (mo) => {
-          const bLido = mo.querySelector('[data-or-lido]'), bIr = mo.querySelector('[data-or-ir]');
+          const bLido = mo.querySelector('[data-or-lido]'), bIr = mo.querySelector('[data-or-ir]'), bPdf = mo.querySelector('[data-or-pdf]');
+          if (bPdf) bPdf.addEventListener('click', () => guardarPdf(m, o));
           if (bLido) bLido.addEventListener('click', () => {
             this.marcar(m, lido ? 'Pendente' : 'Lido');
             ui.fechar();

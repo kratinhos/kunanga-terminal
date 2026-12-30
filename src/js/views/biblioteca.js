@@ -1,7 +1,8 @@
 /* ==========================================================================
    VISTA — BIBLIOTECA
    Materiais da academia por categoria. O texto de cada um está em
-   core/orientacoes.js e lê-se aqui, numa janela.
+   core/orientacoes.js, lê-se aqui numa janela e guarda-se em PDF pela
+   impressão do navegador.
    ========================================================================== */
 (function (KA) {
   'use strict';
@@ -19,6 +20,30 @@
         <span class="st">${ui.estadoTag(m.estado)}</span>
       </span>
     </button>`;
+  }
+
+  /* A folha A4 com o texto. No ecrã não se vê; na impressão é a única coisa
+     que sai. Fica até a janela fechar: no iPhone o `afterprint` chega antes
+     de a folha estar pronta. */
+  let tituloDaPagina = '';
+  function limparFolha() {
+    const f = u.$('#folhaPdf');
+    if (!f) return;
+    f.remove();
+    document.body.classList.remove('com-folha');
+    document.title = tituloDaPagina;
+  }
+  function guardarPdf(m, o) {
+    limparFolha();
+    tituloDaPagina = document.title;
+    document.title = m.titulo;   // o navegador dá este nome ao ficheiro
+    const f = document.createElement('div');
+    f.id = 'folhaPdf';
+    f.innerHTML = `<style>@page { size: A4 portrait; margin: 18mm; }</style>
+      <p class="fp-topo">Kunanga Academy · ${u.esc(m.categoria)}</p><h1>${u.esc(m.titulo)}</h1><div class="or-texto">${o.corpo}</div>`;
+    document.body.appendChild(f);
+    document.body.classList.add('com-folha');
+    window.print();
   }
 
   KA.views.biblioteca = {
@@ -47,7 +72,7 @@
           titulo: 'Progresso de leitura',
           meta: `${mats.length ? Math.round(lidos / mats.length * 100) : 0}%`,
           corpo: `<span class="bar"><i style="width:${mats.length ? lidos / mats.length * 100 : 0}%"></i></span>
-                  <p class="small mt-3">Toca num material para o leres. Ler tudo é uma das quatro metas do programa.</p>`
+                  <p class="small mt-3">Toca num material para o leres online ou guardares em PDF. Ler tudo é uma das quatro metas do programa.</p>`
         })}
         <div class="filters mt-4">${chips}</div>
         ${lista.length
@@ -86,9 +111,12 @@
         foco: '[data-fechar]',
         corpo: o ? `<div class="or-texto">${o.corpo}</div>` : '<p class="small">Este material ainda não tem texto. Fala com o teu mentor.</p>',
         rodape: `${KA.Auth.eMentor() ? '' : `<button class="btn ${lido ? '' : 'pri'}" data-or-lido>${lido ? 'Marcar como não lido' : `${u.icon('check', 14)}Marcar como lido`}</button>`}
+          ${o ? `<button class="btn" data-or-pdf>${u.icon('download', 14)}Guardar em PDF</button>` : ''}
           ${ir ? `<button class="btn ghost" data-or-ir>${u.esc(ir[1])}</button>` : ''}`,
+        aoFechar: limparFolha,
         aoMontar: (mo) => {
-          const bLido = mo.querySelector('[data-or-lido]'), bIr = mo.querySelector('[data-or-ir]');
+          const bLido = mo.querySelector('[data-or-lido]'), bIr = mo.querySelector('[data-or-ir]'), bPdf = mo.querySelector('[data-or-pdf]');
+          if (bPdf) bPdf.addEventListener('click', () => guardarPdf(m, o));
           if (bLido) bLido.addEventListener('click', () => {
             this.marcar(m, lido ? 'Pendente' : 'Lido');
             ui.fechar();
