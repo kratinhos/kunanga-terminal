@@ -108,6 +108,14 @@ const CONJUNTO = { '@type': 'DefinedTermSet', '@id': `${SITE}/dicionario/#conjun
 /* --- Dicionário ------------------------------------------------------------- */
 const curto = (s, max) => (s.length <= max ? s : s.slice(0, max - 1).replace(/\s+\S*$/, '') + '…');
 
+/* O título diz só o que a página tem: a conta quando há fórmula, o exemplo quando há exemplo. */
+export function tituloTermo(t) {
+  if (t.titulo) return t.titulo;
+  const resto = t.formula ? 'o que é e como se calcula' : t.exemplo ? 'o que é, com um exemplo' : 'o que é';
+  const longo = `${t.nome} no trading: ${resto}`;
+  return !/trading|\(/i.test(t.nome) && longo.length <= 60 ? longo : curto(`${t.nome}: ${resto}`, 60);
+}
+
 function paginaTermo(t) {
   const rota = `/dicionario/${t.slug}/`;
   const ligados = (t.relacionados || []).map(termo).filter(Boolean);
@@ -123,7 +131,7 @@ ${t.formula ? `  <h2 id="calculo">Como se calcula</h2>\n  <p class="c-formula">$
   ${convite}`;
   return pagina({
     rota, atual: '/dicionario/',
-    titulo: t.titulo || curto(`${t.nome}: o que é e como se calcula`, 60),
+    titulo: tituloTermo(t),
     desc: curto(t.def, 158),
     dados: { '@context': 'https://schema.org', '@graph': [
       { '@type': 'DefinedTerm', '@id': `${SITE}${rota}#termo`, name: t.nome, description: t.def, url: SITE + rota, inDefinedTermSet: { '@id': CONJUNTO['@id'] } },

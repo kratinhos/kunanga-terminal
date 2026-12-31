@@ -94,6 +94,7 @@ test('as páginas públicas levam à calculadora', () => {
   assert.equal(ler('conhecer/index.html').split('href="../ferramentas/calculadora-de-risco/"').length - 1, 3, 'topo, corpo e rodapé da apresentação');
   const topo = ler('conhecer/index.html').split('<h1>')[0];
   assert.match(topo, /<a class="novidade" href="\.\.\/ferramentas\/calculadora-de-risco\/">/, 'anúncio por cima do título');
+  assert.ok(ler('conhecer/modelo.html').includes('<a class="novidade"'), 'o anúncio também está no modelo, senão perde-se ao gerar');
 });
 
 test('o índice das ferramentas leva a todas e está nos cabeçalhos', () => {

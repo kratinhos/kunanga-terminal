@@ -73,6 +73,7 @@
     if (calmo) return;
     $$('h1, .cab h2, .final h2').forEach(function (h) {
       if (h.id) return;                       // o título dos planos muda com os preços
+      if (h.matches('h1') && performance.now() > 1200) return;   // já se leu: não o apagar para o animar outra vez
       partir(h);
       var topo = h.getBoundingClientRect().top;
       h.classList.add('desfocado');

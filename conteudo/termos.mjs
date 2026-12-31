@@ -279,6 +279,7 @@ export const TERMOS = [
   /* --- Mesas proprietárias ------------------------------------------------ */
   {
     slug: 'prop-firm', nome: 'Prop firm (mesa proprietária)', cat: 'Mesas proprietárias',
+    titulo: 'Prop firm (mesa proprietária): o que é e como funciona',
     def: 'Uma empresa que dá ao trader uma conta para operar depois de ele passar uma avaliação paga, e lhe paga uma parte do lucro.',
     explicacao: [
       'A avaliação tem regras: um objetivo de lucro, uma perda máxima por dia, uma perda máxima total e, por vezes, um número mínimo de dias ou uma regra de consistência. Quem passa recebe uma conta financiada e fica com a parte do lucro que a mesa definir.',
@@ -302,6 +303,7 @@ export const TERMOS = [
   /* --- Disciplina --------------------------------------------------------- */
   {
     slug: 'overtrading', nome: 'Overtrading', cat: 'Disciplina',
+    titulo: 'Overtrading: o que é e como evitar · Kunanga',
     def: 'Operar mais do que o plano prevê: entradas sem o setup completo, ou várias seguidas para recuperar uma perda.',
     explicacao: [
       'Quase sempre aparece depois de uma perda ou de um dia parado, e quase sempre custa dinheiro, porque as operações extra não cumprem as regras que dão vantagem ao modelo.',
