@@ -44,7 +44,7 @@ const SW = path.join(RAIZ, 'sw.js');
    A Cloudflare lê os cabeçalhos do ficheiro _headers. */
 const GUIAS = ['', 'mt5/', 'mt4/', 'ctrader/', 'ninjatrader/', 'importar-historico/'].map((g) => `guias/${g}index.html`);
 const PUBLICO = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'manifest.json', 'consentimento.js', 'legal.css',
-  'icones', 'fontes', 'material', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', ...GUIAS, 'guias/guias.css', 'conhecer/index.html', 'conhecer/movimento.js', 'conhecer/img', 'dicionario', 'como-trabalhamos', 'ferramentas'];
+  'icones', 'fontes', 'material', 'leitor', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', ...GUIAS, 'guias/guias.css', 'conhecer/index.html', 'conhecer/movimento.js', 'conhecer/img', 'dicionario', 'como-trabalhamos', 'ferramentas'];
 const SUPABASE = 'https://dbvkbhdsfqelgreuvnbg.supabase.co';
 
 /** Os hashes dos <script> embutidos, para a CSP só deixar correr esses.
@@ -103,6 +103,8 @@ function cabecalhos(app) {
     bloco('/conhecer/img/*', ['Cache-Control: public, max-age=86400']),
     bloco('/fontes/*', ['Cache-Control: public, max-age=2592000']),
     bloco('/material/*', ['Cache-Control: public, max-age=86400']),
+    // A versão do PDF.js vai no nome do ficheiro.
+    bloco('/leitor/*', ['Cache-Control: public, max-age=31536000, immutable']),
     bloco('/sw.js', ['Cache-Control: no-cache']),
     bloco('/mt4/*', ['Content-Disposition: attachment']),
     bloco('/mt5/*', ['Content-Disposition: attachment']),

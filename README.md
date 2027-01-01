@@ -167,7 +167,9 @@ secção própria na Biblioteca. O PDF chama-se `merda-1.pdf` e `merda-2.pdf` no
 balde. Um livro com `desde` só abre no terminal a partir desse dia; o mentor pode
 enviá-lo antes.
 
-Cada livro tem duas opções: "Ler online" abre o PDF num separador e
+Cada livro tem duas opções: "Ler online" abre-o no leitor do terminal
+(`src/js/ui/leitor.js`), que desenha as páginas com o PDF.js da Mozilla
+(Apache 2.0, na pasta `leitor/`, carregado só quando se abre um livro), e
 "Descarregar" pede-o ao servidor com `download=<nome>`, para o navegador o
 guardar. As orientações guardam-se em PDF pela impressão do navegador.
 

@@ -58,7 +58,28 @@ test('as leituras seguem para outro aparelho e chegam ao mentor', () => {
   assert.equal(m.mt.estado(m.eu, 'inicial-2'), 'Lido');
 });
 
-test('abrir um PDF: separador aberto antes da rede, e fechado se o servidor recusar', async () => {
+test('ler online abre o leitor do terminal, e só conta como aberto se o livro apareceu', async () => {
+  for (const abriu of [true, false]) {
+    const { KA, mt, eu } = entrar(), pedidos = [];
+    KA.leitor = { abrir: async (l) => { pedidos.push(l.id); return abriu; } };
+    KA.nuvem.ativa = () => false;
+    assert.equal(await mt.abrir('inicial-3'), false);
+    KA.nuvem.ativa = () => true;
+    assert.equal(await mt.abrir('inicial-3'), abriu);
+    assert.deepEqual(pedidos, ['inicial-3']);
+    assert.equal(mt.estado(eu, 'inicial-3'), abriu ? 'Aberto' : '');
+  }
+});
+
+test('o PDF.js que o leitor pede existe, com a licença, e só vem do próprio site', () => {
+  const fonte = fs.readFileSync(new URL('../src/js/ui/leitor.js', import.meta.url), 'utf8');
+  const versao = fonte.match(/VERSAO = '([\d.]+)'/)[1];
+  assert.deepEqual(fs.readdirSync(new URL('../leitor/', import.meta.url)).sort(), ['LICENSE', `pdf-${versao}.js`, `pdf.worker-${versao}.js`]);
+  for (const f of ['pdf', 'pdf.worker']) assert.ok(fs.readFileSync(new URL(`../leitor/${f}-${versao}.js`, import.meta.url), 'utf8').includes(versao), f);
+  assert.doesNotMatch(fonte, /https?:\/\//);
+});
+
+test('noutro separador: aberto antes da rede, e fechado se o servidor recusar', async () => {
   for (const aceite of [true, false]) {
     const { KA, mt, eu } = entrar();
     const passos = [], janela = KA.u.$.constructor('return this')();
@@ -67,7 +88,7 @@ test('abrir um PDF: separador aberto antes da rede, e fechado se o servidor recu
     KA.nuvem._cabecalhos = async () => ({});
     janela.window.open = () => { passos.push('abre'); return { close: () => passos.push('fecha'), location: { replace: (x) => passos.push(x) } }; };
     janela.window.fetch = async (x) => { passos.push('rede ' + x.split('/storage/v1')[1]); return { ok: aceite, json: async () => ({ signedURL: '/object/sign/x?token=t' }) }; };
-    assert.equal(await mt.abrir('inicial-1'), aceite);
+    assert.equal(await mt.abrirFora('inicial-1'), aceite);
     assert.deepEqual(passos.slice(0, 2), ['abre', 'rede /object/sign/materiais/acad/inicial-1.pdf']);
     if (aceite) assert.match(passos[2], /\/storage\/v1\/object\/sign\/x\?token=t$/); else assert.equal(passos[2], 'fecha');
     assert.equal(mt.estado(eu, 'inicial-1'), aceite ? 'Aberto' : '');

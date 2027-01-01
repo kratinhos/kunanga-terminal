@@ -1,0 +1,38 @@
+/* ==========================================================================
+   LEITOR (ui/leitor.js): o livro em ecrã inteiro. Uma barra em cima com o
+   nome, as folhas a correr por baixo, e a página e o tamanho numa pílula.
+   ========================================================================== */
+#leitor { position: fixed; inset: 0; z-index: 92; display: flex; flex-direction: column; background: var(--panel-3); animation: guiaFundo .2s var(--ease); }
+body.a-ler { overflow: hidden; }
+
+.lt-topo { flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.lt-topo h2 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.lt-topo .btn { flex: none; min-height: 40px; }
+
+.lt-rolo { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; position: relative; outline: none; }
+.lt-rolo:focus-visible { box-shadow: inset 0 0 0 2px var(--brand-lt); }
+.lt-folhas { display: grid; gap: 14px; justify-content: center; width: max-content; min-width: 100%; padding: 12px 8px calc(96px + env(safe-area-inset-bottom)); }
+.lt-pagina { width: var(--folha); background: #fff; border-radius: 3px; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 10px 26px -18px rgba(0, 0, 0, .5); }
+.lt-pagina canvas { display: block; width: 100%; height: 100%; }
+
+.lt-aviso { display: grid; place-content: center; justify-items: center; gap: 16px; min-height: 100%; padding: 24px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.lt-fim { display: grid; justify-items: center; gap: 12px; padding: 26px 0 10px; font-size: 15px; }
+
+.lt-barra { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 99px; background: var(--panel); border: 1px solid var(--edge); box-shadow: 0 14px 34px -14px rgba(0, 0, 0, .6); font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lt-barra[hidden] { display: none; }
+.lt-barra button { display: grid; place-items: center; padding: 0 0 2px; width: 42px; height: 42px; border: 0; border-radius: 50%; background: none; color: var(--ink); font: inherit; font-size: 21px; line-height: 1; cursor: pointer; }
+.lt-barra button:hover { background: var(--panel-3); } .lt-barra button:disabled { opacity: .35; cursor: default; background: none; }
+.lt-barra button:focus-visible, .lt-barra input:focus-visible { outline: 2px solid var(--brand-lt); outline-offset: 1px; }
+/* 16px: com menos, o iPhone aproxima a página quando se toca no campo. */
+.lt-barra input { width: 46px; height: 34px; padding: 0 4px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel-2); color: var(--ink); font: inherit; font-size: 16px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.lt-barra input::-webkit-inner-spin-button, .lt-barra input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.lt-total { padding: 0 6px 0 8px; color: var(--mute); }
+.lt-barra i { width: 1px; height: 24px; margin: 0 4px; background: var(--edge); }
+
+@media (max-width: 560px) {
+  .lt-topo { padding-left: 8px; padding-right: 8px; gap: 6px; }
+  .lt-topo h2 { font-size: 14px; }
+  .lt-topo [data-livro-baixar] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lt-topo [data-livro-baixar] { min-width: 42px; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { #leitor { animation: none; } }

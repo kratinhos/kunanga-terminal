@@ -102,8 +102,14 @@
       return true;
     },
 
-    /** Ler online: o PDF num separador novo. */
+    /** Ler online: dentro do terminal (ui/leitor.js). */
     async abrir(id) {
+      const l = this._disponivel(id);
+      return l && await KA.leitor.abrir(l) ? this._aberto(id) : false;
+    },
+
+    /** O PDF num separador novo, para os navegadores onde o leitor não funciona. */
+    async abrirFora(id) {
       if (!this._disponivel(id)) return false;
       /* O separador abre-se já, dentro do clique: depois de esperar pela rede,
          o telemóvel tratava-o como publicidade e bloqueava-o. */
