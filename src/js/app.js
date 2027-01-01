@@ -160,8 +160,9 @@
       const alvo = location.hash.replace('#/', '');
       this.ir(this.menu().some((m) => m.id === alvo) ? alvo : inicial);
 
-      // Primeira entrada de um aluno: a visita guiada abre sozinha.
-      if (KA.guia) KA.guia.talvez();
+      // Em dezembro e janeiro, os votos de ano novo. Depois, na primeira
+      // entrada de um aluno, a visita guiada abre sozinha.
+      KA.anoNovo.talvez(() => KA.guia.talvez());
       if (KA.instalar) KA.instalar.talvez();
 
       if (this.novo) {
