@@ -39,6 +39,7 @@
   const login = {
     mostrar(mensagem, tom) {
       KA.guia.parar();
+      KA.avisos.desligar();
       const gate = u.$('#gate');
       const nv = KA.nuvem;
       const academia = nv.ligada() ? (nv.cfg.academiaNome || 'a tua academia') : '';

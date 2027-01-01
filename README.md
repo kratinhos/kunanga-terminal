@@ -45,6 +45,13 @@ Quem abre a raiz do site sem sessão vai para a apresentação, em `/conhecer/`.
 formulário de entrada está em `/#entrar`: é esse o endereço a usar nos botões e
 nas mensagens que mandam alguém entrar.
 
+## Ofertas de prop firms
+
+O cartão das ofertas vem do serviço Kunanga Alertas (repositório
+`kunanga-alertas`), onde os avisos se criam e publicam. `avisos-cartao.js` é uma
+cópia do `dist/sdk/v1.js` desse repositório: para mudar o cartão, copia-se o
+ficheiro novo e corre-se o build. Cada pessoa pode escondê-lo em Perfil, Aparência.
+
 ## Testes
 
 ```bash

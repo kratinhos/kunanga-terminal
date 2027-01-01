@@ -11397,6 +11397,70 @@ body.a-ler { overflow: hidden; }
 
 </script>
 <script>
+/* === js/core/avisos.js === */
+/* ==========================================================================
+   AVISOS: o cartão flutuante com as ofertas de prop firms.
+
+   Os avisos criam-se no painel do serviço Kunanga Alertas (repositório
+   kunanga-alertas). O código do cartão é uma cópia servida por este site,
+   em avisos-cartao.js: a sessão está no localStorage, por isso nenhum script
+   de outro domínio entra aqui, e a CSP só autoriza o serviço em connect-src.
+
+   O serviço recebe um identificador aleatório deste navegador e o que a
+   pessoa fez com cada aviso. Não recebe o nome, o email nem dados da conta.
+   ========================================================================== */
+(function (KA) {
+  'use strict';
+
+  const CHAVE = 'avisos:ofertas';
+  const SERVICO = 'https://kunanga-alertas.kukulatech.workers.dev';
+  const PLATAFORMA = { platform: 'terminal', key: 'kn_pub_3b3fafc7904850921f02d728be38fd02' };   // pública
+  /* O serviço só responde a este endereço. */
+  const SITIO = 'terminal.kunangacourse.com';
+  /* O cartão já se desvia dos menus e das barras fixas. */
+  const NAO_TAPAR = ['.chartwrap', '#colContas', '#colDia', 'iframe', '[role="dialog"]', '#toast'];
+
+  let aceso = false, pedido = null;
+
+  function querer() {
+    try { return localStorage.getItem(CHAVE) !== '0'; } catch (e) { return true; }
+  }
+
+  function codigo() {
+    return pedido || (pedido = new Promise((feito, erro) => {
+      const s = document.createElement('script');
+      s.src = '/avisos-cartao.js';
+      s.onload = feito;
+      s.onerror = () => { pedido = null; erro(new Error('avisos-cartao.js')); };
+      document.head.appendChild(s);
+    }));
+  }
+
+  /** Chamado quando a pessoa entra. Sem serviço ou sem rede, o terminal segue sem avisos. */
+  function ligar() {
+    if (aceso || !querer() || location.hostname !== SITIO) return;
+    aceso = true;
+    codigo().then(() => {
+      if (aceso) window.KunangaAlerts.init({ endpoint: SERVICO, ...PLATAFORMA, avoid: NAO_TAPAR });
+    }).catch(() => { aceso = false; });
+  }
+
+  /** Chamado quando a sessão acaba. */
+  function desligar() {
+    aceso = false;
+    if (window.KunangaAlerts) window.KunangaAlerts.destroy();
+  }
+
+  function escolher(sim) {
+    try { if (sim) localStorage.removeItem(CHAVE); else localStorage.setItem(CHAVE, '0'); } catch (e) { /* vale só nesta visita */ }
+    if (sim) ligar(); else desligar();
+  }
+
+  KA.avisos = { querer, ligar, desligar, escolher };
+})(window.KA = window.KA || {});
+
+</script>
+<script>
 /* === js/core/importar.js === */
 /* ==========================================================================
    IMPORTAR — o histórico de uma plataforma de trading, direto para o journal.
@@ -22685,6 +22749,7 @@ var qrcode = function() {
   const login = {
     mostrar(mensagem, tom) {
       KA.guia.parar();
+      KA.avisos.desligar();
       const gate = u.$('#gate');
       const nv = KA.nuvem;
       const academia = nv.ligada() ? (nv.cfg.academiaNome || 'a tua academia') : '';
@@ -29826,6 +29891,10 @@ var qrcode = function() {
               + `<div class="ap-linha"><label class="flabel" for="ap-moeda">Moeda das contas</label><div>
                   <select id="ap-moeda" class="inp" data-ap-moeda>${O.moeda.map(([v, t]) => `<option value="${v}"${v === ap.moeda ? ' selected' : ''}>${u.esc(t)}</option>`).join('')}</select>
                   <p class="small mt-3">Muda só o símbolo. Os valores são os da corretora, sem conversão.</p></div></div>`
+              + `<div class="ap-linha"><span class="flabel" id="ap-ofertas">Ofertas de prop firms</span><div>
+                  <div class="seg" role="group" aria-labelledby="ap-ofertas">${[['1', 'Mostrar'], ['0', 'Esconder']].map(([v, t]) =>
+                    `<button type="button" data-ofertas="${v}" class="${(v === '1') === KA.avisos.querer() ? 'on' : ''}" aria-pressed="${(v === '1') === KA.avisos.querer()}">${t}</button>`).join('')}</div>
+                  <p class="small mt-3">Descontos das mesas parceiras, num cartão no canto do ecrã. A Kunanga recebe uma comissão se comprares por eles.</p></div></div>`
               + `<div class="ap-linha"><span class="flabel">Foto</span><div><button class="btn sm" data-acao="editar">${u.icon('edit')}Mudar a foto no Editar perfil</button></div></div>`;
           })()
         })}</div>
@@ -29961,6 +30030,8 @@ var qrcode = function() {
           else KA.aparencia.mudar(ap.dataset.ap, ap.dataset.v);
           return;
         }
+        const of = e.target.closest('[data-ofertas]');
+        if (of) { KA.avisos.escolher(of.dataset.ofertas === '1'); KA.app.render(true); return; }
         const b = e.target.closest('[data-acao]');
         if (b) this.acao(b.dataset.acao);
       });
@@ -32164,6 +32235,7 @@ var qrcode = function() {
       if (!this._ligado) { this.ligarEventos(); this._ligado = true; }
       /* As posições da conta ligada atualizam-se sozinhas em qualquer página. */
       if (KA.contaUi) KA.contaUi.iniciar();
+      if (!s.bloqueado) KA.avisos.ligar();
 
       const alvo = location.hash.replace('#/', '');
       this.ir(this.menu().some((m) => m.id === alvo) ? alvo : inicial);

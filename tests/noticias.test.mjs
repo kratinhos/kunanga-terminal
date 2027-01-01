@@ -31,7 +31,7 @@ test('o endereço leva o idioma e o tema, abre nas notícias fortes e não diz d
 test('a página do terminal só autoriza a janela do TradingView, e as outras páginas nenhuma', () => {
   const b = ler('build.mjs');
   assert.match(b, /const TRADINGVIEW = 'https:\/\/www\.tradingview-widget\.com';/);
-  assert.equal(b.split('csp(app, { frame: TRADINGVIEW })').length - 1, 2);
+  assert.equal(b.split('csp(app, { frame: TRADINGVIEW, connect: ALERTAS })').length - 1, 2);
   assert.ok(!/csp\((landing|ler2)[^\n]*frame/.test(b));
 });
 

@@ -146,6 +146,10 @@
               + `<div class="ap-linha"><label class="flabel" for="ap-moeda">Moeda das contas</label><div>
                   <select id="ap-moeda" class="inp" data-ap-moeda>${O.moeda.map(([v, t]) => `<option value="${v}"${v === ap.moeda ? ' selected' : ''}>${u.esc(t)}</option>`).join('')}</select>
                   <p class="small mt-3">Muda só o símbolo. Os valores são os da corretora, sem conversão.</p></div></div>`
+              + `<div class="ap-linha"><span class="flabel" id="ap-ofertas">Ofertas de prop firms</span><div>
+                  <div class="seg" role="group" aria-labelledby="ap-ofertas">${[['1', 'Mostrar'], ['0', 'Esconder']].map(([v, t]) =>
+                    `<button type="button" data-ofertas="${v}" class="${(v === '1') === KA.avisos.querer() ? 'on' : ''}" aria-pressed="${(v === '1') === KA.avisos.querer()}">${t}</button>`).join('')}</div>
+                  <p class="small mt-3">Descontos das mesas parceiras, num cartão no canto do ecrã. A Kunanga recebe uma comissão se comprares por eles.</p></div></div>`
               + `<div class="ap-linha"><span class="flabel">Foto</span><div><button class="btn sm" data-acao="editar">${u.icon('edit')}Mudar a foto no Editar perfil</button></div></div>`;
           })()
         })}</div>
@@ -281,6 +285,8 @@
           else KA.aparencia.mudar(ap.dataset.ap, ap.dataset.v);
           return;
         }
+        const of = e.target.closest('[data-ofertas]');
+        if (of) { KA.avisos.escolher(of.dataset.ofertas === '1'); KA.app.render(true); return; }
         const b = e.target.closest('[data-acao]');
         if (b) this.acao(b.dataset.acao);
       });

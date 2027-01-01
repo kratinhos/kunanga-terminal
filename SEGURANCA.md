@@ -68,6 +68,7 @@ No build (`build.mjs`):
 - Na versão publicada, os scripts do terminal saem para um ficheiro `app-<hash>.js`.
 - Gera `publicar/_headers` com CSP por página (script-src só `'self'` e os hashes dos scripts embutidos, sem `unsafe-inline`), `frame-ancestors 'none'`, nosniff, Referrer-Policy, Permissions-Policy e HSTS. A Cloudflare lê este ficheiro.
 - O terminal só pode abrir uma janela de outro site (`frame-src`): o calendário económico do TradingView. Corre isolada (`sandbox`) e só carrega quando a pessoa a abre.
+- O cartão das ofertas de prop firms (`avisos-cartao.js`) é servido por este site. A CSP autoriza o serviço Kunanga Alertas só em `connect-src`, para nenhum script de outro domínio chegar à sessão.
 - `wrangler.jsonc` publica só `publicar/`.
 
 Na base de dados (`supabase/migrations/20261209120000_seguranca.sql`, aplicada):

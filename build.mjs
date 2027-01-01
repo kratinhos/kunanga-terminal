@@ -43,7 +43,7 @@ const SW = path.join(RAIZ, 'sw.js');
    (fontes, Edge Functions, migrações, testes) fica fora do site.
    A Cloudflare lê os cabeçalhos do ficheiro _headers. */
 const GUIAS = ['', 'mt5/', 'mt4/', 'ctrader/', 'ninjatrader/', 'importar-historico/'].map((g) => `guias/${g}index.html`);
-const PUBLICO = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'manifest.json', 'consentimento.js', 'legal.css',
+const PUBLICO = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'manifest.json', 'consentimento.js', 'avisos-cartao.js', 'legal.css',
   'icones', 'fontes', 'material', 'leitor', 'mt4', 'mt5', 'ctrader', 'ninjatrader', 'privacidade', 'termos', ...GUIAS, 'guias/guias.css', 'conhecer/index.html', 'conhecer/movimento.js', 'conhecer/img', 'dicionario', 'como-trabalhamos', 'ferramentas'];
 const SUPABASE = 'https://dbvkbhdsfqelgreuvnbg.supabase.co';
 
@@ -60,6 +60,8 @@ function hashesScripts(doc) {
 
 /* A janela do calendário económico no painel (src/js/core/noticias.js). */
 const TRADINGVIEW = 'https://www.tradingview-widget.com';
+/* Os avisos de prop firms (src/js/core/avisos.js): só dados, o código do cartão é deste site. */
+const ALERTAS = 'https://kunanga-alertas.kukulatech.workers.dev';
 
 function csp(doc, extra = {}) {
   return [
@@ -90,8 +92,8 @@ function cabecalhos(app) {
       'Cross-Origin-Opener-Policy: same-origin',
       'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'
     ]),
-    bloco('/', [`Content-Security-Policy: ${csp(app, { frame: TRADINGVIEW })}`]),
-    bloco('/index.html', [`Content-Security-Policy: ${csp(app, { frame: TRADINGVIEW })}`]),
+    bloco('/', [`Content-Security-Policy: ${csp(app, { frame: TRADINGVIEW, connect: ALERTAS })}`]),
+    bloco('/index.html', [`Content-Security-Policy: ${csp(app, { frame: TRADINGVIEW, connect: ALERTAS })}`]),
     bloco('/conhecer/', [`Content-Security-Policy: ${csp(landing)}`]),
     bloco('/conhecer/index.html', [`Content-Security-Policy: ${csp(landing)}`]),
     bloco('/privacidade/', [`Content-Security-Policy: ${legal}`]),
