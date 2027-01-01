@@ -3,19 +3,22 @@
    artifício e os votos ao centro. É de noite nos dois temas.
    ========================================================================== */
 #anoNovo {
-  position: fixed; inset: 0; z-index: 95; overflow: hidden auto; display: grid; padding: 24px 20px;
+  /* O corpo do ano manda no resto. Cabe na largura de um telemóvel em pé e na altura de um deitado. */
+  --n: min(31vw, 30vh, 340px); --n: min(31vw, 30svh, 340px);
+  position: fixed; inset: 0; z-index: 95; overflow: hidden auto; display: grid;
+  padding: max(clamp(10px, 4vh, 24px), env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(clamp(10px, 4vh, 24px), env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   color: #fff; background: radial-gradient(120% 90% at 50% 110%, #0C2A6B 0%, #071233 46%, #03071A 100%);
   animation: entrarFade .35s ease-out both;
 }
 #anoNovo:focus { outline: none; }
 #anoNovo canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.an-in { position: relative; margin: auto; display: grid; justify-items: center; text-align: center; max-width: 640px; }
+.an-in { position: relative; margin: auto; display: grid; justify-items: center; text-align: center; max-width: 100%; }
 .an-in h2 { position: relative; display: grid; justify-items: center; font-weight: 650; }
-.an-in h2 span { grid-area: 1 / 1; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(34px, 5vw, 60px); line-height: 1; color: #7DEBFF; }
+.an-in h2 span { grid-area: 1 / 1; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(28px, calc(var(--n) * .27), 88px); line-height: 1; color: #7DEBFF; }
 .an-feliz i { display: inline-block; }
 .an-adeus, .an-brilho { visibility: hidden; }
 .an-in h2 b {
-  font-size: clamp(104px, 21vw, 232px); font-weight: 700; line-height: 1; letter-spacing: -.025em; padding: 0 .06em; font-kerning: none;
+  font-size: var(--n); font-weight: 700; line-height: 1; letter-spacing: -.025em; padding: 0 .06em; font-kerning: none;
   color: transparent; background: linear-gradient(105deg, transparent 44%, #fff 50%, transparent 56%) 120% 0 / 300% 100% no-repeat, linear-gradient(180deg, #fff 18%, #FFE3A1 58%, #FFB020 100%);
   background-clip: text; -webkit-background-clip: text;
 }
@@ -30,9 +33,9 @@
 .an-vivo.an-virou h2 b { opacity: 1; animation: anAcende .8s ease-out both, anLuz 2.6s ease-in-out .7s infinite; }
 .an-virou .an-brilho { visibility: visible; animation: anBrilho 2.6s ease-in-out var(--d) infinite both; }
 .an-vivo p { opacity: 0; }
-.an-in p { margin-top: 14px; max-width: 30ch; font-size: clamp(17px, 2vw, 21px); line-height: 1.45; text-wrap: balance; text-shadow: 0 1px 14px #03071A, 0 0 3px #03071A; }
+.an-in p { margin-top: clamp(8px, calc(var(--n) * .07), 22px); max-width: 30ch; overflow-wrap: anywhere; font-size: clamp(16px, calc(var(--n) * .09), 28px); line-height: 1.45; text-wrap: balance; text-shadow: 0 1px 14px #03071A, 0 0 3px #03071A; }
 .an-vivo.an-virou p { opacity: 1; animation: anSobe .7s var(--ease) .35s both; }
-.an-in .btn { margin-top: 28px; min-height: 46px; padding: 12px 26px; font-size: 15px; animation: anSobe .7s var(--ease) .85s both; }
+.an-in .btn { margin-top: clamp(14px, calc(var(--n) * .13), 38px); min-height: 46px; padding: 12px 26px; font-size: 15px; animation: anSobe .7s var(--ease) .85s both; }
 .an-in .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 @keyframes anSobe { from { opacity: 0; transform: translateY(16px); } }

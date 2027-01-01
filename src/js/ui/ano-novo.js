@@ -56,37 +56,40 @@
 
   /** Põe o fogo de artifício a correr no canvas. Devolve a função que o pára. */
   function fogo(tela, { ano, numero, saltou, virou, acabou }) {
-    const c = tela.getContext('2d'), pequeno = innerWidth < 700, dpr = Math.min(devicePixelRatio || 1, pequeno ? 1.5 : 2);
-    let L = 0, A = 0, foguetes = [], faiscas = [], t = 0, antes = 0, proximo = 1.75, lado = 0, final = false, pedido = 0;
+    const c = tela.getContext('2d');
+    let pequeno = false, dpr = 1, L = 0, A = 0, foguetes = [], faiscas = [], t = 0, antes = 0, proximo = 1.75, lado = 0, final = false, pedido = 0;
     let estrelas = [], papeis = [], clarao = [], escrita = [], partiu = false, escrito = false, ritmo = .016;
     const ouro = halo('#FFC04A'), ciano = halo('#5FD8FF'), branco = halo('#DCE9FF'), ceuOuro = halo('#FFC04A', 256), ceuCiano = halo('#5FD8FF', 256);
     const medir = () => {
       L = innerWidth; A = innerHeight;
+      pequeno = L < 700 || A < 500;   // também o telemóvel deitado
+      /* Nítido, mas nunca mais de quatro milhões de pontos: um ecrã 4K ia abaixo. */
+      dpr = Math.max(1, Math.min(devicePixelRatio || 1, pequeno ? 1.5 : 2, Math.sqrt(4e6 / (L * A))));
       tela.width = L * dpr; tela.height = A * dpr;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.lineCap = 'round';
       estrelas = Array.from({ length: pequeno ? 40 : 80 }, () => [Math.random() * L, Math.random() * A * .8, entre(.6, 1.5), entre(0, 6), entre(.8, 2.4)]);
-      if (t < SALTA) escrever();
+      /* Rodar o telemóvel muda o ano de sítio: as luzes têm de ir ter com ele. */
+      if (t < VIRA) escrever(); else escrita = [];
     };
     /* Cada luz tem um lugar no ano velho, outro no novo, e o caminho entre os dois. */
     const escrever = () => {
-      const n = pequeno ? 560 : 1000, de = luzes(String(ano - 1), numero, n), ate = luzes(String(ano), numero, n);
+      const corpo = parseFloat(getComputedStyle(numero).fontSize), n = Math.round(u.clamp(corpo * 5, 480, 1300)), de = luzes(String(ano - 1), numero, n), ate = luzes(String(ano), numero, n);
       const r = numero.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       escrita = de.length && ate.length ? de.map(([x, y], i) => {
         const ang = Math.atan2(y - cy, x - cx) + entre(-.7, .7), longe = Math.min(L, A) * entre(.16, .62);
         return { x, y, fx: ate[i][0], fy: ate[i][1], mx: x + Math.cos(ang) * longe * 1.5, my: y + Math.sin(ang) * longe - 30,
-          acende: entre(0, .5), parte: SALTA + entre(0, .16), chega: VIRA - entre(0, .22), fase: entre(0, 6), cai: entre(20, 90), luz: i % 5 ? i % 2 ? branco : ciano : ouro };
+          acende: entre(0, .5), parte: SALTA + entre(0, .16), chega: VIRA - entre(0, .22), fase: entre(0, 6), lado: u.clamp(corpo * .046, 7.5, 14), cai: entre(20, 90), luz: i % 5 ? i % 2 ? branco : ciano : ouro };
       }) : [];
     };
     const desenharAno = () => {
       const fica = 1 - (t - VIRA) / .9;
       if (fica <= 0) { escrita = []; return; }
-      const lado = pequeno ? 8 : 10;
       escrita.forEach((p) => {
         const k = u.clamp((t - p.parte) / (p.chega - p.parte), 0, 1), s = suave(k), q = 1 - s;
         /* Ida e volta pelo ponto mais longe; depois de o ano estar escrito, as luzes caem. */
         const x = q * q * p.x + 2 * q * s * p.mx + s * s * p.fx, y = q * q * p.y + 2 * q * s * p.my + s * s * p.fy + (t > VIRA ? Math.pow(t - VIRA, 2) * p.cai : 0);
-        const tam = lado * (1 + Math.sin(k * Math.PI) * .9);
+        const tam = p.lado * (1 + Math.sin(k * Math.PI) * .9);
         c.globalAlpha = u.clamp((t - p.acende) * 5, 0, 1) * (t > VIRA ? fica : 1) * (.72 + .28 * Math.sin(t * 9 + p.fase));
         c.drawImage(k > .5 ? ouro : p.luz, x - tam / 2, y - tam / 2, tam, tam);
       });
@@ -225,7 +228,7 @@
         <div class="an-in"><h2 aria-label="Feliz ${ano}"><span class="an-adeus" aria-hidden="true">Adeus</span>
             <span class="an-feliz" aria-hidden="true">${[...'Feliz'].map((l, i) => `<i style="--i:${i}">${l}</i>`).join('')}</span>
             <b aria-hidden="true">${ano}</b>${BRILHOS.map(([x, y, s, d]) => `<svg class="an-brilho" viewBox="0 0 24 24" aria-hidden="true" style="left:${x}%;top:${y}%;--s:${s}px;--d:${d}s"><path d="M12 0c.9 7.4 3.7 10.9 12 12-8.300 1.100-11.100 4.600-12 12-.9-7.400-3.700-10.900-12-12 8.300-1.100 11.100-4.600 12-12Z" fill="#fff"/></svg>`).join('')}</h2>
-          <p id="anVotos">${u.esc(votos)}</p>
+          <p id="anVotos">${u.esc(votos).replace('deseja-te', '<span style="white-space:nowrap">deseja-te</span>')}</p>
           <button type="button" class="btn pri">Entrar no terminal</button></div>`;
       document.body.appendChild(el);
       casca.inert = true;
